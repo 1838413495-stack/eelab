@@ -136,7 +136,7 @@
 | 关系型数据库 | MySQL 8.4 LTS | 用户、课程、报告、量规、评分、审核等数据 |
 | 缓存与任务消息 | Redis | 缓存、任务队列及处理状态辅助管理 |
 | 异步任务 | Celery | 批量报告解析与 AI 评阅 |
-| 文件存储 | MinIO / S3 兼容存储 | 课件、报告、图片及导出文件 |
+| 文件存储 | S3 兼容对象存储（当前实现：SeaweedFS） | 课件、报告、图片及导出文件 |
 | 文档解析 | Docling + PyMuPDF | PDF、Word、课件内容提取 |
 | OCR 与版面识别 | PaddleOCR | 图片文字、表格、公式等信息识别 |
 | 多模态理解 | 商业视觉语言模型 API | 电路图、波形、实验现象及报告分析 |
@@ -144,6 +144,8 @@
 | 反向代理 | Nginx | HTTPS、静态资源及接口转发 |
 | 容器化部署 | Docker Compose | 开发环境统一及系统服务部署 |
 | 版本管理 | Git + GitHub | 源代码管理与团队协同 |
+
+**对象存储选型变更记录（issue #18，2026-11-13）：** 原清单写作「MinIO / S3 兼容存储」。MinIO 社区版已停止公开分发——Docker Hub 的 `minio/minio`、`minio/mc` 返回 object not found，`dl.min.io` 二进制返回 410 Gone，`bitnami/minio` 已于 2025-09-19 冻结——无法在开发编排里锁定可复现的镜像版本。经确认改为 **SeaweedFS 4.53 的 S3 网关**：仍以 S3 API 对外，业务侧只依赖桶、对象与预签名 URL，不依赖具体厂商实现；替换不影响系统边界，若日后取得受支持的企业版发行，只需替换 `deploy/docker-compose.yml` 的 `storage` 服务。选型结论与实测契约见 `deploy/README.md`。
 
 ### 3. 前端技术方案
 

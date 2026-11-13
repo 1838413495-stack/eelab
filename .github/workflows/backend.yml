@@ -4,11 +4,13 @@ on:
   push:
     paths:
       - "backend/**"
+      - "deploy/**"
       - "docs/**"
       - ".github/workflows/backend.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "deploy/**"
       - "docs/**"
       - ".github/workflows/backend.yml"
   workflow_dispatch:

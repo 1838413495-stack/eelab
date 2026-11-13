@@ -41,6 +41,9 @@ tmp/
 # 本地运行时数据（Docker 数据卷等）
 deploy/data/
 
+# 备份产物：整库转储与存储卷快照，含业务数据，绝不入库
+deploy/backups/
+
 # Qoder Sites 本地描述符与编辑记录（由工具生成，绑定账号）
 *.qoder.site
 .qoder/design/
