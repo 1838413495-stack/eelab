@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / 前端
+node_modules/
+dist/
+build/
+.vite/
+*.local
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.swp
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+logs/
+*.log
+tmp/
+
+# 本地运行时数据（Docker 数据卷等）
+deploy/data/
+
+# Qoder Sites 本地描述符与编辑记录（由工具生成，绑定账号）
+*.qoder.site
+.qoder/design/
