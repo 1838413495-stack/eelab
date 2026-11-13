@@ -2,7 +2,8 @@
 
 模板用"一实验多版本行"的历史模型：``report_templates`` 每行是一个模板版本，
 ``status`` 区分草案/生效/被取代，章节挂在版本行上，因此教师确认前后的结构永远可回溯。
-``file_id`` 只存 ID 不建外键——``files`` 表由 #8 建，届时由 #8 出迁移补外键。
+``file_id`` 由 #8 建好 ``files`` 表后补上了外键：引用关系进了 DDL，"课件还指着已删的文件"
+这类状态才会在写入时就被拦住，而不是等教师点开才发现。
 """
 
 from __future__ import annotations
@@ -12,7 +13,6 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     Enum,
     ForeignKey,
@@ -133,7 +133,9 @@ class ExperimentMaterial(IdMixin, CreatedAtMixin, Base):
     )
     kind: Mapped[MaterialKind] = mapped_column(Enum(MaterialKind), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
-    file_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    file_id: Mapped[int | None] = mapped_column(
+        ForeignKey("files.id", ondelete="RESTRICT", onupdate="RESTRICT"), index=True
+    )
     sort_order: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
 
 

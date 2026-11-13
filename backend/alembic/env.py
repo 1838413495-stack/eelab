@@ -25,6 +25,7 @@ from app.db import audit  # noqa: E402, F401
 from app.modules.ai_review import models as _ai_review_models  # noqa: E402, F401
 from app.modules.auth import models as _auth_models  # noqa: E402, F401
 from app.modules.experiments import models as _experiments_models  # noqa: E402, F401
+from app.modules.files import models as _files_models  # noqa: E402, F401
 from app.modules.grades import models as _grades_models  # noqa: E402, F401
 from app.modules.reports import models as _reports_models  # noqa: E402, F401
 from app.modules.review import models as _review_models  # noqa: E402, F401

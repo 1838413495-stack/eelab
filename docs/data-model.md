@@ -2,12 +2,12 @@
 
 本文是 #5 的交付说明与下游任务的读表入口。表结构的唯一事实来源是
 `backend/app/modules/*/models.py` 与 `backend/app/db/`（`base.py` 命名规范、`types.py` 时间类型、`audit.py` 操作记录），
-迁移是线性链：基线 `429fe21c8dba_core_tables.py` → head `ff262f8ea87f_auth_sessions.py`（#6）。本文只写"为什么这样建"和"下游怎么用"，
-不复制列清单。
+迁移是线性链：基线 `429fe21c8dba_core_tables.py` → `ff262f8ea87f_auth_sessions.py`（#6）→ head `235951d8cbb9_files.py`（#8）。
+本文只写"为什么这样建"和"下游怎么用"，不复制列清单。
 
-范围：用户 / 课程 / 教学班 / 实验任务 / 报告模板 / 评分量规 / 学生报告 / 评阅任务 / 证据记录 / 教师确认 / 成绩发布，
-外加历史版本表与操作记录表。#6 追加认证会话表 `auth_sessions`；仍不含文件对象（#8）、队列执行记录（#10）、
-模型调用与成本流水（#12）。
+范围：用户 / 课程 / 教学班 / 实验任务 / 报告模板 / 评分量规 / 学生报告 / 评阅任务 / 证据记录 / 教师确认 / 成绩发布 /
+文件对象，外加历史版本表与操作记录表。#6 追加认证会话表 `auth_sessions`，#8 追加文件元数据表 `files`
+并给三处 `file_id` 补上外键；仍不含队列执行记录（#10）、模型调用与成本流水（#12）。
 
 ## 1. 全局规则
 
@@ -38,7 +38,7 @@
 `ck` 模板要求 CHECK 显式给一个短名（如 `semester_range`），否则 Alembic 直接抛 `InvalidRequestError`；
 复合唯一键与复合索引必须写全名，否则 `uq_/ix_<table>_<column_0>` 会在同表多列组合时撞名。
 
-## 2. 表清单（33 张：#5 基线 32 + #6 会话表）
+## 2. 表清单（34 张：#5 基线 32 + #6 会话表 + #8 文件表）
 
 | 归属 | 表 | 建这张表的原因 |
 |---|---|---|
@@ -51,7 +51,7 @@
 | teaching | `class_teachers` | 教师与班的教学关系（`LEAD`/`CO_TEACHER`），#6 的教师可见范围直接查它 |
 | experiments | `experiments` | `(course_id, title)` 唯一；`due_at + status` 复合索引服务"待截止"轮询 |
 | experiments | `experiment_class_targets` | 发布到哪些班；`(experiment_id, class_id)` 唯一，撤回不删行 |
-| experiments | `experiment_materials` | `file_id` 暂不加外键，等 #8 建 `files` 表后补迁移（见第 6 节） |
+| experiments | `experiment_materials` | `file_id` 已由 #8 补上外键（`235951d8cbb9`）；一份材料指向一个对象，字节不进这张表 |
 | experiments | `report_templates` | 模板按 `version` 成行，`(experiment_id, version)` 唯一；历史报告永远指向它当时用的模板 |
 | experiments | `report_template_sections` | `(template_id, key)` 唯一；`key` 是前端字段名与证据定位的锚点，改名即破坏历史数据 |
 | reports | `reports` | `(experiment_id, student_id)` 唯一：一个学生一份报告，重交只加版本；`latest_version`/`submitted_version` 分开存，退回与撤回才能各自判断 |
@@ -71,7 +71,8 @@
 | review | `score_changes` | 改分流水：`before_score`/`after_score`/`reason`/`actor_id`，一次改一行，不覆盖 |
 | grades | `grade_publications` | 一次发布一个批次，`status` 支持 `REVOKED` 撤回 |
 | grades | `grade_publication_items` | 发布快照里冗余 `total_score` 与 `rubric_version_id`：成绩以发布时点为准，后续改分不能追溯改动已发布成绩 |
-| grades | `grade_exports` | 导出任务与文件、幂等键、错误码；导出是异步的，状态列与 `ai_review_jobs` 保持同一形状 |
+| grades | `grade_exports` | 导出任务与文件（`file_id` 外键由 #8 补）、幂等键、错误码；导出是异步的，状态列与 `ai_review_jobs` 保持同一形状 |
+| files | `files` | #8 的对象元数据：字节在网关里，库里只放"谁传的、给谁看、多大、什么类型、对象键是什么"。`storage_key` 唯一而不是 `name`——键是按 UUID 生成的随机路径，与原始文件名彻底解耦，因为签名地址会把键暴露在浏览器地址栏里，重名不冲突、同名不同人也不泄露身份；`name` 只用于展示与下载头。`owner_user_id` 与 `class_id` 是两条可见范围来源（后者可空：PRIVATE 文件没有班级，不该为了填列假装属于某个班），外键全 `RESTRICT`，被引用的文件不许被连带删掉 |
 | db | `operation_logs` | 统一操作记录表：谁、以什么角色、对什么对象、哪个 `request_id`、载荷 `detail` |
 
 ## 3. 关系主干
@@ -106,6 +107,10 @@ users ──┬── teaching_classes ── courses ──┐（class_students
 主干只有一条：**报告是中心**。`reports` 指向"哪个实验、哪个模板版本、哪个学生"，AI 结果与教师确认都挂在报告上，
 成绩发布再从确认结果里取快照。任何新状态都应该问"它是报告的一条状态，还是某次作业的状态"，不要往第三处放。
 
+`files` 故意不在主干上。它是被三处引用的叶子（`experiment_materials`、`ai_evidences`、`grade_exports` 的
+`file_id`），本身不认识报告也不认识实验——分类靠 `category` 列，业务归属留在引用它的那张表里。
+这样"一份文件被几个地方引用"是查询出来的事实，而不是文件行自己的声明，#11 的保留期判断和删除保护都靠这个方向反查。
+
 模块边界仍然成立：跨模块外键用字符串表名声明，不建 `relationship()`，因此 `modules/<a>` 不会 import `modules/<b>` 的 models。
 代价是跨模块关联要靠 service 层显式查询，好处是 #6/#7 的查询范围可以按鉴权结果裁剪，不被隐式懒加载绕过。
 
@@ -127,7 +132,7 @@ users ──┬── teaching_classes ── courses ──┐（class_students
 | `page` / `start_offset` / `end_offset` | 纯文本用 offset 区间（半开区间，字符索引）；图片/文档用页码加区域 |
 | `locator` | JSON，装 `kind` 无法用固定列表达的坐标：图片框 `{x,y,w,h}`、表格 `{row,column}`、代码 `{line_from,line_to}` |
 | `excerpt` | 服务端截好的引用片段，前端直接显示；即使原稿被改也保留当时的文本 |
-| `file_id` | `source=MATERIAL` 时指向具体附件对象（#8 建表后可加外键） |
+| `file_id` | `source=MATERIAL` 时指向具体附件对象，#8 建表后外键已补（`235951d8cbb9`）；字节、可见范围与保留期都在 `files` 那边，这一列只负责"点进去能看到哪份材料" |
 | `confidence` | 该条证据自身的置信度，与维度分置信度分开，UI 可只对低置信证据打问号 |
 
 约定：`start_offset`/`end_offset` 只在 `source=REPORT` 且 `kind` 为文本族时有意义；
@@ -159,19 +164,25 @@ uv run alembic revision --autogenerate -m "..."
 uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 ```
 
-基线与 #6 的会话表都已在 MySQL 8.4 上验证过完整闭环：`upgrade head` → `check` 无漂移 → `downgrade base` 清空 →
-再次 `upgrade head` 成功，双向 `--sql` 渲染均通过。校验由 `tests/test_migrations.py` 承担，只在设置
+基线、#6 的会话表与 #8 的文件表都已在 MySQL 8.4 上验证过完整闭环：`upgrade head` → `check` 无漂移 →
+`downgrade base` 清空 → 再次 `upgrade head` 成功，双向 `--sql` 渲染均通过。校验由 `tests/test_migrations.py` 承担，只在设置
 `MIGRATION_TEST_URL`（指向一个可丢弃的空 schema）时运行，本地默认跳过，CI 用 MySQL service 容器提供。
 
-迁移是**线性链**，`down_revision` 取生成时的 `uv run alembic heads` 输出（现在是 `ff262f8ea87f`）：三条并行轨道按
-#6 → #10 → #8 的顺序合并，每个轨道只在链尾追加一个修订，alembic 不出现分叉。新增修订要同步
+迁移是**线性链**，`down_revision` 取生成时的 `uv run alembic heads` 输出（现在是 `235951d8cbb9`）：三条并行轨道按
+#6 → #10 → #8 的顺序合并，每个轨道只在链尾追加一个修订，alembic 不出现分叉。实际上 #10 一行迁移都没加
+（批次聚合复用 `ai_review_jobs`、行状态复用 `ai_review_job_items`），所以链上是"基线 → #6 → #8"三环。新增修订要同步
 `test_migrations.py` 的 `REVISION_CHAIN` 与三张计数表。
 
 两条必须知道的 MySQL 事实：
 
-1. **降级里不要写 `op.drop_index`。** 索引仍被外键使用时 `DROP INDEX` 报 1553，`SET FOREIGN_KEY_CHECKS=0` 也挡不住，
-   半路失败会留下一个既不是 head 也不是 base 的库。删表会连带删掉索引，所以只保留 `drop_table`；
-   基线迁移的 `downgrade()` 已按此手工删掉 60 条 autogenerate 生成的 `drop_index`，注释写在函数开头。
+1. **降级里的 `op.drop_index` 只能出现在"这个索引不再被外键使用"之后。** 索引仍被外键使用时 `DROP INDEX` 报 1553，
+   `SET FOREIGN_KEY_CHECKS=0` 也挡不住，半路失败会留下一个既不是 head 也不是 base 的库。经验法则分两种：
+   **随表一起消失的索引不用写**（`DROP TABLE` 连带删掉它，比如 `files` 自己的两个复合索引，其中
+   `ix_files_owner_created` 还背着 `owner_user_id` 的外键，想单独删也删不掉）；**补在既有表上的索引必须显式删**，
+   且排在同一次 `downgrade()` 的 `drop_constraint(type_="foreignkey")` 之后——#8 给 `grade_exports.file_id` 和
+   `ai_evidences.file_id` 建的索引就是这个情形，`test_migrations.py` 里"降级 SQL 恰好两条 `DROP INDEX`、
+   且没有一条落在 `files` 上"拦的是这个顺序。基线迁移的 `downgrade()` 之所以把 autogenerate 生成的 60 条
+   `drop_index` 手工删干净，是因为它一次要撤 32 张表，全部索引都能随 `DROP TABLE` 走，注释写在函数开头。
 2. **新增业务模块的 `models.py` 必须同时在 `alembic/env.py` 补一行导入。** 只有被导入的模型才参与 autogenerate，
    漏导入的表现是"迁移成功但库里没有这张表"。`tests/test_data_models.py::test_metadata_covers_every_module_model`
    直接读 `env.py` 源码拦住它。
@@ -189,7 +200,7 @@ uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 |---|---|---|
 | #6 认证权限 | 已交付：`auth_sessions`（会话）、`user_role_changes` + `operation_logs`（留痕）；判定入口在 `core/security.py` 与 `api/deps.py` | 会话表不与 `users` 混用；角色变更只写 `user_role_changes`，不覆盖历史 |
 | #7 课程与名单 | `class_students` 的 upsert + `REMOVED` 语义；名单变更写 `operation_logs` | 移出是状态变化，不是删行 |
-| #8 文件服务 | 建 `files` 表后给 `experiment_materials.file_id`、`grade_exports.file_id`、`ai_evidences.file_id` 补外键迁移 | `file_id` 已是 `BIGINT`，加外键前允许悬空；迁移接在 `ff262f8ea87f` 之后 |
+| #8 文件服务 | 已交付：`files`（元数据 + 可见范围 + 状态）与 `235951d8cbb9`，同批给 `experiment_materials.file_id`、`grade_exports.file_id`、`ai_evidences.file_id` 补了外键与索引；读取判定入口是 `FileService.readable`，签名地址由 `core/storage.py` 生成 | 字节只在网关，库里的 `storage_key` 是随机 UUID 路径、与文件名无关；业务表只存 `file_id`，不要复制 `name`/`size_bytes`。`PENDING` 行不可取用（409 `FILE_NOT_READY`），删除保护靠 `file_id` 反查 |
 | #9 报告状态机 | `reports.status` 当前为基线取值，终稿由 #9 定 | 增减枚举值要同步 `docs/api-conventions.md` 第 5 节与前端 |
 | #10 异步与进度 | 已交付，**未新增表也未加迁移**：`ai_review_jobs.status/stage/progress/total/succeeded/failed/celery_task_id` 承载批次聚合，`ai_review_job_items` 的 `(status, attempts, error_code)` 是行状态机，`report_version` 在受理时钉死提交版本（评阅中途重交不影响这一批） | 进度事件名与第 9 节 SSE 契约一致；重试看 `attempts`，不看 `updated_at`——恢复时会保留次数只退状态 |
 | #12 AI 适配层 | 供应商、模型、token 与成本目前不入库 | 落库时新增独立调用日志表，不塞进 `ai_results` |

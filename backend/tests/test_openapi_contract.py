@@ -24,6 +24,12 @@ EXPECTED_PATHS = {
     "/api/v1/ai-reviews/jobs/{job_id}",
     "/api/v1/ai-reviews/jobs/{job_id}/events",
     "/api/v1/ai-reviews/jobs/{job_id}/resume",
+    # #8：上传策略（直传/代理两种模式共用同一组入口）与签名取用地址
+    "/api/v1/files/uploads",
+    "/api/v1/files/uploads/{upload_id}",
+    "/api/v1/files/uploads/{upload_id}/complete",
+    "/api/v1/files/{file_id}/download-url",
+    "/api/v1/files/{file_id}/preview-url",
 }
 
 

@@ -215,11 +215,21 @@ def test_unique_constraints_cover_business_keys() -> None:
 
 
 def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
-    """列表页与轮询按 (归属, 状态) 与 (状态, 时间) 过滤，索引必须已经建好。"""
+    """列表页与轮询按 (归属, 状态) 与 (状态, 时间) 过滤，索引必须已经建好。
+
+    三处 ``file_id`` 是反查方向——"这个文件被哪些导出/证据/材料引用"（#11 的保留期与
+    #8 的删除保护都要走它），InnoDB 也会为外键自动补一个这种索引，但那个名字不在我们的
+    元数据里，所以列在这里的是"由迁移显式建、名字由 NAMING_CONVENTION 定"。
+    """
     expected = {
+        ("ai_evidences", ("file_id",)),
         ("ai_evidences", ("result_id",)),
         ("ai_review_job_items", ("report_id", "status")),
         ("ai_review_jobs", ("status", "created_at")),
+        ("experiment_materials", ("file_id",)),
+        ("files", ("class_id", "category", "status")),
+        ("files", ("owner_user_id", "created_at")),
+        ("grade_exports", ("file_id",)),
         ("grade_publication_items", ("student_id", "created_at")),
         ("operation_logs", ("actor_user_id", "created_at")),
         ("operation_logs", ("target_type", "target_id", "created_at")),
@@ -233,8 +243,8 @@ def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
 
 def test_column_count_matches_migration_baseline() -> None:
     """表数或列总数变化说明基线迁移需要重新生成或补一次手写迁移。"""
-    assert len(Base.metadata.tables) == 33
-    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 315
+    assert len(Base.metadata.tables) == 34
+    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 329
 
 
 def test_audit_table_carries_no_foreign_keys() -> None:

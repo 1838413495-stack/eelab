@@ -12,7 +12,6 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
-    BigInteger,
     Enum,
     ForeignKey,
     Index,
@@ -125,7 +124,9 @@ class GradeExport(IdMixin, TimestampMixin, Base):
     status: Mapped[ExportStatus] = mapped_column(
         Enum(ExportStatus), nullable=False, default=ExportStatus.QUEUED
     )
-    file_id: Mapped[int | None] = mapped_column(BigInteger)
+    file_id: Mapped[int | None] = mapped_column(
+        ForeignKey("files.id", ondelete="RESTRICT", onupdate="RESTRICT"), index=True
+    )
     error_code: Mapped[str | None] = mapped_column(String(64))
     idempotency_key: Mapped[str | None] = mapped_column(String(64), unique=True)
     started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

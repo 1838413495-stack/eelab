@@ -71,6 +71,30 @@
 | `AI_JOB_RETRY_EXHAUSTED` | 行级瞬时重试次数用完，这一行判失败 |
 | 供应商侧码（`AI_PROVIDER_TIMEOUT` 等） | 由 #12 适配层抛出并原样入库，#10 不发明 |
 
+## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `FILE_NOT_FOUND` | 404 | `files` 里没有这一行 | `{"file_id": 4311}` |
+| `FILE_TOO_LARGE` | 413 | 超过类别上限与运维总闸的取小者；代理上传时按实际读到的字节数计 | `{"size_bytes": 20971521, "limit_bytes": 20971520}` |
+| `FILE_TYPE_NOT_ALLOWED` | 415 | `content_type` 不在该类别白名单内，发起时就被拒 | `{"content_type", "category", "allowed_content_types"}` |
+| `FILE_NOT_READY` | 409 | 元数据行还停在 `PENDING`，桶里可能根本没有对象 | `{"file_id": 4311, "status": "PENDING"}` |
+| `FILE_ALREADY_UPLOADED` | 409 | 同一行重复确认（代理传完又调 `complete`，或直传重试） | `{"file_id": 4311}` |
+| `FILE_OBJECT_MISSING` | 409 | 直传收尾时 `HEAD` 说没有这个键：签名地址过期，或 PUT 根本没发出去 | `{"file_id": 4311}` |
+| `FILE_SIZE_MISMATCH` | 409 | 桶里的实际字节数与初始化时声明的不符 | `{"file_id", "declared_bytes", "actual_bytes"}` |
+| `FILE_PREVIEW_UNSUPPORTED` | 415 | 浏览器不能内联渲染这种类型，请改用下载地址（`image/svg+xml` 就属于这里） | `{"content_type": "image/svg+xml"}` |
+
+定稿时改掉了下表原先预留的两个名字：
+
+- `FILE_TYPE_UNSUPPORTED` → `FILE_TYPE_NOT_ALLOWED`。"发起时不收"与"传上来了但没法内联预览"是两件事，
+  共用一个词根会让人以为前端可以重试。
+- 没有 `FILE_UPLOAD_EXPIRED`。签名地址过期不是服务端能观察到的事实——后端只知道 `HEAD` 里没有这个键，
+  至于是过期还是没发出去无从分辨，所以给 `FILE_OBJECT_MISSING`，`details` 也只有 `file_id`。
+
+跨角色越界（读别人的 `PRIVATE`、把课件贴到不相干的班）**不立 `FILE_` 码**，复用 `AUTH_FORBIDDEN`：
+与"没资格看这份报告"是同一类判定，前端只分支一次。`details` 读时是 `{"file_id", "visibility"}`、
+发起时是 `{"class_ids": [...]}`。对象存储不可达用 `COMMON_SERVICE_UNAVAILABLE` + 503，不伪装成 500。
+
 ## 模块命名空间（待对应任务定稿）
 
 | 前缀 | 归属模块 / 任务 | 预留示例 |
@@ -79,7 +103,7 @@
 | `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
 | `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
 | `REPORT_` | `reports` #9 | `REPORT_ALREADY_SUBMITTED`、`REPORT_STATE_INVALID`、`REPORT_DEADLINE_PASSED`、`REPORT_IMPORT_FAILED` |
-| `FILE_` | `files` #8 | `FILE_TOO_LARGE`、`FILE_TYPE_UNSUPPORTED`、`FILE_UPLOAD_EXPIRED` |
+| `FILE_` | `files` #8 | 已定稿，见上节 |
 | `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 见上节） |
 | `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
 | `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |

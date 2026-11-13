@@ -11,7 +11,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnv = Literal["dev", "test", "prod"]
@@ -66,6 +66,24 @@ class Settings(BaseSettings):
     sse_heartbeat_s: int = 15
     sse_max_runtime_s: int = 1800
 
+    # #8：对象存储（SeaweedFS 的 S3 网关，path-style）。凭据只在服务端参与签名，
+    # 浏览器与 Worker 拿到的都是限时预签名 URL，因此桶不需要匿名可读。
+    s3_endpoint: str = "http://127.0.0.1:8333"
+    # 预签名 URL 面向的是浏览器，签名里的 host 必须与浏览器实际访问的一致，
+    # 所以面向外部的地址与容器内部地址分开；留空表示两者同一处。
+    s3_public_endpoint: str = ""
+    s3_region: str = "us-east-1"
+    s3_bucket: str = "eelab-uploads"
+    s3_access_key_id: str = ""
+    s3_secret_access_key: SecretStr | None = None
+    s3_request_timeout_s: int = 15
+    # 直传的窗口要覆盖"选完文件到浏览器真正 PUT 完"，下载只要够打开一次。
+    s3_presign_upload_ttl_s: int = 900
+    s3_presign_download_ttl_s: int = 300
+    # 代理上传走 API 进程，字节要进内存，因此上限远低于直传；直传不过后端，只受类别上限约束。
+    s3_proxy_max_bytes: int = 5 * 1024 * 1024
+    s3_max_upload_bytes: int = 200 * 1024 * 1024
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -82,6 +100,15 @@ class Settings(BaseSettings):
     @property
     def is_prod(self) -> bool:
         return self.app_env == "prod"
+
+    @property
+    def s3_browser_endpoint(self) -> str:
+        """预签名 URL 对外用哪个地址。
+
+        签名里的 host 必须与浏览器实际访问的一致，所以容器内部地址不能直接给浏览器；
+        留空 ``S3_PUBLIC_ENDPOINT`` 表示两者同一处（本机直连宿主 8333 就是这种情形）。
+        """
+        return self.s3_public_endpoint or self.s3_endpoint
 
     @property
     def docs_enabled(self) -> bool:

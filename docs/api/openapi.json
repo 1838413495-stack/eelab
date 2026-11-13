@@ -1,6 +1,36 @@
 {
   "components": {
     "schemas": {
+      "ApiResponse_FileOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[FileOut]",
+        "type": "object"
+      },
       "ApiResponse_Identity_": {
         "properties": {
           "code": {
@@ -211,6 +241,66 @@
         "title": "ApiResponse[RoleChangeOut]",
         "type": "object"
       },
+      "ApiResponse_SignedUrlOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignedUrlOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[SignedUrlOut]",
+        "type": "object"
+      },
+      "ApiResponse_UploadPlanOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UploadPlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[UploadPlanOut]",
+        "type": "object"
+      },
       "ApiResponse_UserOut_": {
         "properties": {
           "code": {
@@ -303,6 +393,58 @@
         "title": "CreateReviewJobRequest",
         "type": "object"
       },
+      "CreateUploadRequest": {
+        "description": "初始化一次上传。\n\n``size_bytes`` 是客户端声明值，作用是先把明显超限的请求挡在写库之前；\n真实大小以 ``complete`` 时 ``HEAD`` 读回的结果为准，不符就 409。",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/FileCategory"
+          },
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "可见范围归属的班级；CLASS 必填，PRIVATE 应留空",
+            "title": "Class Id"
+          },
+          "content_type": {
+            "description": "MIME 类型；按类别白名单校验，不接受通配",
+            "maxLength": 128,
+            "minLength": 3,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "name": {
+            "description": "原始文件名",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "size_bytes": {
+            "description": "声明字节数",
+            "exclusiveMinimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/FileVisibility",
+            "default": "PRIVATE"
+          }
+        },
+        "required": [
+          "name",
+          "content_type",
+          "size_bytes",
+          "category"
+        ],
+        "title": "CreateUploadRequest",
+        "type": "object"
+      },
       "CreateUserRequest": {
         "properties": {
           "email": {
@@ -372,6 +514,117 @@
         ],
         "title": "CreateUserRequest",
         "type": "object"
+      },
+      "FileCategory": {
+        "description": "用途分类（spec §四.5：课件/报告/图片/导出）。\n\n分类决定大小与类型白名单，不参与可见性判定——同一类文件既可能私有也可能发给全班。",
+        "enum": [
+          "MATERIAL",
+          "REPORT",
+          "IMAGE",
+          "EXPORT"
+        ],
+        "title": "FileCategory",
+        "type": "string"
+      },
+      "FileOut": {
+        "description": "文件元数据。二进制响应与签名地址都不使用这个模型。",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "owner_user_id": {
+            "title": "Owner User Id",
+            "type": "integer"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "name",
+          "size_bytes",
+          "content_type",
+          "category",
+          "visibility",
+          "status",
+          "owner_user_id",
+          "class_id",
+          "sha256",
+          "created_at",
+          "uploaded_at"
+        ],
+        "title": "FileOut",
+        "type": "object"
+      },
+      "FileVisibility": {
+        "description": "读取范围。\n\n- ``PRIVATE``：仅上传者与管理员。报告附件、还没发布的导出。\n- ``CLASS``：``class_id`` 班内的在册学生与任课教师，外加管理员。课件按班发布。\n- ``PUBLIC``：任何已登录账号。系内公开资料；不匿名可读，因此不需要公开桶策略。",
+        "enum": [
+          "PRIVATE",
+          "CLASS",
+          "PUBLIC"
+        ],
+        "title": "FileVisibility",
+        "type": "string"
       },
       "HTTPValidationError": {
         "properties": {
@@ -760,6 +1013,49 @@
         "title": "RoleChangeOut",
         "type": "object"
       },
+      "SignedUrlOut": {
+        "description": "带有效期的签名地址。响应只在这里出现 ``url``。",
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "DOWNLOAD",
+              "PREVIEW"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "url",
+          "expires_at",
+          "content_type",
+          "name",
+          "purpose"
+        ],
+        "title": "SignedUrlOut",
+        "type": "object"
+      },
       "UpdateUserRequest": {
         "properties": {
           "email": {
@@ -813,6 +1109,57 @@
           }
         },
         "title": "UpdateUserRequest",
+        "type": "object"
+      },
+      "UploadPlanOut": {
+        "description": "直传或代理上传的完整操作说明。\n\n``headers`` 不是可选装饰：预签名 PUT 参与签名的 ``Content-Type`` 必须与请求头逐字一致，\n少发或多发一个字符都是 ``SignatureDoesNotMatch``，因此前端照原样发出即可。\n``mode`` 为 PROXY 时 ``url`` 是本服务的相对路径，不经过对象存储。",
+        "properties": {
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "file": {
+            "$ref": "#/components/schemas/FileOut"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "DIRECT",
+              "PROXY"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "method",
+          "url",
+          "expires_at",
+          "file"
+        ],
+        "title": "UploadPlanOut",
         "type": "object"
       },
       "UserOut": {
@@ -1330,6 +1677,302 @@
         "summary": "Read Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/files/uploads": {
+      "post": {
+        "description": "开好对象键并落一行 PENDING 元数据，返回怎么把字节送上来的说明。\n\n201 建的是元数据行，不是文件内容：``status`` 此刻是 PENDING，取用地址要等\n``complete`` 或代理 PUT 之后才给。",
+        "operationId": "create_upload_api_v1_files_uploads_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_UploadPlanOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Upload",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/files/uploads/{upload_id}": {
+      "put": {
+        "description": "代理上传：请求体是裸二进制，一次调用即完成（不需要再 ``complete``）。\n\n只接受初始化时被判定为 PROXY 的那批大小；超过代理上限的直传请求在这里会被拒，\n因为把 200 MiB 读进 API 进程会让同一时刻的其他请求排队。",
+        "operationId": "upload_bytes_api_v1_files_uploads__upload_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "title": "Upload Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_FileOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Bytes",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/files/uploads/{upload_id}/complete": {
+      "post": {
+        "description": "直传收尾：核对桶里真的有了这个键，且大小与声明一致。\n\n代理上传完成后重复调用会得到 ``FILE_ALREADY_UPLOADED``——那不是失败，\n只是同一个对象不该被确认两次。",
+        "operationId": "complete_upload_api_v1_files_uploads__upload_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "title": "Upload Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_FileOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Upload",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/download-url": {
+      "get": {
+        "description": "签名下载地址：``Content-Disposition`` 为 attachment，文件名按上传时的原名。",
+        "operationId": "download_url_api_v1_files__file_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SignedUrlOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Url",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/files/{file_id}/preview-url": {
+      "get": {
+        "description": "签名预览地址：只对浏览器能内联渲染的类型开放，其余请用下载地址。",
+        "operationId": "preview_url_api_v1_files__file_id__preview_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SignedUrlOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Url",
+        "tags": [
+          "files"
         ]
       }
     },

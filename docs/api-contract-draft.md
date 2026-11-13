@@ -25,7 +25,7 @@
 | `teaching` | `/teaching` | #7、#31 |
 | `experiments` | `/experiments` | #7、#13 |
 | `reports` | `/reports` | #9 |
-| `files`（待 #8 登记进注册表） | `/files` | #8 |
+| `files` | `/files` | #8（横切模块，注册在业务模块之后） |
 | `ai_review` | `/ai-reviews` | #10–#15 |
 | `review` | `/reviews` | #16 |
 | `grades` | `/grades` | #17 |
@@ -98,13 +98,24 @@
 
 ## 7. 文件服务（#8）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `POST /api/v1/files/uploads` | 初始化上传，返回 `upload_id` 与直传地址或代理入口 |
-| `PUT /api/v1/files/uploads/{upload_id}` | 代理方式下上传二进制 |
-| `POST /api/v1/files/uploads/{upload_id}/complete` | 完成上传并落元数据，返回 `file_id` |
-| `GET /api/v1/files/{file_id}/download-url` | 签名下载地址 |
-| `GET /api/v1/files/{file_id}/preview-url` | 预览地址（PDF/图片） |
+| 方法与路径 | 用途 | 成功码 |
+|---|---|---|
+| `POST /api/v1/files/uploads` | 初始化上传：落一行 `PENDING` 元数据并返回上传计划 | 201 |
+| `PUT /api/v1/files/uploads/{upload_id}` | 代理方式下上传裸二进制，一次调用即完成 | 200 |
+| `POST /api/v1/files/uploads/{upload_id}/complete` | 直传收尾：`HEAD` 核对大小后转 `READY` | 200 |
+| `GET /api/v1/files/{file_id}/download-url` | 签名下载地址（`Content-Disposition: attachment`） | 200 |
+| `GET /api/v1/files/{file_id}/preview-url` | 签名预览地址（`inline`，仅 PDF 与浏览器可渲染的图片） | 200 |
+
+与草案的偏差，已回写规范第 10 节：
+
+- `upload_id` 就是 `file_id`：初始化即建元数据行，不再引入第二个只描述同一对象的 ID。草案里
+  "先拿 `upload_id`、`complete` 之后才出 `file_id`"的两段式没有保留。
+- 上传计划带 `mode`（`DIRECT`/`PROXY`）与必须照发的 `headers`：两种方式由服务端按大小判定，调用方不选。
+  代理上传因此不需要再调 `complete`。
+- 不提供 `GET /api/v1/files/{file_id}` 这类元数据查询接口。业务侧的文件由各归属模块在自己的响应里
+  内联 `file_id` 与展示字段（#7 课件、#11 导出、#29 证据），避免出现第二个"谁有权看这份文件"的判定入口；
+  跨模块要判读取范围时复用 `FileService.readable`。
+- `url` 与 `expires_at` 只出现在上传计划与两个 `-url` 接口里，不混进可缓存的元数据响应。
 
 ## 8. AI 评阅任务与结果（#10–#15）
 

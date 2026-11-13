@@ -241,11 +241,32 @@ data: {"id": 8892, "status": "FAILED", "stage": "FAILED", "progress": 33, "total
 > 在 #11/#12 把阶段挂进 `PIPELINE` 之前，任务会正常入队、推进度，然后以
 > `AI_JOB_STEP_UNWIRED` 失败。前端联调进度界面用得上，但不要把它当成评分结果。
 
-## 10. 文件与上传（实现归 #8）
+## 10. 文件与上传（#8 已定稿）
 
-- 文件元数据统一字段：`file_id`、`name`、`size_bytes`、`content_type`、`url`、`expires_at`。
-- 大文件优先预签名直传；小文件可经后端代理。两种方式的选择由 #8 定稿并回填本节。
-- 下载与预览返回带有效期的签名 URL，不暴露对象存储内部路径。
+- 元数据统一字段：`file_id`、`name`、`size_bytes`、`content_type`、`category`、`visibility`、
+  `status`、`owner_user_id`、`class_id`、`sha256`、`created_at`、`uploaded_at`。
+  **签名地址不与元数据同框**：`url` 与 `expires_at` 只出现在上传计划与取用地址两种响应里。带签名的
+  地址是会过期的能力凭证，混进可缓存的元数据响应迟早有人把它存进浏览器本地存储。
+- 直传还是代理由服务端判定，调用方不选：`0 < size_bytes <= S3_PROXY_MAX_BYTES` 走代理，其余走直传；
+  `S3_PROXY_MAX_BYTES=0` 即"全部直传"，是运维可以打开的开关。理由是让前端选等于让每个客户端各自
+  决定几百兆字节要不要穿过 API 进程。
+- 代理上传是一次调用：`PUT /api/v1/files/uploads/{upload_id}`，请求体是裸二进制，不需要再 `complete`。
+- 直传是两步：拿 `mode=DIRECT` 的 `url` 与 `headers` 直接 PUT 到对象存储，再
+  `POST /api/v1/files/uploads/{upload_id}/complete` 收尾。`headers` **必须逐字发出**——预签名 PUT 把
+  `Content-Type` 签进了规范请求，实测少发或多发一个字符都是 `SignatureDoesNotMatch`。
+- `upload_id` 与 `file_id` 是同一个 ID：初始化即建元数据行，不再引入第二个只描述同一对象的 ID。
+- 大小以网关为准：`size_bytes` 的声明值只用来在写库前挡住明显超限的请求，`complete` 落库的是 `HEAD`
+  读回的客观大小，不符即 `409 FILE_SIZE_MISMATCH`。`sha256` 只有代理上传算得出，直传为 `null`——
+  留空比写一个来源不明的校验和诚实。
+- 下载与预览各一个接口，返回带有效期的签名 URL。`Content-Disposition` 由服务端签进地址（下载
+  `attachment`、预览 `inline`），原始文件名靠 RFC 5987 的 `filename*` 携带并同时给 ASCII 回退名；
+  对象键里没有文件名，也没有用户 ID、班级 ID 或报告 ID。
+- 预览只对浏览器能内联渲染的类型开放（PDF 与 PNG/JPEG/WebP/GIF）；`image/svg+xml` 不在内——内联渲染
+  时它是可以带脚本的文档，需要 SVG 请走下载。
+- 读取范围由 `(visibility, class_id)` 决定：`PRIVATE` 仅上传者与管理员，`CLASS` 仅班内在册学生与任课
+  教师外加管理员，`PUBLIC` 任何已登录账号（不匿名可读，因此不需要公开桶策略）。写只认上传者本人，
+  管理员也不例外。越界统一 `AUTH_FORBIDDEN`，不复用 `FILE_*` 码。
+- `PENDING` 行不给取用地址（`409 FILE_NOT_READY`）：此刻桶里可能还没有对象，签出去就是 404。
 - 二进制响应不使用信封。
 
 ## 11. AI 评价结果结构（实现归 #12/#14/#15）
@@ -266,6 +287,5 @@ data: {"id": 8892, "status": "FAILED", "stage": "FAILED", "progress": 33, "total
 |---|---|---|
 | 批量导入 `POST /users/import` 的请求体与失败行回执 | #31 | #20 名单页开工前 |
 | 报告状态机枚举全集 | #9 | #21/#28 开工前 |
-| 直传/代理二选一 | #8 | #22 图片上传开工前 |
 | 评阅阶段的扩展（`JobStage` 加值需同时扩枚举行与本文档第 9 节词表） | #11、#12 | 接入真实评阅前 |
 | 证据与不确定项 schema | #14/#15 | #29 开工前 |
