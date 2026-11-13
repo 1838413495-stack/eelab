@@ -61,7 +61,7 @@ app/
 | `router.py` | 路由与请求/响应模型绑定，不写业务逻辑 |
 | `deps.py` | `get_<name>_service` 等装配点 |
 | `service.py` | 业务逻辑与事务边界 |
-| `models.py` | #5 起加入，SQLAlchemy 表模型 |
+| `models.py` | SQLAlchemy 表模型（#5 已建立七个模块的表；新增模块的 models.py 必须同步导入 `alembic/env.py`） |
 | `errors.py` | 模块私有错误码常量 |
 | `tasks.py` | 模块私有 Celery 任务（#10 起） |
 
@@ -119,16 +119,21 @@ app/
 
 ## 11. 测试与 CI
 
-`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验。测试不依赖 MySQL/Redis（会话与就绪检查按需替换为桩件），可在任意开发机与 CI 秒级执行。
+`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验，以及 #5 的 `test_data_models.py`（元数据不变量）与 `test_migrations.py`（迁移重放）。除迁移重放外均不依赖 MySQL/Redis（会话与就绪检查按需替换为桩件），可在任意开发机与 CI 秒级执行。
 
-CI（`.github/workflows/backend.yml`）：`ruff format --check` → `ruff check` → `mypy app` → `pytest` → `export_openapi.py --check`。#5 起需为 CI 增加 MySQL service 容器。
+`test_data_models.py` 只读 `Base.metadata`，拦住四类漂移：标识符超 MySQL 64 字符上限、JSON 列越出白名单、枚举值不是大写蛇形、外键缺 `ondelete`/`onupdate`；它还会读 `alembic/env.py` 源码，确认每个 `modules/*/models.py` 都被导入（漏导入的表现是"迁移成功但库里没有这张表"）。
+
+`test_migrations.py` 需要 `MIGRATION_TEST_URL` 指向一个可丢弃的空 schema，未设置时整体跳过——本地开发库 `eelab` 因此不会被降级。它跑 `upgrade head → check 无漂移 → downgrade base → upgrade head`，并从 DDL 反查外键与索引数量，同时校验双向 `--sql` 渲染。
+
+CI（`.github/workflows/backend.yml`）：`ruff format --check` → `ruff check` → `mypy app` → `pytest` → `export_openapi.py --check`；作业挂了 MySQL 8.4 service 容器并设置 `MIGRATION_TEST_URL`，所以迁移重放与漂移校验在 CI 是默认执行的。`alembic/` 不进 ruff 与 mypy 目标范围（autogenerate 的行普遍超 100 字符，格式化只会把每次生成的 diff 变成排版噪声），详见 [data-model.md](data-model.md) 第 6 节。
+
 CI（`.github/workflows/deploy.yml`）：`docker compose config` 校验开发层与生产覆盖层、`nginx -t` 校验网关配置、构建后端镜像并 `import app.main`、`sh -n`/`py_compile` 校验运维脚本、确认 `deploy/.env` 未被提交。
 
 ## 12. 下游任务的改动位置
 
 | 任务 | 需要动的地方 |
 |---|---|
-| #5 数据模型 | `modules/*/models.py`、`alembic/versions/`、`alembic/env.py` 导入模型 |
+| #5 数据模型 | 已交付基线：`modules/*/models.py`、`app/db/{base,types,audit}.py`、`alembic/env.py` 导入模型、`alembic/versions/429fe21c8dba_core_tables.py`；读表入口见 [data-model.md](data-model.md) |
 | #6 认证权限 | 新增 `modules/auth` 或 `core/security.py`、`ModuleSpec.dependencies` 挂鉴权、`ErrorCode` 判定逻辑、`.env` 密钥 |
 | #8 文件服务 | 新增 `modules/files`、`core/config.py` 的 `S3_` 字段、`docs/api-conventions.md` 第 10 节定稿；网关地址与预签名的实测约束见 `deploy/README.md` 对象存储一节 |
 | #10 异步与进度 | `worker.py` 队列与路由、`modules/*/tasks.py`、`readyz` 追加 Redis、SSE 事件扩展 |

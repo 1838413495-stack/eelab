@@ -1,0 +1,192 @@
+# 数据模型（issue #5）
+
+本文是 #5 的交付说明与下游任务的读表入口。表结构的唯一事实来源是 `backend/app/modules/*/models.py`
+与 `backend/app/db/`（`base.py` 命名规范、`types.py` 时间类型、`audit.py` 操作记录），
+基线迁移为 `backend/alembic/versions/429fe21c8dba_core_tables.py`。本文只写"为什么这样建"和"下游怎么用"，
+不复制列清单。
+
+范围：用户 / 课程 / 教学班 / 实验任务 / 报告模板 / 评分量规 / 学生报告 / 评阅任务 / 证据记录 / 教师确认 / 成绩发布，
+外加历史版本表与操作记录表。不含认证会话与权限判定（#6）、文件对象（#8）、队列执行记录（#10）、模型调用与成本流水（#12）。
+
+## 1. 全局规则
+
+| 规则 | 落地方式 |
+|---|---|
+| 主键 | 全部表 `id: BigInteger` 自增；JSON 里是 number，客户端不得假设连续或有序 |
+| 列名 | `snake_case`，与 Pydantic/JSON 字段同名，不做 camelCase 转换（接口规范第 5 节） |
+| 时间 | `UTCDateTime` = MySQL `DATETIME(3)`，库中存无时区的 UTC 值，读写经类型装饰器转换 |
+| 时间默认值 | Python 侧 `utc_now()`，不用 `CURRENT_TIMESTAMP`——开发机 `time_zone=SYSTEM` 常是本地时区，服务端默认值会直接写进北京时间字符串 |
+| 枚举 | 原生 `ENUM`，取值大写蛇形，与接口契约字符串一致 |
+| 分数与金额 | `NUMERIC(6,2)`；权重百分比 `NUMERIC(5,2)` 并有 `0..100` 的 CHECK；置信度 `NUMERIC(5,4)` 表示 `0..1` |
+| 标识符长度 | 由 `NAMING_CONVENTION` 生成，MySQL 上限 64 字符，`tests/test_data_models.py` 逐个校验 |
+| 外键 | 每个外键都显式写 `ondelete` 与 `onupdate`，禁止依赖隐式 `NO ACTION` |
+| 表内列顺序 | Mixin 列（`id`/`created_at`/`updated_at`）在 DDL 里落在最后，这是声明顺序的必然结果，不要为了"好看"手改迁移 |
+
+约束命名规范（`app/db/base.py` 的 `NAMING_CONVENTION`）：
+
+```python
+{
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+```
+
+`ck` 模板要求 CHECK 显式给一个短名（如 `semester_range`），否则 Alembic 直接抛 `InvalidRequestError`；
+复合唯一键与复合索引必须写全名，否则 `uq_/ix_<table>_<column_0>` 会在同表多列组合时撞名。
+
+## 2. 表清单（32 张）
+
+| 归属 | 表 | 建这张表的原因 |
+|---|---|---|
+| users | `users` | 三种角色共用一张主档：`student_no`/`email` 唯一，`role` 与 `status` 建复合索引供名单与登录筛选 |
+| users | `user_role_changes` | 角色变更必须可审计；`from_role`/`to_role`/`operator_id`/`reason` 一次一行，不改历史。`from_role` 可空即"首次授权"，避免建号时伪造前值 |
+| teaching | `courses` | `code` 唯一；`academic_year` 用字符串（`2026-2027`）而非整数，避免把学年误当数量 |
+| teaching | `teaching_classes` | `(course_id, name)` 唯一，是 #6 数据可见范围的归属单元 |
+| teaching | `class_students` | 名单是"一行一名成员 + 状态"，移出置 `REMOVED` 并记 `removed_at`；重复全量设置走 upsert，不堆积历史行 |
+| teaching | `class_teachers` | 教师与班的教学关系（`LEAD`/`CO_TEACHER`），#6 的教师可见范围直接查它 |
+| experiments | `experiments` | `(course_id, title)` 唯一；`due_at + status` 复合索引服务"待截止"轮询 |
+| experiments | `experiment_class_targets` | 发布到哪些班；`(experiment_id, class_id)` 唯一，撤回不删行 |
+| experiments | `experiment_materials` | `file_id` 暂不加外键，等 #8 建 `files` 表后补迁移（见第 6 节） |
+| experiments | `report_templates` | 模板按 `version` 成行，`(experiment_id, version)` 唯一；历史报告永远指向它当时用的模板 |
+| experiments | `report_template_sections` | `(template_id, key)` 唯一；`key` 是前端字段名与证据定位的锚点，改名即破坏历史数据 |
+| reports | `reports` | `(experiment_id, student_id)` 唯一：一个学生一份报告，重交只加版本；`latest_version`/`submitted_version` 分开存，退回与撤回才能各自判断 |
+| reports | `report_versions` | 历史版本表：`content` 是 JSON，`kind` 区分草稿/提交/导入/回滚，`content_hash` 供去重与差异比较 |
+| reports | `report_submissions` | 提交幂等记录：`idempotency_key` 唯一，重复提交返回首个结果而不是第二个版本行 |
+| ai_review | `rubrics` / `rubric_versions` | 量规与版本分离，版本按 `(rubric_id, version)` 唯一；`config` 是授权的 JSON（动态量规） |
+| ai_review | `rubric_dimensions` / `rubric_check_items` | 维度与检查点规范化存储，权重与满分是列而不是 JSON，成绩口径要能直接聚合 |
+| ai_review | `ai_review_jobs` | 作业级状态与进度：`status`/`stage`/`progress` 三列对应接口规范第 9 节的 SSE 事件；`idempotency_key` 唯一防重复入队 |
+| ai_review | `ai_review_job_items` | 单份报告的任务项，`(job_id, report_id)` 唯一，重试与部分失败靠它表达 |
+| ai_review | `ai_results` | 一次评阅结果快照，`status` 含 `SUPERSEDED`，AI 重评不覆盖历史结论 |
+| ai_review | `ai_result_scores` | 维度分：`score`/`confidence`/`verdict`/`rationale`，`verdict` 决定是否必须人工确认 |
+| ai_review | `ai_evidences` | 证据记录，字段见第 4 节，是 UI 线（#29）标注表达的依据 |
+| ai_review | `ai_uncertainties` | 不确定项：`code`/`reason`/`severity`/`status` + 处置人与时间，#15 的复核队列读它 |
+| review | `teacher_reviews` | 教师确认单：`mode` 区分全量/聚焦，`total_score` 是最终分，`CONFIRMED` 后才允许发布 |
+| review | `teacher_dimension_scores` | `(review_id, dimension_id)` 唯一；同时存 `ai_score` 与 `score` 并带 `is_overridden`，改分依据要能对比 |
+| review | `teacher_review_comments` | 批注可挂在维度、`section_key` 或整篇上，`visibility` 决定学生是否可见 |
+| review | `score_changes` | 改分流水：`before_score`/`after_score`/`reason`/`actor_id`，一次改一行，不覆盖 |
+| grades | `grade_publications` | 一次发布一个批次，`status` 支持 `REVOKED` 撤回 |
+| grades | `grade_publication_items` | 发布快照里冗余 `total_score` 与 `rubric_version_id`：成绩以发布时点为准，后续改分不能追溯改动已发布成绩 |
+| grades | `grade_exports` | 导出任务与文件、幂等键、错误码；导出是异步的，状态列与 `ai_review_jobs` 保持同一形状 |
+| db | `operation_logs` | 统一操作记录表：谁、以什么角色、对什么对象、哪个 `request_id`、载荷 `detail` |
+
+## 3. 关系主干
+
+```text
+users ──┬── teaching_classes ── courses ──┐（class_students / class_teachers 挂在 teaching_classes 上）
+        │                                 │
+        │        experiments ─────────────┘
+        │          ├── experiment_class_targets → teaching_classes
+        │          ├── experiment_materials
+        │          └── report_templates → report_template_sections
+        │
+        ├── reports ──┬── report_versions（内容 JSON）
+        │     │       └── report_submissions（幂等键）
+        │     └→ experiments / report_templates / users
+        │
+        ├── rubrics ── rubric_versions ── rubric_dimensions ── rubric_check_items
+        │       （rubrics.experiment_id 与 course_id 二选一可空：量规按实验或按课程复用）
+        │
+        ├── ai_review_jobs ── ai_review_job_items ── ai_results
+        │     │                                       ├── ai_result_scores → rubric_dimensions
+        │     │                                       ├── ai_evidences / ai_uncertainties
+        │     └→ experiments / rubric_versions / users
+        │            └── report_templates.generated_by_job_id（AI 草稿模板的来源作业，见下文）
+        │
+        └── teacher_reviews ──┬── teacher_dimension_scores → rubric_dimensions
+                              ├── teacher_review_comments（dimension_id / section_key 可空）
+                              └── score_changes
+                                    └→ grade_publications → grade_publication_items → grade_exports
+```
+
+主干只有一条：**报告是中心**。`reports` 指向"哪个实验、哪个模板版本、哪个学生"，AI 结果与教师确认都挂在报告上，
+成绩发布再从确认结果里取快照。任何新状态都应该问"它是报告的一条状态，还是某次作业的状态"，不要往第三处放。
+
+模块边界仍然成立：跨模块外键用字符串表名声明，不建 `relationship()`，因此 `modules/<a>` 不会 import `modules/<b>` 的 models。
+代价是跨模块关联要靠 service 层显式查询，好处是 #6/#7 的查询范围可以按鉴权结果裁剪，不被隐式懒加载绕过。
+
+唯一一处需要评审的反向依赖：`report_templates.generated_by_job_id → ai_review_jobs.id`（`SET NULL`）。
+它表达"这个模板是哪次 AI 草稿作业生成的"，是 #12 的可追溯要求；若后续认为方向不合适，改为在 `ai_review_jobs` 上记
+`generated_template_id` 即可，两边都已是 `ON DELETE SET NULL` 语义，迁移成本低。
+
+## 4. 证据表与 UI 标注表达（供 #29 确认）
+
+`ai_evidences` 一行是一条可点击的证据，不是一段文本：
+
+| 列 | 语义 |
+|---|---|
+| `result_id` / `dimension_id` | 证据属于哪次结果、哪个维度；维度可空表示整篇级证据 |
+| `source` | `REPORT`（报告正文）或 `MATERIAL`（实验指导书等附件），决定前端从哪一侧渲染 |
+| `kind` | `TEXT` / `FORMULA` / `TABLE` / `CODE` / `IMAGE`，决定标注框的样式与查看器 |
+| `report_version` | 钉住证据产生时的报告版本号；AI 重评后旧证据仍指向旧版本，不会指错位置 |
+| `section_key` | 指向 `report_template_sections.key`，段落级锚点，前端据此滚动定位 |
+| `page` / `start_offset` / `end_offset` | 纯文本用 offset 区间（半开区间，字符索引）；图片/文档用页码加区域 |
+| `locator` | JSON，装 `kind` 无法用固定列表达的坐标：图片框 `{x,y,w,h}`、表格 `{row,column}`、代码 `{line_from,line_to}` |
+| `excerpt` | 服务端截好的引用片段，前端直接显示；即使原稿被改也保留当时的文本 |
+| `file_id` | `source=MATERIAL` 时指向具体附件对象（#8 建表后可加外键） |
+| `confidence` | 该条证据自身的置信度，与维度分置信度分开，UI 可只对低置信证据打问号 |
+
+约定：`start_offset`/`end_offset` 只在 `source=REPORT` 且 `kind` 为文本族时有意义；
+`locator` 的键由 `kind` 决定，新增形态必须同时给 #29 一份示例，不能只改后端。
+
+## 5. JSON 字段白名单
+
+issue #5 的约束是"JSON 字段仅用于报告内容与动态量规；关键关系、状态与评分结果规范化存储"。全库 4 处 JSON：
+
+| 位置 | 用途 | 说明 |
+|---|---|---|
+| `report_versions.content` | 报告内容 | 模板驱动的结构，段落数量与类型随模板变化，规范化会退化成按模板建表 |
+| `rubric_versions.config` | 动态量规 | 维度组合、判分策略等随版本演进的定义；权重与满分仍然另有列，聚合成绩不读 JSON |
+| `operation_logs.detail` | 审计载荷 | 前次/后值、受影响 id 列表这类不参与查询的快照；查询条件一律走独立列 |
+| `ai_evidences.locator` | 标注坐标 | 见第 4 节；能落到 `kind`/`page`/`offset` 的都先用列表达 |
+
+后两处是白名单的已评审扩展，不是新的授权方向。判断标准不变：**会进 WHERE、会参与评分或权限判断的值必须是列**；
+只有结构本身随模板/量规/事件类型变化的载荷才允许进 JSON。新增 JSON 列需要同步更新本表与 `tests/test_data_models.py::test_json_columns_stay_inside_the_whitelist`。
+
+## 6. 迁移：生成、重放与已知坑
+
+常用命令（`backend/` 目录内）：
+
+```bash
+uv run alembic upgrade head          # 应用到最新
+uv run alembic downgrade base        # 回滚到空库
+uv run alembic check                 # models.py 与库结构是否漂移
+uv run alembic revision --autogenerate -m "..."
+uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
+```
+
+基线已在 MySQL 8.4 上验证过完整闭环：`upgrade head` → `check` 无漂移 → `downgrade base` 清空 → 再次 `upgrade head` 成功，
+双向 `--sql` 渲染均通过。校验由 `tests/test_migrations.py` 承担，只在设置 `MIGRATION_TEST_URL`（指向一个可丢弃的空 schema）时运行，
+本地默认跳过，CI 用 MySQL service 容器提供。
+
+两条必须知道的 MySQL 事实：
+
+1. **降级里不要写 `op.drop_index`。** 索引仍被外键使用时 `DROP INDEX` 报 1553，`SET FOREIGN_KEY_CHECKS=0` 也挡不住，
+   半路失败会留下一个既不是 head 也不是 base 的库。删表会连带删掉索引，所以只保留 `drop_table`；
+   基线迁移的 `downgrade()` 已按此手工删掉 60 条 autogenerate 生成的 `drop_index`，注释写在函数开头。
+2. **新增业务模块的 `models.py` 必须同时在 `alembic/env.py` 补一行导入。** 只有被导入的模型才参与 autogenerate，
+   漏导入的表现是"迁移成功但库里没有这张表"。`tests/test_data_models.py::test_metadata_covers_every_module_model`
+   直接读 `env.py` 源码拦住它。
+
+`alembic/` 不进 ruff 与 mypy 的目标范围：autogenerate 生成的 `sa.Column(...)` 行普遍超过 100 字符，
+格式化后会把每次生成的 diff 变成排版噪声。若将来把 `alembic/` 纳入检查，需要长行时用局部
+`# noqa: E501` 豁免，不要为此放开全局配置。
+
+`UTCDateTime` 在迁移里渲染成 `UTCDateTime()` 依赖 `env.py::render_item`；注意它的返回值语义——
+返回 `False` 才是"用默认渲染"，返回 `None` 会把整个 `create_table` 的参数渲染成空表。
+
+## 7. 下游接缝
+
+| 任务 | 需要动的地方 | 约定 |
+|---|---|---|
+| #6 认证权限 | `users.password_hash` 已预留；新增会话/令牌表，权限判定读 `class_teachers`、`class_students` | 会话表不与 `users` 混用，角色变更只写 `user_role_changes` |
+| #7 课程与名单 | `class_students` 的 upsert + `REMOVED` 语义；名单变更写 `operation_logs` | 移出是状态变化，不是删行 |
+| #8 文件服务 | 建 `files` 表后给 `experiment_materials.file_id`、`grade_exports.file_id`、`ai_evidences.file_id` 补外键迁移 | `file_id` 已是 `BIGINT`，加外键前允许悬空 |
+| #9 报告状态机 | `reports.status` 当前为基线取值，终稿由 #9 定 | 增减枚举值要同步 `docs/api-conventions.md` 第 5 节与前端 |
+| #10 异步与进度 | `ai_review_jobs.status/stage/progress` 与 `ai_review_job_items`；`celery_task_id` 已留列 | 进度事件名与第 9 节 SSE 契约保持一致 |
+| #12 AI 适配层 | 供应商、模型、token 与成本目前不入库 | 落库时新增独立调用日志表，不塞进 `ai_results` |
+| #13/#17 评阅与确认 | `teacher_reviews`、`teacher_dimension_scores`、`score_changes` | 最终分只在 `CONFIRMED` 后写入 `total_score` |
+| #14/#15 证据与不确定项 | 第 4 节字段 | 形态扩展需 #29 确认示例 |
+| #16 成绩发布与导出 | `grade_publication_items.total_score` 是发布快照 | 已发布成绩不随后续改分变化 |

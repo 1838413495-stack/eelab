@@ -17,6 +17,7 @@
 | [docs/backend-architecture.md](docs/backend-architecture.md) | 后端架构、模块边界与工程约定 |
 | [docs/api-conventions.md](docs/api-conventions.md) | REST 接口规范（信封、错误码、分页、SSE 预留） |
 | [docs/api-contract-draft.md](docs/api-contract-draft.md) | 各模块端点契约草案 v0 |
+| [docs/data-model.md](docs/data-model.md) | 数据模型基线：表清单、JSON 白名单、迁移规则与下游接缝 |
 | [docs/error-codes.md](docs/error-codes.md) | 错误码登记与命名规则 |
 | [docs/api/openapi.json](docs/api/openapi.json) | 自动生成的 OpenAPI 契约快照 |
 | [deploy/README.md](deploy/README.md) | 本地一键拉起、存储契约、备份恢复与规模基线 |

@@ -18,6 +18,23 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # 迁移重放与漂移校验需要一个可丢弃的空库；这里的口令只服务于本次 runner 的临时容器。
+    # tests/test_migrations.py 在该变量缺失时整体跳过，因此本地开发库不会被碰。
+    env:
+      MIGRATION_TEST_URL: mysql+pymysql://root:ci-only-empty-password@127.0.0.1:3306/eelab_migration_test?charset=utf8mb4
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-empty-password
+          MYSQL_DATABASE: eelab_migration_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
     defaults:
       run:
         working-directory: backend
