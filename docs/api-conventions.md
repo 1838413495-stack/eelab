@@ -1,0 +1,206 @@
+# 接口规范（REST API v1）
+
+**状态**：v1.0 基线，由 issue #4 交付，供 #19 前端与 #12 AI 线评审后冻结。
+**适用范围**：`backend/` 全部 HTTP 接口，以及前端 API 客户端、AI 服务与后端的调用约定。
+**变更规则**：任何会破坏已发布契约的修改（字段改名、信封结构调整、状态码语义变化）必须先更新本文档并经过评审，再改代码。
+
+---
+
+## 1. 版本与前缀
+
+| 项 | 约定 |
+|---|---|
+| 版本位置 | URL 前缀，当前为 `/api/v1` |
+| 探针位置 | 根路径 `/healthz`、`/readyz`，不带版本前缀 |
+| OpenAPI | `/api/v1/openapi.json` |
+| 交互式文档 | `/docs`、`/redoc`，`APP_ENV=prod` 时关闭 |
+| 破坏性变更 | 引入 `/api/v2` 并保留 v1 过渡期，不在 v1 内改名 |
+
+## 2. 通用请求头
+
+| 头 | 要求 |
+|---|---|
+| `Content-Type: application/json` | 除文件上传与流式接口外必填 |
+| `Authorization: Bearer <token>` | 需要身份的接口必填（实现归 #6，本规范冻结传输方式） |
+| `X-Request-ID` | 可选。客户端可传入链路 ID；缺省时服务端生成 UUID4 hex 并在响应头回写 |
+| `Idempotency-Key` | 提交、批量导入、导出等重复执行有副作用的接口使用（策略归 #9、#17） |
+
+## 3. 响应信封
+
+所有 JSON 业务响应使用同一信封：
+
+```json
+{
+  "code": "OK",
+  "message": "success",
+  "data": { "id": 12, "title": "模拟电子技术实验一" },
+  "request_id": "6f1c0f9e8a2b4c7d0a1b2c3d4e5f6071"
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `code` | string | 业务结果码。成功固定为 `OK`；失败见第 4 节。**前端逻辑只允许分支于 `code`，不得解析 `message`** |
+| `message` | string | 面向人类的中文提示，非稳定契约，可随文案调整 |
+| `data` | object \| array \| scalar \| null | 业务数据；无数据时为 `null` |
+| `request_id` | string | 与响应头 `X-Request-ID` 一致，用于排障关联 |
+
+错误响应额外带 `details`：
+
+```json
+{
+  "code": "COMMON_VALIDATION_ERROR",
+  "message": "请求参数校验失败",
+  "data": null,
+  "details": {
+    "fields": [
+      { "field": "query.page_size", "message": "Input should be less than or equal to 100", "type": "less_than_equal" }
+    ]
+  },
+  "request_id": "6f1c0f9e8a2b4c7d0a1b2c3d4e5f6071"
+}
+```
+
+`details` 结构由具体 `code` 定义并写入 `docs/error-codes.md`；无补充信息时为 `null`。
+校验类错误的 `details.fields[].field` 使用 `body.xxx` / `query.xxx` / `path.xxx` 定位。
+
+### 信封例外
+
+以下三类接口不套信封，必须在契约文档中显式声明：
+
+1. `204 No Content`（删除成功、无响应体）
+2. 文件与二进制流下载（`Content-Type` 为实际媒体类型，附 `Content-Disposition`）
+3. SSE 事件流（`text/event-stream`，见第 9 节）
+
+## 4. HTTP 状态码语义
+
+| 状态码 | 含义 | 典型 `code` |
+|---|---|---|
+| 200 | 成功读取或同步处理成功 | `OK` |
+| 201 | 资源创建成功，`data` 返回新资源 | `OK` |
+| 202 | 已受理为异步任务，`data` 返回任务标识 | `OK` |
+| 204 | 操作成功且无返回体 | 无响应体 |
+| 400 | 业务规则不满足（状态机、参数逻辑） | 模块业务码 |
+| 401 | 未认证或会话失效 | `AUTH_UNAUTHORIZED`、`AUTH_SESSION_EXPIRED` |
+| 403 | 已认证但无权限，或数据不在可见范围 | `AUTH_FORBIDDEN` |
+| 404 | 资源不存在 | `COMMON_NOT_FOUND` |
+| 409 | 与当前状态冲突（重复提交、并发修改） | 模块业务码 |
+| 422 | 请求结构/字段校验失败 | `COMMON_VALIDATION_ERROR` |
+| 429 | 触发限流 | `COMMON_RATE_LIMITED` |
+| 500 | 未处理异常，响应不含堆栈 | `COMMON_INTERNAL_ERROR` |
+| 503 | 就绪检查失败或依赖不可用 | `COMMON_SERVICE_UNAVAILABLE` |
+
+`401` 响应必须带 `WWW-Authenticate: Bearer`。
+
+## 5. 命名规范
+
+| 对象 | 规则 | 示例 |
+|---|---|---|
+| 路径 | 小写 + 连字符，资源用复数，嵌套不超过两层 | `/api/v1/ai-reviews/jobs/{job_id}/events` |
+| JSON 字段 | `snake_case`，与 Pydantic 模型和数据库列同名，**不做 camelCase 转换** | `page_size`、`updated_at` |
+| 查询参数 | `snake_case` | `?page=1&page_size=20` |
+| 枚举值 | 大写蛇形字符串 | `SUBMITTED`、`NEEDS_REVIEW` |
+| 错误码 | `域_原因`，大写蛇形 | `REPORT_STATE_INVALID` |
+| ID | `int64`，JSON number；客户端不得假设其连续或有序 | `"id": 1024` |
+| 时间 | ISO 8601 UTC，带 `Z`，毫秒精度 | `2026-11-13T13:44:17.000Z` |
+| 日期 | `YYYY-MM-DD` | `2026-11-13` |
+| 金额/分数 | JSON number；分数保留两位小数 | `87.50` |
+
+时间为 `null` 表示“尚未发生”，不用于表示权限不可见。字段缺省即 `null`，不省略键。
+
+## 6. 方法语义
+
+| 场景 | 约定 |
+|---|---|
+| 列表 | `GET` + 分页参数；不允许用 `POST` 查询 |
+| 详情 | `GET /{id}` |
+| 创建 | `POST`，返回 `201` |
+| 全量更新 | `PUT /{id}`，请求体为完整可写字段集 |
+| 部分更新 | `PATCH /{id}`，只传变更字段；`null` 表示清空可空字段 |
+| 删除 | `DELETE /{id}`，成功返回 `204` |
+| 状态动作 | 子资源表达，不用动词路径：`POST /reports/{id}/submit`、`POST /experiments/{id}/publish` |
+| 异步受理 | `POST` 返回 `202` + 任务资源，进度走第 9 节 |
+
+## 7. 分页、排序与过滤
+
+请求：
+
+| 参数 | 默认 | 约束 |
+|---|---|---|
+| `page` | 1 | `>= 1` |
+| `page_size` | 20 | `1..100` |
+| `sort` | 各接口默认 | 逗号分隔，前缀 `-` 表示降序，字段必须在该接口白名单内 |
+
+```http
+GET /api/v1/reports?task_id=3&page=2&page_size=20&sort=-submitted_at
+```
+
+响应 `data`：
+
+```json
+{
+  "items": [{ "id": 18, "status": "SUBMITTED" }],
+  "total": 137,
+  "page": 2,
+  "page_size": 20
+}
+```
+
+`total` 为过滤后的总条数。越界页码返回空 `items` 而非报错。超过 `page_size` 上限返回 `COMMON_VALIDATION_ERROR`。
+
+## 8. 认证与权限（实现归 #6）
+
+- 传输固定为 `Authorization: Bearer <token>`；若 #6 改为 Cookie 会话，必须同时补充 CSRF 约定并更新本节。
+- 权限判定在接口层完成：数据不可见时返回 `403 AUTH_FORBIDDEN`，不返回“空成功”。
+- 课程/教学班维度的数据隔离由 #6 定义，前端路由守卫与按钮级控制依据同一套 `code`。
+- 权限矩阵变更需同步更新本文档与 #20 的路由守卫清单。
+
+## 9. 异步任务与进度（实现归 #10）
+
+- 任务受理：`POST /api/v1/ai-reviews/jobs` → `202` + `data.job_id`。
+- 状态查询：`GET /api/v1/ai-reviews/jobs/{job_id}`，字段含 `status`、`stage`、`progress`、`error_code`。
+- 进度流：`GET /api/v1/ai-reviews/jobs/{job_id}/events`（SSE，非信封）。
+
+事件格式（`#10` 可在 `data` 内追加字段，不改事件名）：
+
+```text
+event: progress
+data: {"job_id":"8891","stage":"EVIDENCE_EXTRACT","progress":35,"message":"正在提取电路图证据","updated_at":"2026-11-13T13:50:02.000Z"}
+
+event: done
+data: {"job_id":"8891","stage":"COMPLETED","progress":100,"updated_at":"2026-11-13T13:52:40.000Z"}
+
+event: failed
+data: {"job_id":"8891","stage":"MODEL_CALL","error_code":"AI_PROVIDER_TIMEOUT","updated_at":"2026-11-13T13:53:01.000Z"}
+```
+
+服务端每 15 秒发送一次 `: heartbeat` 注释行维持连接。客户端断线后按 `job_id` 重连并以状态查询接口兜底。
+
+## 10. 文件与上传（实现归 #8）
+
+- 文件元数据统一字段：`file_id`、`name`、`size_bytes`、`content_type`、`url`、`expires_at`。
+- 大文件优先预签名直传；小文件可经后端代理。两种方式的选择由 #8 定稿并回填本节。
+- 下载与预览返回带有效期的签名 URL，不暴露对象存储内部路径。
+- 二进制响应不使用信封。
+
+## 11. AI 评价结果结构（实现归 #12/#14/#15）
+
+- AI 输出必须携带证据引用与不确定项，结构由 AI 线定义、后端在 #15 落库、前端在 #29 消费。
+- 无法可靠判断的内容显式返回 `NEEDS_HUMAN_REVIEW`，不得由后端或前端隐式补默认分。
+- 供应商差异只允许出现在 #12 适配层，业务接口不出现供应商名。
+
+## 12. OpenAPI 与契约快照
+
+- 代码是唯一事实来源：`uv run python scripts/export_openapi.py` 生成 `docs/api/openapi.json`。
+- CI 用 `--check` 校验快照与代码一致，防止后端改了接口而前端未同步。
+- 前端 #19 从快照生成 TypeScript 类型，禁止手写重复的接口定义。
+
+## 13. 待补清单
+
+| 项 | 归属 | 冻结时点 |
+|---|---|---|
+| Token 载荷与刷新策略 | #6 | #19 请求层开工前 |
+| 报告状态机枚举全集 | #9 | #21/#28 开工前 |
+| 直传/代理二选一 | #8 | #22 图片上传开工前 |
+| SSE 事件名扩展 | #10 | #32 开工前 |
+| 证据与不确定项 schema | #14/#15 | #29 开工前 |
