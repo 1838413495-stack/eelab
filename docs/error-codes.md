@@ -48,6 +48,29 @@
 
 停用是账号状态而不是凭证问题，所以 `USER_DISABLED` 用 403 而不是 401：前端据此区分"去登录"和"找管理员"。
 
+## AI 评阅任务（`AI_JOB_`，#10 已实现，定义在 `app/modules/ai_review/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `AI_JOB_NOT_FOUND` | 404 | 任务行不存在，或已被清理 | `{"job_id": 8891}` |
+| `AI_JOB_REPORTS_NOT_FOUND` | 404 | 报告不存在**或尚未提交**（含已撤回）；"你没资格看这份"是 403，混在一起会误导排障 | `{"report_ids": [18, 19]}` |
+| `AI_JOB_IDEMPOTENCY_CONFLICT` | 409 | 别人已经用过这个 `Idempotency-Key`（唯一索引是全局的，不能顶用） | `{"idempotency_key": "..."}` |
+| `AI_JOB_NOT_RESUMABLE` | 409 | 恢复入口找不到任何可重放的行，免得点了"恢复"却静悄悄 | `{"job_id": 8891, "status": "FAILED"}` |
+
+越出可见范围**不另立 403 码**，复用 `AUTH_FORBIDDEN`（#6 的口径：已认证但无权限），`details` 是
+`{"report_ids": [...]}`（发起时把不相干的报告摘出来，而不是悄悄少评几份）或 `{"job_id": ...}`（读别人的任务）。
+
+同一份文件里的 `FailureReason` 是另一类值：它们写进 `ai_review_jobs.error_code` /
+`ai_review_job_items.error_code` 列并随进度事件回给前端，描述"这一步为什么没成"，**不对应任何 HTTP 状态码**，
+也不参与前端的错误分支。
+
+| 值 | 含义 |
+|---|---|
+| `AI_JOB_STEP_UNWIRED` | 流水线一个阶段都没注册（#11/#12 接入前的现状） |
+| `AI_JOB_STEP_FAILED` | 阶段抛出了流水线没预料到的异常，堆栈进日志不进响应 |
+| `AI_JOB_RETRY_EXHAUSTED` | 行级瞬时重试次数用完，这一行判失败 |
+| 供应商侧码（`AI_PROVIDER_TIMEOUT` 等） | 由 #12 适配层抛出并原样入库，#10 不发明 |
+
 ## 模块命名空间（待对应任务定稿）
 
 | 前缀 | 归属模块 / 任务 | 预留示例 |
@@ -57,7 +80,7 @@
 | `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
 | `REPORT_` | `reports` #9 | `REPORT_ALREADY_SUBMITTED`、`REPORT_STATE_INVALID`、`REPORT_DEADLINE_PASSED`、`REPORT_IMPORT_FAILED` |
 | `FILE_` | `files` #8 | `FILE_TOO_LARGE`、`FILE_TYPE_UNSUPPORTED`、`FILE_UPLOAD_EXPIRED` |
-| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED` |
+| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 见上节） |
 | `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
 | `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
 

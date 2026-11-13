@@ -11,6 +11,7 @@
 | `GET /api/v1/meta` | 已实现 |
 | `POST /auth/login`、`POST /auth/logout`、`GET /auth/me` | #6 已实现 |
 | `GET/POST /users`、`GET/PATCH /users/{user_id}`、`PATCH /users/{user_id}/role` | #6 已实现；批量导入归 #31 |
+| `POST /ai-reviews/jobs`、`GET /ai-reviews/jobs/{job_id}`、`GET /ai-reviews/jobs/{job_id}/events`、`POST /ai-reviews/jobs/{job_id}/resume` | #10 已实现（受理、快照、SSE 进度流、中断恢复）；评阅结果与量规归 #11–#15 |
 | 其余全部 | 草案 |
 
 ---
@@ -107,18 +108,24 @@
 
 ## 8. AI 评阅任务与结果（#10–#15）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `POST /api/v1/ai-reviews/jobs` | 发起单份或批量评阅（202 + `job_id`） |
-| `GET /api/v1/ai-reviews/jobs/{job_id}` | 任务状态与进度快照 |
-| `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流（格式见规范第 9 节） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评 |
-| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项 |
-| `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表与创建（#15） |
-| `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改 |
-| `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本（#15） |
-| `GET /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规历史版本 |
+| 方法与路径 | 用途 | 状态 |
+|---|---|---|
+| `POST /api/v1/ai-reviews/jobs` | 受理一批报告的评阅（202 + 任务快照） | #10 已实现 |
+| `GET /api/v1/ai-reviews/jobs/{job_id}` | 任务状态与进度快照 | #10 已实现 |
+| `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流（格式见规范第 9 节） | #10 已实现 |
+| `POST /api/v1/ai-reviews/jobs/{job_id}/resume` | 中断恢复：只重放确实没人管了的行 | #10 已实现 |
+| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评 | 草案（#13/#15） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置） | 草案（#14） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项 | 草案（#14） |
+| `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表与创建 | 草案（#15） |
+| `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改 | 草案（#15） |
+| `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本 | 草案（#15） |
+| `GET /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规历史版本 | 草案（#15） |
+
+与草案的两处偏差，已回写规范第 9 节：
+
+- 任务标识是 `data.id`（标准资源沿用 `ID` 约定），不是草案里的 `data.job_id`。
+- 请求体不带 `experiment_id`：实验任务由报告反推并要求全体一致，入参是 `report_ids`（1..500）+ 可选 `rubric_version_id`。
 
 ## 9. 教师复核与成绩确认（#16）
 
@@ -143,7 +150,7 @@
 
 ---
 
-## 11. 示例：一次完整的批量评阅交互
+## 11. 示例：一次完整的批量评阅交互（#10 已实现）
 
 ```http
 POST /api/v1/ai-reviews/jobs
@@ -151,7 +158,7 @@ Authorization: Bearer <teacher-token>
 Idempotency-Key: 7d2a1e9c-2f31-4b6a-9c11-0d5e7f1a3b22
 Content-Type: application/json
 
-{ "experiment_id": 12, "report_ids": [18, 19, 20], "rubric_id": 5 }
+{ "report_ids": [18, 19, 20], "rubric_version_id": 5 }
 ```
 
 ```http
@@ -160,11 +167,18 @@ X-Request-ID: 3c9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b
 
 {
   "code": "OK",
-  "message": "评阅任务已受理",
-  "data": { "job_id": "8891", "total": 3, "status": "QUEUED" },
+  "message": "success",
+  "data": {
+    "id": 8891, "status": "QUEUED", "stage": "QUEUED", "progress": 0,
+    "total": 3, "succeeded": 0, "failed": 0, "error_code": null,
+    "started_at": null, "finished_at": null, "updated_at": "2026-11-13T14:02:01.000Z"
+  },
   "request_id": "3c9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b"
 }
 ```
+
+同一个 `Idempotency-Key` 再点一次返回同一个 `data.id`，不会排第二遍队；换一份报告列表也一样——
+**键代表这次动作，不代表这批报告**。
 
 ```http
 GET /api/v1/ai-reviews/jobs/8891/events
@@ -174,8 +188,32 @@ Authorization: Bearer <teacher-token>
 
 ```text
 event: progress
-data: {"job_id":"8891","stage":"MODEL_CALL","progress":62,"message":"第 2/3 份正在生成维度评价","updated_at":"2026-11-13T14:02:11.000Z"}
+data: {"id":8891,"status":"RUNNING","stage":"MODEL_CALL","progress":62,"total":3,"succeeded":1,"failed":0,"error_code":null,"started_at":"2026-11-13T14:02:05.000Z","finished_at":null,"updated_at":"2026-11-13T14:02:11.000Z","message":"已完成 2/3 份，模型评阅"}
+
+: heartbeat
+
+event: done
+data: {"id":8891,"status":"COMPLETED","stage":"COMPLETED","progress":100,"total":3,"succeeded":3,"failed":0,"error_code":null,"started_at":"2026-11-13T14:02:05.000Z","finished_at":"2026-11-13T14:03:40.000Z","updated_at":"2026-11-13T14:03:40.000Z","message":"全部完成，共 3 份"}
+
 ```
+
+连上第一帧就是当前状态，因此重连不需要先查一次快照；`done`/`failed` 之后服务端收线，客户端以事件名为停止条件。
+
+```http
+POST /api/v1/ai-reviews/jobs/8891/resume
+Authorization: Bearer <teacher-token>
+
+HTTP/1.1 202 Accepted
+{
+  "code": "OK",
+  "message": "success",
+  "data": { "job_id": 8891, "replayed": 2, "skipped_succeeded": 1, "skipped_in_flight": 0, "skipped_exhausted": 0, "status": "RUNNING" },
+  "request_id": "..."
+}
+```
+
+中断恢复的入口是给"批次跑到一半 Worker 挂了"准备的：正在算的行不动，只重排 `QUEUED`、预算内的 `FAILED`
+和超过 `CELERY_ITEM_STALE_AFTER_S` 判定为卡死的行。没有可重放的行时返回 `409 AI_JOB_NOT_RESUMABLE`。
 
 ## 12. 示例：状态冲突错误
 

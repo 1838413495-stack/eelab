@@ -50,6 +50,22 @@ class Settings(BaseSettings):
     # #6：会话有效期（秒）。默认 12 小时，覆盖一次实验课加上课后补交报告的时段。
     auth_session_ttl_s: int = 43200
 
+    # #10：队列与进度反馈。重试次数与退避是行级重试的上限，限流按队列分别设——
+    # 解析受对象存储带宽限制，评阅受模型供应商配额限制，两者不该共用一个数值。
+    celery_max_retries: int = 3
+    celery_retry_backoff_s: int = 30
+    celery_retry_max_backoff_s: int = 600
+    celery_review_rate_limit: str = "30/m"
+    # 单份报告的最长合理耗时。超过它就认定这一行卡死了（Worker 被杀、进程挂住），
+    # 恢复入口才敢把它重排。#12 的模型调用若整体变慢，调大这个值而不是调小重试次数。
+    celery_item_stale_after_s: int = 900
+
+    # #10：SSE 轮询间隔、心跳与单条流的最长存活时间。心跳 15 秒是接口规范第 9 节
+    # 定死的，中间件与网关的空闲超时都按它留量。
+    sse_poll_interval_ms: int = 1000
+    sse_heartbeat_s: int = 15
+    sse_max_runtime_s: int = 1800
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

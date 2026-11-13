@@ -115,9 +115,12 @@ python3 deploy/scripts/s3_check.py --action verify
 ## 编排约定
 
 - `migrate` 是一次性任务，`api`/`worker` 以 `service_completed_successfully` 等它，因此 `up` 之后库结构总是跟镜像一致。
-- 容器内的 `DATABASE_URL`/`REDIS_URL`/`CELERY_*` 由 compose 按服务名注入，`.env` 里不写主机地址，避免本机与容器两种值互相污染。`S3_ENDPOINT` 同理，对应 `Settings` 字段留给 #8 落地。
+- 容器内的 `DATABASE_URL`/`REDIS_URL`/`CELERY_*` 由 compose 按服务名注入，`.env` 里不写主机地址，避免本机与容器两种值互相污染。`S3_ENDPOINT` 同理，对应 `Settings` 字段留给 #8 落地。队列吞吐与判死口径的重试/限速/`SSE_*` 键在 `.env.example` 里可调，与主机地址无关。
+- `worker` 的命令写死 `-Q default,review -O fair`（#10 的两条队列）：漏掉 `review` 时行级任务会一直排队，缺 `-O fair` 时每任务限速不生效。开发层与生产覆盖层共用这条命令，`backend/tests/test_task_queue.py` 会读回 compose 比对队列常量。
 - 数据放命名卷，不用 `./data` 绑定挂载，重置只走 `down -v`。
-- `nginx.conf` 里 `/api`、`/docs`、探针反代到 `api:8000`；前端静态目录 `web/` 目前是占位页，#19 落地后替换。SSE 专用 location 归 #10，上传体积上限随 #8 定稿。
+- `nginx.conf` 里 `/api`、`/docs`、探针反代到 `api:8000`；前端静态目录 `web/` 目前是占位页，#19 落地后替换。
+  SSE 有专用 location（`proxy_buffering off` + 120s 读超时，#10）：实测同一响应走通用 location 时两帧会被攒到
+  结束才下发，进度页会卡住不动。上传体积上限目前放宽到 100m，定稿值随 #8 回填。
 - 漂移由 `backend/tests/test_deploy_compose.py` 拦住：编排注入的键必须是 `Settings` 字段或基础设施白名单，口令不得写成字面量，存储身份配置结构不得偏离 weed 4.x 的 schema，生产层差异不得被删。
 
 ## 已知边界

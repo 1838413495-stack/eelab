@@ -121,6 +121,66 @@
         "title": "ApiResponse[PageData[UserOut]]",
         "type": "object"
       },
+      "ApiResponse_ResumeReviewJobOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeReviewJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ResumeReviewJobOut]",
+        "type": "object"
+      },
+      "ApiResponse_ReviewJobOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ReviewJobOut]",
+        "type": "object"
+      },
       "ApiResponse_RoleChangeOut_": {
         "properties": {
           "code": {
@@ -209,6 +269,38 @@
           "role"
         ],
         "title": "ChangeRoleRequest",
+        "type": "object"
+      },
+      "CreateReviewJobRequest": {
+        "description": "批量评阅受理入参。\n\n不带 ``experiment_id``：实验任务由报告反推并要求全体一致，否则\"跨实验的一批\"会造出一个\n没有归属、量规与成本都无法解释的任务。",
+        "properties": {
+          "report_ids": {
+            "description": "待评阅报告 ID；必须同属一个实验任务，越出可见范围整体 403",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Report Ids",
+            "type": "array"
+          },
+          "rubric_version_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "指定量规版本；省略则由 #13 按实验任务取当前生效版本",
+            "title": "Rubric Version Id"
+          }
+        },
+        "required": [
+          "report_ids"
+        ],
+        "title": "CreateReviewJobRequest",
         "type": "object"
       },
       "CreateUserRequest": {
@@ -486,6 +578,130 @@
         "title": "PageData[UserOut]",
         "type": "object"
       },
+      "ResumeReviewJobOut": {
+        "description": "恢复结果：重放了多少行、跳过了多少行，让调用方能判断\"恢复\"到底做了什么。",
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "integer"
+          },
+          "skipped_exhausted": {
+            "title": "Skipped Exhausted",
+            "type": "integer"
+          },
+          "skipped_in_flight": {
+            "title": "Skipped In Flight",
+            "type": "integer"
+          },
+          "skipped_succeeded": {
+            "title": "Skipped Succeeded",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "replayed",
+          "skipped_succeeded",
+          "skipped_in_flight",
+          "skipped_exhausted",
+          "status"
+        ],
+        "title": "ResumeReviewJobOut",
+        "type": "object"
+      },
+      "ReviewJobOut": {
+        "description": "任务状态快照，同时是 SSE ``progress`` 事件的 data 结构（规范第 9 节）。",
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "succeeded": {
+            "title": "Succeeded",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "stage",
+          "progress",
+          "total",
+          "succeeded",
+          "failed",
+          "error_code",
+          "started_at",
+          "finished_at",
+          "updated_at"
+        ],
+        "title": "ReviewJobOut",
+        "type": "object"
+      },
       "RoleChangeOut": {
         "description": "角色变更留痕的回显：改前改后与操作人，前端据此提示\"权限已即时生效\"。",
         "properties": {
@@ -729,6 +945,261 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai-reviews/jobs": {
+      "post": {
+        "description": "受理一批报告的评阅：落库 + 投递编排任务，不等任何一份算完。\n\n202 而不是 201：受理成功只代表排进了队列，此时一份都还没算。报告不存在 404，\n越出可见范围整体 403——不是悄悄少评几份。",
+        "operationId": "create_review_job_api_v1_ai_reviews_jobs_post",
+        "parameters": [
+          {
+            "description": "重复提交不排第二遍队；键全局唯一",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "重复提交不排第二遍队；键全局唯一",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReviewJobOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Review Job",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/jobs/{job_id}": {
+      "get": {
+        "description": "状态快照。断线重连与轮询兜底都走这里，字段与 SSE 每帧的 ``data`` 同源。",
+        "operationId": "get_review_job_api_v1_ai_reviews_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReviewJobOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Review Job",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/jobs/{job_id}/events": {
+      "get": {
+        "description": "SSE 进度流，事件结构见 docs/api-conventions.md 第 9 节。\n\n连上先给一帧当前状态，所以客户端不必额外做一次状态查询才不会错过已经结束的批次；\n跑到 ``SSE_MAX_RUNTIME_S`` 主动收线，由客户端按规范重连。",
+        "operationId": "stream_review_job_events_api_v1_ai_reviews_jobs__job_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "进度事件流：progress / done / failed，空闲每 15 秒一行心跳注释"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream Review Job Events",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/jobs/{job_id}/resume": {
+      "post": {
+        "description": "中断后恢复：只重放确实没人管了的行，正在算的一行不动。\n\n可以反复点：已经 ``SUCCEEDED`` 的行不再重算，恢复的成本只落在未完成的部分。\n没有可重放的行时报 409（``AI_JOB_NOT_RESUMABLE``），免得点了\"恢复\"却静悄悄。",
+        "operationId": "resume_review_job_api_v1_ai_reviews_jobs__job_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ResumeReviewJobOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Review Job",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",

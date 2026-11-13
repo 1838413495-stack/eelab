@@ -191,7 +191,7 @@ uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 | #7 课程与名单 | `class_students` 的 upsert + `REMOVED` 语义；名单变更写 `operation_logs` | 移出是状态变化，不是删行 |
 | #8 文件服务 | 建 `files` 表后给 `experiment_materials.file_id`、`grade_exports.file_id`、`ai_evidences.file_id` 补外键迁移 | `file_id` 已是 `BIGINT`，加外键前允许悬空；迁移接在 `ff262f8ea87f` 之后 |
 | #9 报告状态机 | `reports.status` 当前为基线取值，终稿由 #9 定 | 增减枚举值要同步 `docs/api-conventions.md` 第 5 节与前端 |
-| #10 异步与进度 | `ai_review_jobs.status/stage/progress` 与 `ai_review_job_items`；`celery_task_id` 已留列 | 进度事件名与第 9 节 SSE 契约保持一致 |
+| #10 异步与进度 | 已交付，**未新增表也未加迁移**：`ai_review_jobs.status/stage/progress/total/succeeded/failed/celery_task_id` 承载批次聚合，`ai_review_job_items` 的 `(status, attempts, error_code)` 是行状态机，`report_version` 在受理时钉死提交版本（评阅中途重交不影响这一批） | 进度事件名与第 9 节 SSE 契约一致；重试看 `attempts`，不看 `updated_at`——恢复时会保留次数只退状态 |
 | #12 AI 适配层 | 供应商、模型、token 与成本目前不入库 | 落库时新增独立调用日志表，不塞进 `ai_results` |
 | #13/#17 评阅与确认 | `teacher_reviews`、`teacher_dimension_scores`、`score_changes` | 最终分只在 `CONFIRMED` 后写入 `total_score` |
 | #14/#15 证据与不确定项 | 第 4 节字段 | 形态扩展需 #29 确认示例 |

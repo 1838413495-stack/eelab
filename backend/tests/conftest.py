@@ -19,7 +19,7 @@ os.environ.setdefault("LOG_LEVEL", "WARNING")
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -32,11 +32,17 @@ from app.db.session import get_db
 from app.db.types import utc_now
 from app.main import create_app
 from app.modules.ai_review import models as _ai_review_models  # noqa: F401
+from app.modules.ai_review.service import AiReviewService
 from app.modules.auth import models as _auth_models  # noqa: F401  建表需要 auth_sessions
 from app.modules.auth.models import AuthSession
-from app.modules.experiments import models as _experiments_models  # noqa: F401
+from app.modules.experiments.models import (
+    Experiment,
+    ExperimentStatus,
+    ReportTemplate,
+    TemplateStatus,
+)
 from app.modules.grades import models as _grades_models  # noqa: F401
-from app.modules.reports import models as _reports_models  # noqa: F401
+from app.modules.reports.models import Report, ReportStatus
 from app.modules.review import models as _review_models  # noqa: F401
 from app.modules.teaching.models import (
     ClassStudent,
@@ -178,6 +184,86 @@ def bearer(db: Session) -> Callable[..., dict[str, str]]:
         return {"Authorization": f"Bearer {token}"}
 
     return factory
+
+
+@pytest.fixture
+def make_experiment(db: Session) -> Callable[..., Experiment]:
+    """在指定课程下建实验任务；``course_id`` 用 :func:`make_class` 返回值里的即可。"""
+
+    def factory(
+        *, course_id: int, title: str | None = None, status: str = ExperimentStatus.PUBLISHED
+    ) -> Experiment:
+        ordinal = _next("experiment")
+        experiment = Experiment(
+            course_id=course_id,
+            title=title or f"实验任务 {ordinal}",
+            status=ExperimentStatus(status),
+        )
+        db.add(experiment)
+        db.commit()
+        return experiment
+
+    return factory
+
+
+@pytest.fixture
+def make_report(db: Session) -> Callable[..., Report]:
+    """建一份报告。
+
+    模板按实验懒建：``reports.template_id`` 非空，但模板本身几乎不是被测对象，
+    让每个用例都手搓一条 ``report_templates`` 只会淹没真正的断言。
+    """
+
+    def factory(
+        *,
+        experiment_id: int,
+        student_id: int,
+        status: str = ReportStatus.SUBMITTED,
+        version: int = 1,
+    ) -> Report:
+        template = db.scalar(
+            select(ReportTemplate).where(ReportTemplate.experiment_id == experiment_id)
+        )
+        if template is None:
+            template = ReportTemplate(
+                experiment_id=experiment_id,
+                version=1,
+                name="测试模板",
+                status=TemplateStatus.CONFIRMED,
+            )
+            db.add(template)
+            db.flush()
+        submitted = None if status == ReportStatus.DRAFT else version
+        report = Report(
+            experiment_id=experiment_id,
+            student_id=student_id,
+            template_id=template.id,
+            title=f"报告 {experiment_id}-{student_id}",
+            status=ReportStatus(status),
+            latest_version=version,
+            submitted_version=submitted,
+        )
+        db.add(report)
+        db.commit()
+        return report
+
+    return factory
+
+
+@pytest.fixture
+def sent_tasks(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, ...]]]:
+    """截住队列投递。
+
+    单元测试不开 broker（CI 也只有 MySQL service 容器），这里只记录"投了哪个任务、
+    带什么参数"，让受理与恢复的用例能断言投递本身。
+    """
+    calls: list[tuple[str, tuple[object, ...]]] = []
+
+    def fake_send(self: AiReviewService, task_name: str, *args: object) -> None:
+        calls.append((task_name, args))
+
+    monkeypatch.setattr(AiReviewService, "_send", fake_send)
+    return calls
 
 
 _COUNTERS: dict[str, int] = {}

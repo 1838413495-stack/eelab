@@ -19,6 +19,11 @@ EXPECTED_PATHS = {
     "/api/v1/users",
     "/api/v1/users/{user_id}",
     "/api/v1/users/{user_id}/role",
+    # #10：批量评阅任务的受理、状态查询、SSE 进度流与中断恢复
+    "/api/v1/ai-reviews/jobs",
+    "/api/v1/ai-reviews/jobs/{job_id}",
+    "/api/v1/ai-reviews/jobs/{job_id}/events",
+    "/api/v1/ai-reviews/jobs/{job_id}/resume",
 }
 
 

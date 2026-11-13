@@ -160,7 +160,8 @@ services:
     build:
       context: ../backend
     image: eelab-backend:${GIT_SHA}
-    command: ["celery", "-A", "app.worker:celery_app", "worker", "--loglevel=INFO"]
+    # -Q 必须覆盖 app.worker.CONSUMED_QUEUES；-O fair 是每任务限速生效的前提。
+    command: ["celery", "-A", "app.worker:celery_app", "worker", "--loglevel=INFO", "-Q", "default,review", "-O", "fair"]
     env_file:
       - .env
     environment: *app-environment

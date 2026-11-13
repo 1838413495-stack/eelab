@@ -17,6 +17,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
+from app.core.queue import check_broker
 from app.db.session import check_database, dispose_engine
 
 
@@ -38,7 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{resolved.api_v1_prefix}/openapi.json",
     )
 
-    readiness_checks: dict[str, Callable[[], None]] = {"db": check_database}
+    readiness_checks: dict[str, Callable[[], None]] = {"db": check_database, "queue": check_broker}
     app.state.settings = resolved
     app.state.readiness_checks = readiness_checks
 

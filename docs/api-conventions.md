@@ -23,7 +23,7 @@
 | `Content-Type: application/json` | 除文件上传与流式接口外必填 |
 | `Authorization: Bearer <token>` | 需要身份的接口必填（实现归 #6，本规范冻结传输方式） |
 | `X-Request-ID` | 可选。客户端可传入链路 ID；缺省时服务端生成 UUID4 hex 并在响应头回写 |
-| `Idempotency-Key` | 提交、批量导入、导出等重复执行有副作用的接口使用（策略归 #9、#17） |
+| `Idempotency-Key` | 提交、批量导入、导出等重复执行有副作用的接口使用；#10 的批量评阅已按第 9 节落地，#9、#17 沿用同一口径 |
 
 ## 3. 响应信封
 
@@ -174,26 +174,72 @@ GET /api/v1/reports?task_id=3&page=2&page_size=20&sort=-submitted_at
   （`user.create` / `user.update` / `user.role_change`，含 `request_id`）。
 - 权限矩阵变更需同步更新本节、`docs/error-codes.md` 与 #20 的路由守卫清单。
 
-## 9. 异步任务与进度（实现归 #10）
+## 9. 异步任务与进度（#10 已实现）
 
-- 任务受理：`POST /api/v1/ai-reviews/jobs` → `202` + `data.job_id`。
-- 状态查询：`GET /api/v1/ai-reviews/jobs/{job_id}`，字段含 `status`、`stage`、`progress`、`error_code`。
-- 进度流：`GET /api/v1/ai-reviews/jobs/{job_id}/events`（SSE，非信封）。
+四个端点都在默认会话保护之上再加角色守卫 `TEACHER`/`ADMIN`；学生调用得到
+`403 AUTH_FORBIDDEN`，`details` 为 `{"role": "STUDENT", "required": ["TEACHER", "ADMIN"]}`。
 
-事件格式（`#10` 可在 `data` 内追加字段，不改事件名）：
+| 方法与路径 | 语义 | 成功码 |
+|---|---|---|
+| `POST /api/v1/ai-reviews/jobs` | 受理一批报告的评阅：落库 + 投递编排任务，不等任何一份算完 | 202 |
+| `GET /api/v1/ai-reviews/jobs/{job_id}` | 状态快照，轮询兜底与断线重连都走这里 | 200 |
+| `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流，不套信封（第 3 节例外 3） | 200 |
+| `POST /api/v1/ai-reviews/jobs/{job_id}/resume` | 中断恢复：只重放确实没人管了的行 | 202 |
+
+- **任务标识是 `data.id`**，不是草案里的 `job_id`：任务本身就是标准资源，ID 沿用第 5 节的 `ID` 约定，
+  前端不需要为它记一条特例。`resume` 的 `data.job_id` 是"对哪个 ID 做了操作"的回显，与 `id` 不同义。
+- 受理入参只有 `report_ids`（1..500）与可选 `rubric_version_id`；**没有 `experiment_id`**——
+  实验任务由报告反推并要求全体一致，否则会出现没有归属、量规与成本都无法解释的批次。
+- `Idempotency-Key` 的口径是"**这个键代表这次动作**，不代表这批报告"：同一发起者 + 同一键直接返回
+  已有任务，即使请求体不同；不同发起者用同一个键得到 `409 AI_JOB_IDEMPOTENCY_CONFLICT`。
+- 进度取整为 `progress = done * 100 // total`（`done` 是已结束的份数，`done == total` 时为 100）：
+  整数百分比向下取整，进度条宁可少报也不要在还没算完时先报 100，因此它不会倒退。
+- `status` 取 `QUEUED`/`RUNNING`/`COMPLETED`/`PARTIAL_FAILED`/`FAILED`/`CANCELLED`；
+  全成 → `COMPLETED`，全败 → `FAILED`，有成有败 → `PARTIAL_FAILED`（此时 `stage` 仍是 `COMPLETED`，
+  表示"走完了流程"，业务结论看 `status`）。
+
+### 事件流
+
+响应头固定 `Content-Type: text/event-stream`、`Cache-Control: no-cache`、`X-Accel-Buffering: no`。
+逐帧下发在编排里由 `deploy/nginx.conf` 的 SSE 专用 location（`proxy_buffering off`）保证，
+`X-Accel-Buffering` 是不经过网关时的兜底。事件名固定三个，`data` 只能追加字段、不能改名：
 
 ```text
 event: progress
-data: {"job_id":"8891","stage":"EVIDENCE_EXTRACT","progress":35,"message":"正在提取电路图证据","updated_at":"2026-11-13T13:50:02.000Z"}
+data: {"id": 8891, "status": "RUNNING", "stage": "MODEL_CALL", "progress": 62, "total": 3, "succeeded": 1, "failed": 0, "error_code": null, "started_at": "2026-11-13T14:02:05.000Z", "finished_at": null, "updated_at": "2026-11-13T14:02:11.000Z", "message": "已完成 2/3 份，模型评阅"}
 
 event: done
-data: {"job_id":"8891","stage":"COMPLETED","progress":100,"updated_at":"2026-11-13T13:52:40.000Z"}
+data: {"id": 8891, "status": "COMPLETED", "stage": "COMPLETED", "progress": 100, "total": 3, "succeeded": 3, "failed": 0, "error_code": null, "started_at": "...", "finished_at": "...", "updated_at": "...", "message": "全部完成，共 3 份"}
+
+: heartbeat
 
 event: failed
-data: {"job_id":"8891","stage":"MODEL_CALL","error_code":"AI_PROVIDER_TIMEOUT","updated_at":"2026-11-13T13:53:01.000Z"}
+data: {"id": 8892, "status": "FAILED", "stage": "FAILED", "progress": 33, "total": 3, "succeeded": 0, "failed": 2, "error_code": "AI_PROVIDER_TIMEOUT", "...": "...", "message": "任务失败，2/3 份未通过"}
 ```
 
-服务端每 15 秒发送一次 `: heartbeat` 注释行维持连接。客户端断线后按 `job_id` 重连并以状态查询接口兜底。
+`data` 除 `message` 外与 `GET /jobs/{job_id}` 的 `data` 同字段同取值（`message` 只存在于事件帧里，
+是给进度条旁边直接显示的中文，前端不要自己拼阶段名）。
+
+出帧规则三条，客户端的停止条件据此而定：
+
+1. 连上的**第一帧总是当前状态**。所以晚连、重连都不会错过已经结束的批次——不需要先查一次状态再开流。
+2. 中间状态只在指纹变化时出 `progress`；指纹是 `status`/`stage`/`progress`/`total`/`succeeded`/`failed`/`error_code`，
+   **刻意不含 `updated_at`**：只刷时间戳的空转不该产生一帧。
+3. 终局出且只出一帧 `done` 或 `failed` 然后收线。`COMPLETED`/`PARTIAL_FAILED` → `done`，
+   `FAILED`/`CANCELLED` → `failed`。**客户端以事件名判定结束，不要比对 `data` 字段**，也不要因为
+   收到终局帧就自己再补一帧 `progress`。
+
+空闲时每 `SSE_HEARTBEAT_S`（默认 15 秒）发一行 `: heartbeat` 注释保活；单条流最长存活
+`SSE_MAX_RUNTIME_S`（默认 1800 秒）后服务端主动收线，客户端按规范重连即可。任务行在流存活期间消失
+（被清理）时发一帧 `failed` + `error_code: AI_JOB_NOT_FOUND`。
+
+`resume` 的 `data` 说明"恢复到底做了什么"：`{"job_id", "replayed", "skipped_succeeded",
+"skipped_in_flight", "skipped_exhausted", "status"}`。没有任何行可重放时报
+`409 AI_JOB_NOT_RESUMABLE`，免得点了"恢复"却静悄悄。
+
+> **现状**：#10 交付的是编排与进度这条基础设施，评阅步骤本体注册表已就位但无人注册。
+> 在 #11/#12 把阶段挂进 `PIPELINE` 之前，任务会正常入队、推进度，然后以
+> `AI_JOB_STEP_UNWIRED` 失败。前端联调进度界面用得上，但不要把它当成评分结果。
 
 ## 10. 文件与上传（实现归 #8）
 
@@ -221,5 +267,5 @@ data: {"job_id":"8891","stage":"MODEL_CALL","error_code":"AI_PROVIDER_TIMEOUT","
 | 批量导入 `POST /users/import` 的请求体与失败行回执 | #31 | #20 名单页开工前 |
 | 报告状态机枚举全集 | #9 | #21/#28 开工前 |
 | 直传/代理二选一 | #8 | #22 图片上传开工前 |
-| SSE 事件名扩展 | #10 | #32 开工前 |
+| 评阅阶段的扩展（`JobStage` 加值需同时扩枚举行与本文档第 9 节词表） | #11、#12 | 接入真实评阅前 |
 | 证据与不确定项 schema | #14/#15 | #29 开工前 |

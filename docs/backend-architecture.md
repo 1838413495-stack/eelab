@@ -17,7 +17,9 @@
 | 工程形态 | `[tool.uv] package = false` | 后端是应用不是库，不做打包发布 |
 | ORM | SQLAlchemy 2 **同步** + PyMySQL | Web 侧以 CRUD 为主，耗时工作全部走 Celery；同步模式让 Celery、Alembic、脚本共用同一套会话，避免双套引擎。否：异步 ORM（需为 Worker 维护第二套会话，复杂度前置） |
 | 迁移 | Alembic，URL 由应用配置注入 | 否：`alembic.ini` 里写死连接串（多人环境会漂移） |
-| 并发处理 | Celery + Redis | 规格既定；#10 负责队列拓扑 |
+| 并发处理 | Celery + Redis，**两条队列**：`default`（批次编排）与 `review`（行级评阅，按队列限速） | 规格既定。分开是因为瓶颈不同——评阅受模型供应商配额、编排只受数据库往返；混在一条队列里限速会一起拖慢。否：一条队列 + 任务优先级（Celery 的优先级在 Redis broker 上不可靠） |
+| 进度反馈 | SSE **读库轮询**，不用 Redis pub/sub | 进度的真相本来就在 `ai_review_jobs` 行里，主流与"状态查询兜底"共用同一来源，不存在两套账；pub/sub 在客户端未连上时那一条永久丢失，规范本来就要求重连回查。代价是每连接每 tick 一次主键点查，几百个进度页对 MySQL 无感。否：Redis pub/sub（多一套账 + 需要额外补偿逻辑） |
+| 任务投递语义 | at-least-once（`task_acks_late` + `task_reject_on_worker_lost` + `prefetch=1`） | 重复执行由"行状态机 + 条件 UPDATE 抢占"挡住，换来的是 Worker 被 OOM 杀掉后任务不丢。否：exactly-once（要引入分布式事务，收益不抵成本） |
 | 配置 | `pydantic-settings` + `.env` | 12-factor；密钥用 `SecretStr` |
 | 代码风格 | Ruff（lint + format，行宽 100）+ mypy | 否：Black + isort + flake8 三件套 |
 | 测试 | pytest + FastAPI TestClient + `httpx2` | Starlette 已弃用旧 `httpx` 测试客户端 |
@@ -29,7 +31,7 @@
 ```text
 app/
 ├── main.py      应用工厂：装配配置、中间件、异常处理、探针、模块
-├── core/        公共设施：config / logging / middleware / request_context / response / errors / security
+├── core/        公共设施：config / logging / middleware / request_context / response / errors / security / queue
 ├── db/          base（声明基类与命名规范）/ session（引擎、会话、就绪检查）
 ├── api/         deps（通用依赖）/ health（探针）/ v1（模块聚合与 meta）
 ├── modules/     registry + MODULES 注册表 + 各业务模块
@@ -42,6 +44,11 @@ app/
 （口令散列、令牌摘要、`CurrentUser`、角色与范围检查），"令牌 → 身份"的查库装配放 `api/deps.py::get_current_user`。
 它在函数内导入 `modules.auth.service`——模块顶层导入会连带执行 `app/modules/__init__.py`，
 而注册表会导入各模块路由、路由又从这里取依赖，形成部分初始化循环。
+
+#10 撞的是同一条线的另一半：`app.worker` 要从 `modules/ai_review/service.py` 取任务名（否则路由表与
+service 里的名字会各自漂移），所以 `worker.py` 导入 `modules`；反过来 `AiReviewService` 要投递任务，
+只能在**函数内**导入 `app.worker`。`core/queue.py` 则刻意只认 broker URL、不导入 `app.worker`，
+让 `core` 保持对 `modules` 的零依赖。
 
 ## 4. 请求生命周期
 
@@ -75,6 +82,9 @@ app/
 | `errors.py` | 模块私有错误码常量 |
 | `tasks.py` | 模块私有 Celery 任务（#10 起） |
 
+除这些固定文件外，模块可以按需要追加私有协作件，它们不构成新模块的模板要求：`schemas.py`（请求/响应模型，#6 起）、
+#10 在 `ai_review` 里加的 `progress.py`（SSE 出帧）与 `steps.py`（评阅阶段注册表）。
+
 边界规则（评审与实现都必须遵守）：
 
 - 只允许导入其他模块的 `service` 公共接口，禁止导入对方的 `models`、`deps`、`router`。
@@ -92,7 +102,7 @@ app/
 ## 7. 配置与密钥
 
 - 全部配置来自环境变量或 `.env`（`backend/.env.example` 是唯一模板，`.env` 不入库）。
-- `Settings` 按前缀划分命名空间：`APP_`、`API_`、`CORS_`、`LOG_`、`DB_`、`REDIS_`/`CELERY_`；#8 追加 `S3_`、#12 追加 `AI_`。
+- `Settings` 按前缀划分命名空间：`APP_`、`API_`、`CORS_`、`LOG_`、`DB_`、`REDIS_`/`CELERY_`/`SSE_`（#10 追加）、`AUTH_`（#6 追加）；#8 追加 `S3_`、#12 追加 `AI_`。
 - 密钥字段用 `SecretStr`，禁止整体打印 `Settings`。
 - `get_settings()` 带缓存；启动阶段校验环境相关约束，当前规则是**生产环境禁止通配 CORS**，违反即启动失败。
 - `APP_ENV=prod` 关闭 `/docs` 与 `/redoc`，保留 `/api/v1/openapi.json`。
@@ -109,11 +119,50 @@ app/
 | 接口 | 语义 |
 |---|---|
 | `GET /healthz` | 进程存活，不检查依赖，返回版本 |
-| `GET /readyz` | 依赖就绪，当前检查 MySQL 连通；失败返回 503 与分项状态 |
+| `GET /readyz` | 依赖就绪，检查 MySQL 与队列 broker 连通；任一项失败返回 503 与分项状态 |
 
-检查项存放在 `app.state.readiness_checks`，#10 在此追加 Redis/队列检查，无需改探针实现。探针不使用信封，便于负载均衡直接判状态码。
+检查项存放在 `app.state.readiness_checks`，由应用工厂登记 `{"db": check_database, "queue": check_broker}`，加检查项不改探针实现。探针不使用信封，便于负载均衡直接判状态码。
 
-## 10. 部署
+`core/queue.py::check_broker` 只做一次 `PING`（连接与读超时各 2 秒），broker 连不上时 `POST /ai-reviews/jobs` 必然失败，把实例摘出轮转是编排层该看到的信号。代价是**读路径本来不碰 Redis 也会被一起摘掉**——这个代价哪天不能接受时，做法是给探针分级（`/readyz` 与 `/readyz/deep`），而不是在这里悄悄跳过检查。
+
+## 10. 异步任务与进度（#10 已实现）
+
+一条评阅批次拆成两层任务，中间状态全部落库，因此任何一环挂掉都能从表里接着算：
+
+```text
+POST /ai-reviews/jobs  →  写 ai_review_jobs + 每份报告一行 ai_review_job_items  →  投递 ai_review.run_job
+                                                                    │
+                                                    run_job 扇出：每行一个 ai_review.review_item
+                                                                    │
+                                    行状态机 QUEUED → RUNNING → SUCCEEDED / FAILED（条件 UPDATE 抢占）
+                                                                    │
+                                    批次计数/进度/终局由行聚合得出；SSE 与状态查询读的都是这一行
+```
+
+| 位置 | 职责 |
+|---|---|
+| `worker.py` | Celery 引导、队列常量与 `task_routes`；**任务名从 `modules/ai_review/service.py` 导入**，路由表与投递处不可能各写各的 |
+| `modules/ai_review/service.py` | 事务边界：受理（含幂等回放）、行抢占与收尾、批次聚合、快照、可见范围、恢复 |
+| `modules/ai_review/tasks.py` | 任务体：只做"取这一行 → 跑流水线 → 写回"，异常按瞬时/永久/未知三类分流 |
+| `modules/ai_review/steps.py` | 阶段注册表 `PIPELINE`（`MATERIAL_PARSE`→`EVIDENCE_EXTRACT`→`MODEL_CALL`→`SCORING`），#11/#12 在此挂实现 |
+| `modules/ai_review/progress.py` | 纯函数出帧：读快照 → 判指纹 → 发 `progress`/`done`/`failed`/心跳；时钟与 sleep 是注入的测试接缝 |
+
+四条约定评审时请重点看：
+
+- **抢占靠条件 UPDATE**（`WHERE status IN ('QUEUED','FAILED') AND attempts < max`）而不是分布式锁。
+  影响行数 0 就说明别人已在跑，直接放弃——at-least-once 的重复投递因此无害。
+  Core 批量更新不会自动刷 `updated_at`，语句里必须显式带上，并用 `synchronize_session=False` 关掉 ORM 同步。
+- **限速按队列**。行级任务 `ai_review.review_item` 带 `rate_limit=<CELERY_REVIEW_RATE_LIMIT>`（默认 `30/m`），
+  而它只路由到 `review` 队列，效果就是"评阅限速、编排不限速"；Celery 只在 `-O fair` 下才让每任务限速生效，
+  所以 compose 的 worker 命令写死 `-Q default,review -O fair`；`tests/test_task_queue.py` 拿 `yaml` 读回 compose，
+  比对 `-Q` 与 `CONSUMED_QUEUES`、`TASK_QUEUES` 的取值，配置漂移在 CI 就断。
+- **阶段注册表允许部分注册**：没挂上的阶段跳过，一份都没挂上则整批失败（`AI_JOB_STEP_UNWIRED`）。
+  这样 #11/#12 可以逐个阶段接入，同时"忘了挂"不会表现成"评阅成功但什么都没做"。
+  阶段重复注册当场抛 `RuntimeError`——静默覆盖会让线上跑的是谁实现无从追查。
+- **恢复只碰确实没人管的行**：`RUNNING` 且超过 `CELERY_ITEM_STALE_AFTER_S` 判为卡死，退回 `QUEUED` 但**保留 `attempts`**
+  （否则一批死循环的报告会永远重试下去），再与 `QUEUED`、预算内的 `FAILED` 一起重新投递；已在跑、已成功、预算耗尽的行不动。
+
+## 11. 部署
 
 `deploy/` 提供一键拉起的开发编排（issue #18 · P0 收口）：MySQL 8.4、Redis 7、SeaweedFS 对象存储、一次性 `migrate` 任务、`api`、`worker`、Nginx 网关。
 
@@ -121,21 +170,29 @@ app/
 - 环境分离：`deploy/.env`（不入库）承载凭据与应用配置键，`docker-compose.yml` 为开发层（源码挂载 + `--reload`，依赖端口只绑 `127.0.0.1`），`docker-compose.prod.yml` 只描述差异（不挂载、多 worker、端口不发布、`APP_ENV=prod` + `LOG_JSON=true`）。
 - 容器内的 `DATABASE_URL`/`REDIS_URL`/`CELERY_*`/`S3_ENDPOINT` 由 compose 按服务名注入，`.env` 不写主机地址；编排注入的键与 `Settings` 字段的对应关系由 `tests/test_deploy_compose.py` 校验。
 - `migrate` 以一次性任务先行，`api`/`worker` 通过 `service_completed_successfully` 等待，保证库结构与镜像一致。
+- `worker` 的启动命令是 `celery -A app.worker:celery_app worker -Q default,review -O fair`：`-Q` 必须覆盖 `app.worker.CONSUMED_QUEUES`，漏掉 `review` 的话行级任务会永远排队；`-O fair` 是每任务限速生效的前提。
 - 应用不感知 Nginx 路径改写，接口一律从 `/api/v1` 起；Nginx 只做反代与静态占位页。
+  SSE 有专用 location（`deploy/nginx.conf`）显式 `proxy_buffering off`，读超时按心跳留 8 倍余量：
+  实测同一后端在不走该 location 时两帧会被攒到响应结束才下发，进度页因此会卡住不动。
 - 对象存储走 `storage`（SeaweedFS 4.53 的 S3 网关，单容器 all-in-one，只暴露 8333）。凭据在容器启动时由 `.env` 渲染进卷内 `s3.json`，仓库不留字面量；`S3_` 配置字段归 #8 进 `Settings`，桶名/上传与预签名策略归 #8 定稿，实测契约见 `deploy/README.md`。
 - 备份恢复：`scripts/backup.sh` 出 MySQL 逻辑备份 + 存储卷快照 + 校验和，`scripts/restore.sh` 按校验和→MySQL→存储卷的顺序回灌；`scripts/s3_check.py` 用标准库 SigV4 做签名往返与匿名拒绝自检。Redis 与表结构不入备份（前者重放、后者 `alembic upgrade head`）。
 - 规模基线：`scripts/loadtest.py`（标准库）固定并发/时长口径并输出 RPS 与 p50/p95/p99，当前基线与限制条件记录在 `deploy/README.md`；业务端点落地后需重跑才能支撑「几百~两千用户」的验收。
-- 尚未落地：镜像仓库与版本签名、部署环境的密钥注入方式（随首个可发布环境定稿）。SSE 专用 location 归 #10，上传体积与桶策略归 #8。
+- 尚未落地：镜像仓库与版本签名、部署环境的密钥注入方式（随首个可发布环境定稿）。上传体积与桶策略归 #8。
 
-## 11. 测试与 CI
+## 12. 测试与 CI
 
-`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验，#5 的 `test_data_models.py`（元数据不变量）与 `test_migrations.py`（迁移重放），以及 #6 的 `test_auth_api.py`（会话生命周期与口令原语）、`test_authz_matrix.py`（三类角色的越权拦截）、`test_users_api.py`（建档改档与留痕）。除迁移重放外均不依赖 MySQL/Redis，可在任意开发机与 CI 秒级执行。
+`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验，#5 的 `test_data_models.py`（元数据不变量）与 `test_migrations.py`（迁移重放），#6 的 `test_auth_api.py`（会话生命周期与口令原语）、`test_authz_matrix.py`（三类角色的越权拦截）、`test_users_api.py`（建档改档与留痕），以及 #10 的 `test_review_pipeline.py`（受理、行状态机、聚合与恢复）、`test_task_queue.py`（任务体与 compose 队列漂移）、`test_progress_stream.py`（出帧规则、心跳与超时）、`test_ai_review_jobs_api.py`（四个端点的信封、权限与 SSE 响应头）。除迁移重放外均不依赖 MySQL/Redis，可在任意开发机与 CI 秒级执行。
 
 `conftest.py` 的 `db_client` 用 SQLite 内存库顶掉 `get_db`（`StaticPool` 保连接、`@compiles(BigInteger, "sqlite")`
 让自增主键成立），#6 之后三个夹具负责组装身份：`make_user(role)`、`make_class(students=, teachers=)`、
 `bearer(user, ttl_seconds=)`。#7/#8/#9/#10/#16 直接复用它们写鉴权用例，不必各自重跑登录；
 `bearer` 绕过口令校验直接签发会话，是因为真实 PBKDF2 每次 60 万轮，只有口令用例才付这个耗时。
 真正的 DDL、外键与索引仍只由 `test_migrations.py` 在 MySQL 上校验，SQLite 不承担这部分事实。
+
+#10 的用例同样不起 broker，靠三个接缝：`sent_tasks` 夹具把 `AiReviewService._send` 换成记录器（断言"投了什么任务"，
+不真发）；`get_progress_reader` 是可覆盖的依赖，进度流因此能在测试里喂假快照；`tasks.session_scope` 被 monkeypatch
+成夹具会话，任务体用 `task.run.__func__(fake_self, ...)` 直接调用，绕开 Celery 的取任务与序列化。
+时钟与 sleep 从 `stream_progress` 参数注入，心跳和 30 分钟超时是断言出来的，不是等出来的。
 
 `test_data_models.py` 只读 `Base.metadata`，拦住四类漂移：标识符超 MySQL 64 字符上限、JSON 列越出白名单、枚举值不是大写蛇形、外键缺 `ondelete`/`onupdate`；它还会读 `alembic/env.py` 源码，确认每个 `modules/*/models.py` 都被导入（漏导入的表现是"迁移成功但库里没有这张表"）。
 
@@ -145,7 +202,7 @@ CI（`.github/workflows/backend.yml`）：`ruff format --check` → `ruff check`
 
 CI（`.github/workflows/deploy.yml`）：`docker compose config` 校验开发层与生产覆盖层、`nginx -t` 校验网关配置、构建后端镜像并 `import app.main`、`sh -n`/`py_compile` 校验运维脚本、确认 `deploy/.env` 未被提交。
 
-## 12. 下游任务的改动位置
+## 13. 下游任务的改动位置
 
 | 任务 | 需要动的地方 |
 |---|---|
@@ -153,7 +210,9 @@ CI（`.github/workflows/deploy.yml`）：`docker compose config` 校验开发层
 | #6 认证权限 | 已交付：`core/security.py`（原语与判定）、`modules/auth`（会话与身份）、`api/deps.py`（`get_current_user`/`require_roles` 装配点）、`modules/users`（建档、名单范围、角色变更留痕）、`alembic/versions/ff262f8ea87f_auth_sessions.py`；矩阵与 `details` 结构见 [api-conventions.md](api-conventions.md) 第 8 节、[error-codes.md](error-codes.md) |
 | #7/#9/#16/#20 等业务接口 | 鉴权不需要重新发明：注册表默认注入会话依赖，路由级用 `require_roles(...)`，数据级把 `actor.class_ids`/`actor.course_ids` 放进 WHERE，越界返回 403 而不是空列表 |
 | #8 文件服务 | 新增 `modules/files`、`core/config.py` 的 `S3_` 字段、`docs/api-conventions.md` 第 10 节定稿；网关地址与预签名的实测约束见 `deploy/README.md` 对象存储一节 |
-| #10 异步与进度 | `worker.py` 队列与路由、`modules/*/tasks.py`、`readyz` 追加 Redis、SSE 事件扩展 |
+| #10 异步与进度 | 已交付：`worker.py`（两条队列与 `task_routes`）、`core/queue.py`（broker 就绪检查）、`modules/ai_review/{service,tasks,steps,progress,router,schemas,errors}.py`、`deploy/nginx.conf` 的 SSE location、`deploy/docker-compose.yml` 的 worker 命令；契约见 [api-conventions.md](api-conventions.md) 第 9 节。**没有新表，因此没有迁移**——批次与行由 #5 建好 |
+| #11/#12 评阅流水线 | 挂接缝就行：`modules/ai_review/steps.py::PIPELINE` 注册阶段实现（`register_stage` 装饰器，重复注册当场报错），瞬时故障抛 `StepTransientError` 交给退避、永久故障抛 `StepPermanentError` 并带上入库的 `FailureReason`。阶段耗时变长时调 `CELERY_ITEM_STALE_AFTER_S`，别改重试次数 |
 | #12 AI 适配层 | `core/config.py` 的 `AI_` 字段、新增适配层包、调用日志与成本记录 |
 | #18 部署 | 已就位：`deploy/` 编排与环境分层、SeaweedFS 存储、`scripts/` 备份恢复与规模基线；镜像仓库与密钥注入随首个可发布环境定稿 |
 | #19 前端骨架 | 只消费 `docs/api/openapi.json` 与规范文档，不改后端 |
+| #32 进度展示 | 前端接入契约就是 [api-conventions.md](api-conventions.md) 第 9 节：以 `done`/`failed` 事件名收流、`data.message` 直接显示、断线重连不需要先查状态（首帧即当前状态） |
