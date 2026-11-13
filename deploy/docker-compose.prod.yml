@@ -1,0 +1,57 @@
+# 生产覆盖层（issue #18）
+# 用法：docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# 前置：deploy/.env 由部署环境提供且不入库；密钥注入方式与镜像仓库/签名校验随首个可发布环境定稿。
+# 本文件只描述与开发的差异：源码不再挂载、不热重载、依赖端口不对外发布、日志转 JSON、常驻重启。
+# APP_ENV=prod 会连带生效：关闭 /docs 与 /openapi.json、拒绝通配 CORS（由 Settings 校验器兜底）。
+
+services:
+  api:
+    command:
+      [
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--workers",
+        "4",
+        "--proxy-headers",
+        "--forwarded-allow-ips",
+        "nginx",
+      ]
+    volumes: !reset []
+    ports: !reset []
+    restart: always
+    environment:
+      APP_ENV: prod
+      LOG_JSON: "true"
+
+  worker:
+    volumes: !reset []
+    restart: always
+    environment:
+      APP_ENV: prod
+      LOG_JSON: "true"
+
+  migrate:
+    environment:
+      APP_ENV: prod
+      LOG_JSON: "true"
+
+  # 依赖不再暴露到宿主机，只在编排网络内可达。
+  mysql:
+    ports: !reset []
+    restart: always
+  redis:
+    ports: !reset []
+    restart: always
+  storage:
+    ports: !reset []
+    restart: always
+
+  nginx:
+    # 由外部负载均衡或反向代理接入，因此发布到所有网卡；!override 整体替换开发层的 127.0.0.1 绑定，避免端口叠加。
+    ports: !override
+      - "${NGINX_PORT}:80"
+    restart: always

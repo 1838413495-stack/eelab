@@ -5,6 +5,14 @@ FastAPI 模块化单体基座。业务模块通过注册表挂载，接口契约
 
 ## 快速开始
 
+需要 MySQL/Redis 时走编排（推荐，一条命令起全套依赖并完成迁移）：
+
+```bash
+cd ../deploy && cp .env.example .env && docker compose up -d
+```
+
+只跑接口与测试时不必起依赖（测试不连数据库）：
+
 ```bash
 cd backend
 cp .env.example .env      # 按本机环境调整

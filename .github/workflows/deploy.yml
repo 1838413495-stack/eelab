@@ -1,0 +1,63 @@
+name: deploy
+
+on:
+  push:
+    paths:
+      - "deploy/**"
+      - "backend/Dockerfile"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
+      - ".github/workflows/deploy.yml"
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "backend/Dockerfile"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 准备编排变量
+        run: cp .env.example .env
+
+      - name: 校验开发层
+        run: docker compose config --quiet
+
+      - name: 校验生产覆盖层
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+      # nginx -t 会解析 proxy_pass 的主机名，因此给 api 一个占位解析结果。
+      - name: 校验 Nginx 配置
+        run: |
+          docker run --rm --add-host api:127.0.0.1 \
+            -v "$GITHUB_WORKSPACE/deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$GITHUB_WORKSPACE/deploy/web:/usr/share/nginx/html:ro" \
+            nginx:1.27-alpine nginx -t
+
+      # 编排引用的镜像必须构建得出来：compose 只校验 YAML，不看 Dockerfile 是否还能装齐依赖。
+      - name: 构建后端镜像
+        run: |
+          docker build -t eelab-backend:ci "$GITHUB_WORKSPACE/backend"
+          docker run --rm --entrypoint python eelab-backend:ci -c "import app.main"
+
+      - name: 校验运维脚本可解析
+        working-directory: deploy
+        run: |
+          for script in scripts/*.sh; do sh -n "$script"; done
+          python3 -m py_compile scripts/*.py
+
+      - name: 确认密钥文件未入库
+        run: |
+          if git ls-files --error-unmatch deploy/.env >/dev/null 2>&1; then
+            echo "deploy/.env 不应提交" >&2
+            exit 1
+          fi

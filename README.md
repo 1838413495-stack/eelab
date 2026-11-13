@@ -6,7 +6,8 @@
 
 ## 项目状态
 
-后端工程骨架与统一接口规范（issue #4）已落地：`backend/` 提供 FastAPI 模块化单体基座、统一响应与错误契约、健康检查、Alembic 与 Celery 接缝，接口契约见 `docs/`。前端、AI 服务与业务模块代码尚未开始开发。
+后端工程骨架与统一接口规范（issue #4）已落地：`backend/` 提供 FastAPI 模块化单体基座、统一响应与错误契约、健康检查、Alembic 与 Celery 接缝，接口契约见 `docs/`。
+部署与运维基线（issue #18 · P0 收口）已落地：`deploy/` 一键拉起 MySQL/Redis/SeaweedFS 对象存储/迁移/API/Worker/Nginx 开发环境，区分开发与生产两层，并配齐备份恢复与规模基线脚本。前端、AI 服务与业务模块代码尚未开始开发。
 
 ## 文档
 
@@ -19,6 +20,7 @@
 | [docs/data-model.md](docs/data-model.md) | 数据模型基线：表清单、JSON 白名单、迁移规则与下游接缝 |
 | [docs/error-codes.md](docs/error-codes.md) | 错误码登记与命名规则 |
 | [docs/api/openapi.json](docs/api/openapi.json) | 自动生成的 OpenAPI 契约快照 |
+| [deploy/README.md](deploy/README.md) | 本地一键拉起、存储契约、备份恢复与规模基线 |
 
 ## 业务闭环
 
@@ -53,7 +55,7 @@
 
 - **前端**：React + TypeScript · Vite · Ant Design · Zustand + TanStack Query · Tiptap · KaTeX · CodeMirror 6 · Apache ECharts · PDF.js
 - **后端**：Python FastAPI · Pydantic · SQLAlchemy 2 · Alembic
-- **数据与存储**：MySQL 8.4 LTS · Redis · MinIO / S3 兼容对象存储
+- **数据与存储**：MySQL 8.4 LTS · Redis · S3 兼容对象存储（当前实现 SeaweedFS，选型变更见 docs/project-spec.md §四）
 - **异步任务**：Celery（批量报告解析与 AI 评阅）
 - **AI 与分析**：商业多模态大模型 API（统一适配层）· Docling + PyMuPDF · PaddleOCR · NumPy + SymPy
 - **部署与工程**：Nginx · Docker Compose · Git + GitHub
@@ -67,7 +69,7 @@ eelab/
 ├── frontend/   # React 前端（学生 / 教师 / 管理员端）—— 待开发
 ├── backend/    # FastAPI 业务服务 —— 骨架与接口契约已就绪（issue #4）
 ├── ai/         # AI 适配层与评阅服务模块 —— 待开发
-├── deploy/     # Docker Compose / Nginx 部署配置 —— 待开发
+├── deploy/     # Docker Compose / Nginx 部署配置 —— 编排、存储与备份基线已就绪（issue #18）
 ├── docs/       # 建设目标、技术选型、接口规范与契约快照
 └── site/       # 项目门户站点（Qoder Sites 托管）
 ```

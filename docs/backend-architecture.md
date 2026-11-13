@@ -103,11 +103,19 @@ app/
 
 检查项存放在 `app.state.readiness_checks`，#10 在此追加 Redis/队列检查，无需改探针实现。探针不使用信封，便于负载均衡直接判状态码。
 
-## 10. 部署接缝
+## 10. 部署
 
-- `backend/Dockerfile`：uv 分层构建、非 root 用户、`uvicorn app.main:app`。
-- `docker-compose.yml`、Nginx、环境分离与备份策略归 #18。
-- 应用不感知 Nginx 路径改写，接口一律从 `/api/v1` 起。
+`deploy/` 提供一键拉起的开发编排（issue #18 · P0 收口）：MySQL 8.4、Redis 7、SeaweedFS 对象存储、一次性 `migrate` 任务、`api`、`worker`、Nginx 网关。
+
+- `backend/Dockerfile`：uv 分层构建、非 root 用户、`uvicorn app.main:app`，被 `migrate`/`api`/`worker` 三个服务复用。
+- 环境分离：`deploy/.env`（不入库）承载凭据与应用配置键，`docker-compose.yml` 为开发层（源码挂载 + `--reload`，依赖端口只绑 `127.0.0.1`），`docker-compose.prod.yml` 只描述差异（不挂载、多 worker、端口不发布、`APP_ENV=prod` + `LOG_JSON=true`）。
+- 容器内的 `DATABASE_URL`/`REDIS_URL`/`CELERY_*`/`S3_ENDPOINT` 由 compose 按服务名注入，`.env` 不写主机地址；编排注入的键与 `Settings` 字段的对应关系由 `tests/test_deploy_compose.py` 校验。
+- `migrate` 以一次性任务先行，`api`/`worker` 通过 `service_completed_successfully` 等待，保证库结构与镜像一致。
+- 应用不感知 Nginx 路径改写，接口一律从 `/api/v1` 起；Nginx 只做反代与静态占位页。
+- 对象存储走 `storage`（SeaweedFS 4.53 的 S3 网关，单容器 all-in-one，只暴露 8333）。凭据在容器启动时由 `.env` 渲染进卷内 `s3.json`，仓库不留字面量；`S3_` 配置字段归 #8 进 `Settings`，桶名/上传与预签名策略归 #8 定稿，实测契约见 `deploy/README.md`。
+- 备份恢复：`scripts/backup.sh` 出 MySQL 逻辑备份 + 存储卷快照 + 校验和，`scripts/restore.sh` 按校验和→MySQL→存储卷的顺序回灌；`scripts/s3_check.py` 用标准库 SigV4 做签名往返与匿名拒绝自检。Redis 与表结构不入备份（前者重放、后者 `alembic upgrade head`）。
+- 规模基线：`scripts/loadtest.py`（标准库）固定并发/时长口径并输出 RPS 与 p50/p95/p99，当前基线与限制条件记录在 `deploy/README.md`；业务端点落地后需重跑才能支撑「几百~两千用户」的验收。
+- 尚未落地：镜像仓库与版本签名、部署环境的密钥注入方式（随首个可发布环境定稿）。SSE 专用 location 归 #10，上传体积与桶策略归 #8。
 
 ## 11. 测试与 CI
 
@@ -119,14 +127,16 @@ app/
 
 CI（`.github/workflows/backend.yml`）：`ruff format --check` → `ruff check` → `mypy app` → `pytest` → `export_openapi.py --check`；作业挂了 MySQL 8.4 service 容器并设置 `MIGRATION_TEST_URL`，所以迁移重放与漂移校验在 CI 是默认执行的。`alembic/` 不进 ruff 与 mypy 目标范围（autogenerate 的行普遍超 100 字符，格式化只会把每次生成的 diff 变成排版噪声），详见 [data-model.md](data-model.md) 第 6 节。
 
+CI（`.github/workflows/deploy.yml`）：`docker compose config` 校验开发层与生产覆盖层、`nginx -t` 校验网关配置、构建后端镜像并 `import app.main`、`sh -n`/`py_compile` 校验运维脚本、确认 `deploy/.env` 未被提交。
+
 ## 12. 下游任务的改动位置
 
 | 任务 | 需要动的地方 |
 |---|---|
 | #5 数据模型 | 已交付基线：`modules/*/models.py`、`app/db/{base,types,audit}.py`、`alembic/env.py` 导入模型、`alembic/versions/429fe21c8dba_core_tables.py`；读表入口见 [data-model.md](data-model.md) |
 | #6 认证权限 | 新增 `modules/auth` 或 `core/security.py`、`ModuleSpec.dependencies` 挂鉴权、`ErrorCode` 判定逻辑、`.env` 密钥 |
-| #8 文件服务 | 新增 `modules/files`、`core/config.py` 的 `S3_` 字段、`docs/api-conventions.md` 第 10 节定稿 |
+| #8 文件服务 | 新增 `modules/files`、`core/config.py` 的 `S3_` 字段、`docs/api-conventions.md` 第 10 节定稿；网关地址与预签名的实测约束见 `deploy/README.md` 对象存储一节 |
 | #10 异步与进度 | `worker.py` 队列与路由、`modules/*/tasks.py`、`readyz` 追加 Redis、SSE 事件扩展 |
 | #12 AI 适配层 | `core/config.py` 的 `AI_` 字段、新增适配层包、调用日志与成本记录 |
-| #18 部署 | `deploy/` compose 与 Nginx，复用 `backend/Dockerfile` |
+| #18 部署 | 已就位：`deploy/` 编排与环境分层、SeaweedFS 存储、`scripts/` 备份恢复与规模基线；镜像仓库与密钥注入随首个可发布环境定稿 |
 | #19 前端骨架 | 只消费 `docs/api/openapi.json` 与规范文档，不改后端 |
