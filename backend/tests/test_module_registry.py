@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from app.modules import MODULES
 
 SERVICE_FACTORIES = {
+    "auth": "get_auth_service",
     "users": "get_user_service",
     "teaching": "get_teaching_service",
     "experiments": "get_experiment_service",

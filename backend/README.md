@@ -1,7 +1,8 @@
 # EELab 后端
 
 FastAPI 模块化单体基座。业务模块通过注册表挂载，接口契约由 `docs/` 下的规范文档约束。
-本目录当前包含工程骨架、公共设施与 #5 的数据模型基线（32 张表 + 可重放迁移）；认证归 #6、文件归 #8、队列归 #10、AI 归 #12。
+本目录当前包含工程骨架、公共设施、#5 的数据模型基线（32 张表 + 可重放迁移）与 #6 的认证会话、三类角色
+权限矩阵（`auth` 模块 + `auth_sessions`，共 33 张表）；文件归 #8、队列归 #10、AI 归 #12。
 
 ## 快速开始
 
@@ -46,14 +47,14 @@ uv run uvicorn app.main:app --reload
 backend/
 ├── app/
 │   ├── main.py            # 应用工厂 create_app()
-│   ├── core/              # 配置、日志、错误码、响应信封、中间件
+│   ├── core/              # 配置、日志、错误码、响应信封、中间件、权限原语
 │   ├── db/                # 声明基类、引擎与会话
-│   ├── api/               # 探针、元信息、模块路由聚合
+│   ├── api/               # 探针、元信息、模块路由聚合、鉴权依赖装配
 │   ├── modules/           # 业务模块与 MODULES 注册表
 │   └── worker.py          # Celery 最小引导
 ├── alembic/               # 迁移环境与基线迁移（规则见 alembic/versions/README.md）
 ├── scripts/               # 契约快照导出
-└── tests/                 # 契约、骨架与数据模型测试
+└── tests/                 # 契约、骨架、数据模型与认证鉴权测试
 ```
 
 ## 新增一个业务模块
@@ -64,6 +65,11 @@ backend/
 4. 如需新表，建立 `modules/<name>/models.py`，并在 `alembic/env.py` 补一行导入后重新生成迁移——漏导入的表现是"迁移跑成功但库里没有这张表"。
 
 `create_app` 不需要改动；`GET /api/v1/meta` 会立即反映注册结果，测试 `test_module_registry.py` 会校验一致性。
+
+鉴权也不用重新发明（#6 已就位）：新模块默认被注册表装配处注入的会话依赖保护，只有免登录可调的接口才把
+`ModuleSpec.public` 置 `True`；角色限制写在路由的 `dependencies=[Depends(require_roles(...))]`，
+"能看哪些班/哪些人"写在 service 的查询条件里，越界一律 403 而不是空列表。矩阵与 `details` 结构见
+[docs/api-conventions.md](../docs/api-conventions.md) 第 8 节。
 
 ## 接口约定
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 EXPECTED_MODULES = {
+    "auth": "/auth",
     "users": "/users",
     "teaching": "/teaching",
     "experiments": "/experiments",

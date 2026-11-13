@@ -1,12 +1,13 @@
 # 数据模型（issue #5）
 
-本文是 #5 的交付说明与下游任务的读表入口。表结构的唯一事实来源是 `backend/app/modules/*/models.py`
-与 `backend/app/db/`（`base.py` 命名规范、`types.py` 时间类型、`audit.py` 操作记录），
-基线迁移为 `backend/alembic/versions/429fe21c8dba_core_tables.py`。本文只写"为什么这样建"和"下游怎么用"，
+本文是 #5 的交付说明与下游任务的读表入口。表结构的唯一事实来源是
+`backend/app/modules/*/models.py` 与 `backend/app/db/`（`base.py` 命名规范、`types.py` 时间类型、`audit.py` 操作记录），
+迁移是线性链：基线 `429fe21c8dba_core_tables.py` → head `ff262f8ea87f_auth_sessions.py`（#6）。本文只写"为什么这样建"和"下游怎么用"，
 不复制列清单。
 
 范围：用户 / 课程 / 教学班 / 实验任务 / 报告模板 / 评分量规 / 学生报告 / 评阅任务 / 证据记录 / 教师确认 / 成绩发布，
-外加历史版本表与操作记录表。不含认证会话与权限判定（#6）、文件对象（#8）、队列执行记录（#10）、模型调用与成本流水（#12）。
+外加历史版本表与操作记录表。#6 追加认证会话表 `auth_sessions`；仍不含文件对象（#8）、队列执行记录（#10）、
+模型调用与成本流水（#12）。
 
 ## 1. 全局规则
 
@@ -37,12 +38,13 @@
 `ck` 模板要求 CHECK 显式给一个短名（如 `semester_range`），否则 Alembic 直接抛 `InvalidRequestError`；
 复合唯一键与复合索引必须写全名，否则 `uq_/ix_<table>_<column_0>` 会在同表多列组合时撞名。
 
-## 2. 表清单（32 张）
+## 2. 表清单（33 张：#5 基线 32 + #6 会话表）
 
 | 归属 | 表 | 建这张表的原因 |
 |---|---|---|
 | users | `users` | 三种角色共用一张主档：`student_no`/`email` 唯一，`role` 与 `status` 建复合索引供名单与登录筛选 |
 | users | `user_role_changes` | 角色变更必须可审计；`from_role`/`to_role`/`operator_id`/`reason` 一次一行，不改历史。`from_role` 可空即"首次授权"，避免建号时伪造前值 |
+| auth | `auth_sessions` | #6 的不透明会话表：`token_hash` 只存 `sha256` 摘要（原文令牌不落库、不可逆），`expires_at`/`revoked_at` 支撑过期与登出。角色与可见范围**不写进令牌也不写进这张表**，每次请求现算，所以改角色、停账号在下一个请求即刻生效，账号被删时行随 `users` 级联消失 |
 | teaching | `courses` | `code` 唯一；`academic_year` 用字符串（`2026-2027`）而非整数，避免把学年误当数量 |
 | teaching | `teaching_classes` | `(course_id, name)` 唯一，是 #6 数据可见范围的归属单元 |
 | teaching | `class_students` | 名单是"一行一名成员 + 状态"，移出置 `REMOVED` 并记 `removed_at`；重复全量设置走 upsert，不堆积历史行 |
@@ -157,9 +159,13 @@ uv run alembic revision --autogenerate -m "..."
 uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 ```
 
-基线已在 MySQL 8.4 上验证过完整闭环：`upgrade head` → `check` 无漂移 → `downgrade base` 清空 → 再次 `upgrade head` 成功，
-双向 `--sql` 渲染均通过。校验由 `tests/test_migrations.py` 承担，只在设置 `MIGRATION_TEST_URL`（指向一个可丢弃的空 schema）时运行，
-本地默认跳过，CI 用 MySQL service 容器提供。
+基线与 #6 的会话表都已在 MySQL 8.4 上验证过完整闭环：`upgrade head` → `check` 无漂移 → `downgrade base` 清空 →
+再次 `upgrade head` 成功，双向 `--sql` 渲染均通过。校验由 `tests/test_migrations.py` 承担，只在设置
+`MIGRATION_TEST_URL`（指向一个可丢弃的空 schema）时运行，本地默认跳过，CI 用 MySQL service 容器提供。
+
+迁移是**线性链**，`down_revision` 取生成时的 `uv run alembic heads` 输出（现在是 `ff262f8ea87f`）：三条并行轨道按
+#6 → #10 → #8 的顺序合并，每个轨道只在链尾追加一个修订，alembic 不出现分叉。新增修订要同步
+`test_migrations.py` 的 `REVISION_CHAIN` 与三张计数表。
 
 两条必须知道的 MySQL 事实：
 
@@ -181,9 +187,9 @@ uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 
 | 任务 | 需要动的地方 | 约定 |
 |---|---|---|
-| #6 认证权限 | `users.password_hash` 已预留；新增会话/令牌表，权限判定读 `class_teachers`、`class_students` | 会话表不与 `users` 混用，角色变更只写 `user_role_changes` |
+| #6 认证权限 | 已交付：`auth_sessions`（会话）、`user_role_changes` + `operation_logs`（留痕）；判定入口在 `core/security.py` 与 `api/deps.py` | 会话表不与 `users` 混用；角色变更只写 `user_role_changes`，不覆盖历史 |
 | #7 课程与名单 | `class_students` 的 upsert + `REMOVED` 语义；名单变更写 `operation_logs` | 移出是状态变化，不是删行 |
-| #8 文件服务 | 建 `files` 表后给 `experiment_materials.file_id`、`grade_exports.file_id`、`ai_evidences.file_id` 补外键迁移 | `file_id` 已是 `BIGINT`，加外键前允许悬空 |
+| #8 文件服务 | 建 `files` 表后给 `experiment_materials.file_id`、`grade_exports.file_id`、`ai_evidences.file_id` 补外键迁移 | `file_id` 已是 `BIGINT`，加外键前允许悬空；迁移接在 `ff262f8ea87f` 之后 |
 | #9 报告状态机 | `reports.status` 当前为基线取值，终稿由 #9 定 | 增减枚举值要同步 `docs/api-conventions.md` 第 5 节与前端 |
 | #10 异步与进度 | `ai_review_jobs.status/stage/progress` 与 `ai_review_job_items`；`celery_task_id` 已留列 | 进度事件名与第 9 节 SSE 契约保持一致 |
 | #12 AI 适配层 | 供应商、模型、token 与成本目前不入库 | 落库时新增独立调用日志表，不塞进 `ai_results` |
