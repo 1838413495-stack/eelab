@@ -1,0 +1,63 @@
+[project]
+name = "eelab-backend"
+version = "0.1.0"
+description = "电子信息实验智能辅助评阅系统 —— FastAPI 后端服务"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13",
+    "celery>=5.4",
+    "fastapi>=0.115",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.5",
+    "pymysql>=1.1",
+    "redis>=5.0",
+    "sqlalchemy>=2.0",
+    "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16.0",
+    "mypy>=1.11",
+    "pytest>=8.2",
+    "ruff>=0.6",
+    "types-pymysql>=1.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "A", "C4", "SIM", "RET", "RUF"]
+ignore = [
+    "B008",  # Depends() 作为路由参数默认值是 FastAPI 惯例
+    "A003",  # 模型字段名与内建名冲突由接口规范约束
+    "RUF001",  # 中文注释与文档串使用全角标点
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "kombu.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"

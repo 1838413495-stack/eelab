@@ -1,0 +1,128 @@
+# 后端架构与工程约定
+
+对应 issue #4，技术选型来源见 [project-spec.md](project-spec.md) §四.1、§四.4、§四.7。
+本文档描述“骨架长什么样、规则是什么、下游任务该改哪里”；接口层的字段级约定见 [api-conventions.md](api-conventions.md)。
+
+## 1. 形态：模块化单体
+
+一个 FastAPI 进程承载全部业务模块，模块之间通过进程内 service 接口协作，跨进程只有 Celery Worker 与 MySQL/Redis/对象存储。
+拆分为独立服务的成本在本阶段没有收益，因此架构原则是**单体 + 明确模块边界**，边界规则写在代码与测试里，而不是只写在文档里。
+
+## 2. 关键技术决策
+
+| 项 | 决策 | 理由与被否方案 |
+|---|---|---|
+| Python | 3.12（`.python-version` 固定） | 3.14/3.13 尚未在团队环境验证；3.12 生态最稳 |
+| 包管理 | `uv` + `pyproject.toml` + `uv.lock` | 锁文件保证开发与容器一致；否：裸 `requirements.txt` |
+| 工程形态 | `[tool.uv] package = false` | 后端是应用不是库，不做打包发布 |
+| ORM | SQLAlchemy 2 **同步** + PyMySQL | Web 侧以 CRUD 为主，耗时工作全部走 Celery；同步模式让 Celery、Alembic、脚本共用同一套会话，避免双套引擎。否：异步 ORM（需为 Worker 维护第二套会话，复杂度前置） |
+| 迁移 | Alembic，URL 由应用配置注入 | 否：`alembic.ini` 里写死连接串（多人环境会漂移） |
+| 并发处理 | Celery + Redis | 规格既定；#10 负责队列拓扑 |
+| 配置 | `pydantic-settings` + `.env` | 12-factor；密钥用 `SecretStr` |
+| 代码风格 | Ruff（lint + format，行宽 100）+ mypy | 否：Black + isort + flake8 三件套 |
+| 测试 | pytest + FastAPI TestClient + `httpx2` | Starlette 已弃用旧 `httpx` 测试客户端 |
+| 时间 | 全链路 UTC，ISO 8601 带 `Z` | 避免北京时间字符串入库 |
+| 响应 | 统一信封 + 字符串错误码 | 见 api-conventions.md 第 3 节 |
+
+## 3. 分层
+
+```text
+app/
+├── main.py      应用工厂：装配配置、中间件、异常处理、探针、模块
+├── core/        公共设施：config / logging / middleware / request_context / response / errors
+├── db/          base（声明基类与命名规范）/ session（引擎、会话、就绪检查）
+├── api/         deps（通用依赖）/ health（探针）/ v1（模块聚合与 meta）
+├── modules/     registry + MODULES 注册表 + 各业务模块
+└── worker.py    Celery 应用引导
+```
+
+依赖方向只允许自下而上：`modules → api/core/db`，`core` 与 `db` 不引用 `modules`。
+
+## 4. 请求生命周期
+
+1. `CORSMiddleware`（最外层）处理预检。
+2. `RequestContextMiddleware` 取或生成 `X-Request-ID`，写入 `ContextVar`，包裹 `send` 回写响应头，结束时输出结构化访问日志。
+3. 路由解析，按 `ModuleSpec.dependencies` 与路由参数解析依赖（认证依赖由 #6 注入这一层）。
+4. `DbSession` 依赖提供 SQLAlchemy 会话。
+5. service 执行业务，显式 `commit`。
+6. 返回值经 `response_model` 校验并序列化为信封，`request_id` 由 `ContextVar` 自动填入。
+7. 异常统一被 `core/errors.py` 的处理器转成错误信封；未处理异常记录堆栈但响应只回 `COMMON_INTERNAL_ERROR`。
+8. 应用关闭时 `lifespan` 释放数据库连接池。
+
+## 5. 模块注册与边界
+
+模块以 `ModuleSpec(name, prefix, router, description, dependencies)` 描述，登记在 `app/modules/__init__.py::MODULES`，由 `app/api/v1/router.py` 遍历挂载。新增模块不改 `create_app`；`GET /api/v1/meta` 与 `tests/test_module_registry.py` 会立即反映注册结果。
+
+每个模块的固定文件：
+
+| 文件 | 职责 |
+|---|---|
+| `__init__.py` | 导出 `MODULE` |
+| `router.py` | 路由与请求/响应模型绑定，不写业务逻辑 |
+| `deps.py` | `get_<name>_service` 等装配点 |
+| `service.py` | 业务逻辑与事务边界 |
+| `models.py` | #5 起加入，SQLAlchemy 表模型 |
+| `errors.py` | 模块私有错误码常量 |
+| `tasks.py` | 模块私有 Celery 任务（#10 起） |
+
+边界规则（评审与实现都必须遵守）：
+
+- 只允许导入其他模块的 `service` 公共接口，禁止导入对方的 `models`、`deps`、`router`。
+- 模块不共享可变全局状态；共享的东西一律进 `core` 或 `db`。
+- 耗时与跨进程协作走 Celery 任务名，不直接调用对方 `tasks` 内部函数。
+- 目前靠目录约定 + 代码评审执行；若出现越界，再考虑引入 import-linter 契约（不提前上工具）。
+
+## 6. 会话与事务
+
+- `get_db()` 提供会话，异常回滚、请求结束关闭；**不做自动提交**。
+- service 层决定事务边界：一次业务操作一个事务，成功即 `commit`，失败抛 `AppError` 由依赖回滚。
+- Worker 与脚本使用 `session_scope()`，上下文退出时提交。
+- 路由层不直接 `commit`，也不跨模块传递会话。
+
+## 7. 配置与密钥
+
+- 全部配置来自环境变量或 `.env`（`backend/.env.example` 是唯一模板，`.env` 不入库）。
+- `Settings` 按前缀划分命名空间：`APP_`、`API_`、`CORS_`、`LOG_`、`DB_`、`REDIS_`/`CELERY_`；#8 追加 `S3_`、#12 追加 `AI_`。
+- 密钥字段用 `SecretStr`，禁止整体打印 `Settings`。
+- `get_settings()` 带缓存；启动阶段校验环境相关约束，当前规则是**生产环境禁止通配 CORS**，违反即启动失败。
+- `APP_ENV=prod` 关闭 `/docs` 与 `/redoc`，保留 `/api/v1/openapi.json`。
+
+## 8. 日志
+
+- 开发环境：`HH:MM:SS LEVEL [request_id] logger: message`。
+- 其余环境与容器：JSON 单行，字段含 `timestamp`、`level`、`logger`、`message`、`request_id` 及附加字段。
+- 访问日志由中间件输出（`method`、`path`、`status`、`duration_ms`、`client`），uvicorn 自带的 access logger 已关闭以免重复。
+- 默认不记录请求体，报告内容、凭证、上传内容不得进日志。
+
+## 9. 探针
+
+| 接口 | 语义 |
+|---|---|
+| `GET /healthz` | 进程存活，不检查依赖，返回版本 |
+| `GET /readyz` | 依赖就绪，当前检查 MySQL 连通；失败返回 503 与分项状态 |
+
+检查项存放在 `app.state.readiness_checks`，#10 在此追加 Redis/队列检查，无需改探针实现。探针不使用信封，便于负载均衡直接判状态码。
+
+## 10. 部署接缝
+
+- `backend/Dockerfile`：uv 分层构建、非 root 用户、`uvicorn app.main:app`。
+- `docker-compose.yml`、Nginx、环境分离与备份策略归 #18。
+- 应用不感知 Nginx 路径改写，接口一律从 `/api/v1` 起。
+
+## 11. 测试与 CI
+
+`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验。测试不依赖 MySQL/Redis（会话与就绪检查按需替换为桩件），可在任意开发机与 CI 秒级执行。
+
+CI（`.github/workflows/backend.yml`）：`ruff format --check` → `ruff check` → `mypy app` → `pytest` → `export_openapi.py --check`。#5 起需为 CI 增加 MySQL service 容器。
+
+## 12. 下游任务的改动位置
+
+| 任务 | 需要动的地方 |
+|---|---|
+| #5 数据模型 | `modules/*/models.py`、`alembic/versions/`、`alembic/env.py` 导入模型 |
+| #6 认证权限 | 新增 `modules/auth` 或 `core/security.py`、`ModuleSpec.dependencies` 挂鉴权、`ErrorCode` 判定逻辑、`.env` 密钥 |
+| #8 文件服务 | 新增 `modules/files`、`core/config.py` 的 `S3_` 字段、`docs/api-conventions.md` 第 10 节定稿 |
+| #10 异步与进度 | `worker.py` 队列与路由、`modules/*/tasks.py`、`readyz` 追加 Redis、SSE 事件扩展 |
+| #12 AI 适配层 | `core/config.py` 的 `AI_` 字段、新增适配层包、调用日志与成本记录 |
+| #18 部署 | `deploy/` compose 与 Nginx，复用 `backend/Dockerfile` |
+| #19 前端骨架 | 只消费 `docs/api/openapi.json` 与规范文档，不改后端 |

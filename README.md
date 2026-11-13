@@ -6,7 +6,18 @@
 
 ## 项目状态
 
-规划建设阶段。系统建设目标与技术选型已确定，见 [《系统建设目标与技术选型》](docs/project-spec.md)，业务代码尚未开始开发。
+后端工程骨架与统一接口规范（issue #4）已落地：`backend/` 提供 FastAPI 模块化单体基座、统一响应与错误契约、健康检查、Alembic 与 Celery 接缝，接口契约见 `docs/`。前端、AI 服务与业务模块代码尚未开始开发。
+
+## 文档
+
+| 文档 | 用途 |
+|---|---|
+| [docs/project-spec.md](docs/project-spec.md) | 系统建设目标与技术选型 |
+| [docs/backend-architecture.md](docs/backend-architecture.md) | 后端架构、模块边界与工程约定 |
+| [docs/api-conventions.md](docs/api-conventions.md) | REST 接口规范（信封、错误码、分页、SSE 预留） |
+| [docs/api-contract-draft.md](docs/api-contract-draft.md) | 各模块端点契约草案 v0 |
+| [docs/error-codes.md](docs/error-codes.md) | 错误码登记与命名规则 |
+| [docs/api/openapi.json](docs/api/openapi.json) | 自动生成的 OpenAPI 契约快照 |
 
 ## 业务闭环
 
@@ -48,15 +59,15 @@
 
 完整选型与技术方案见 [docs/project-spec.md](docs/project-spec.md)。
 
-## 仓库结构（规划）
+## 仓库结构
 
 ```
 eelab/
-├── frontend/   # React 前端（学生 / 教师 / 管理员端）
-├── backend/    # FastAPI 业务服务
-├── ai/         # AI 适配层与评阅服务模块
-├── deploy/     # Docker Compose / Nginx 部署配置
-├── docs/       # 建设目标、技术选型与设计文档
+├── frontend/   # React 前端（学生 / 教师 / 管理员端）—— 待开发
+├── backend/    # FastAPI 业务服务 —— 骨架与接口契约已就绪（issue #4）
+├── ai/         # AI 适配层与评阅服务模块 —— 待开发
+├── deploy/     # Docker Compose / Nginx 部署配置 —— 待开发
+├── docs/       # 建设目标、技术选型、接口规范与契约快照
 └── site/       # 项目门户站点（Qoder Sites 托管）
 ```
 
