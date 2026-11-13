@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EELab · 电子信息实验智能辅助评阅系统</title>
+<meta name="description" content="面向高校电子信息类实验课程的智能化实验报告编写与辅助评阅平台。AI 辅助评阅、教师主导评价、评价过程有据可查。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b62b8'/%3E%3Cpath d='M5 16c3-8 5-8 8 0s5 8 8 0 5-8 8 0' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script>document.documentElement.classList.replace('no-js','js');</script>
+</head>
+<body>
+<a class="skip-link" href="#overview">跳到主要内容</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#overview">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="7" fill="currentColor" opacity="0.12"/><path d="M5 16c3-8 5-8 8 0s5 8 8 0 5-8 8 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text">EELab<small>电子信息实验智能辅助评阅系统</small></span>
+    </a>
+    <nav class="site-nav" aria-label="页面导航">
+      <a href="#overview">概述</a>
+      <a href="#workflow">业务闭环</a>
+      <a href="#goals">建设目标</a>
+      <a href="#rubric">评价体系</a>
+      <a href="#architecture">技术架构</a>
+      <a href="#principles">建设原则</a>
+    </nav>
+    <span class="status-chip">规划建设阶段</span>
+  </div>
+</header>
+
+<main>
+  <!-- 概述 -->
+  <section id="overview" class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy reveal">
+        <p class="kicker">面向高校电子信息类实验课程 · 模拟电子技术 / 数字电子技术</p>
+        <h1>电子信息实验<br>智能辅助评阅系统</h1>
+        <p class="lead">覆盖实验任务发布、报告模板生成、学生在线编写、统一提交管理、多模态智能分析、教师复核与成绩反馈的完整业务闭环，让实验报告评价科学、高效、有据可查。</p>
+        <ul class="principle-chips" aria-label="核心原则">
+          <li>AI 辅助评阅</li>
+          <li>教师主导评价</li>
+          <li>证据可追溯</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#rubric">了解评价体系</a>
+          <a class="btn btn-ghost" href="#architecture">查看技术架构</a>
+        </div>
+      </div>
+
+      <figure class="scope reveal" aria-label="多模态证据分析示意面板">
+        <div class="scope-bar"><span class="scope-dot" aria-hidden="true"></span>多模态证据分析 · 示意</div>
+        <div class="scope-screen">
+          <svg viewBox="0 0 320 120" role="img" aria-label="示波器波形示意">
+            <defs>
+              <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M20 0H0V20" fill="none" stroke="rgba(140,180,210,0.16)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="320" height="120" fill="url(#grid)"/>
+            <line x1="0" y1="60" x2="320" y2="60" stroke="rgba(140,180,210,0.28)" stroke-width="1"/>
+            <path class="scope-trace" d="M0 60 C13 20, 27 20, 40 60 S67 100, 80 60 S107 20, 120 60 S147 100, 160 60 S187 20, 200 60 S227 100, 240 60 S267 20, 280 60 S307 100, 320 60" fill="none" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <div class="scope-readout"><span>CH1 · 仿真波形（图片证据）</span><span class="scope-status">提取中</span></div>
+        </div>
+        <ul class="evidence-list">
+          <li class="ok"><span aria-hidden="true">✓</span>电路结构识别 · 共射放大电路</li>
+          <li class="ok"><span aria-hidden="true">✓</span>数据表格完整 · 单位齐全</li>
+          <li class="warn"><span aria-hidden="true">?</span>波形截图信息不足 · 待教师核查</li>
+        </ul>
+        <figcaption>AI 提取可核查证据并显式标注不确定性，最终判断由教师确认</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 业务闭环 -->
+  <section id="workflow" class="section">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="kicker">业务闭环</p>
+        <h2>实验报告全生命周期，一条完整链路</h2>
+        <p class="section-sub">以实验任务为基础、以结构化报告为载体、以多模态证据分析为核心、以动态评分量规为依据、以教师最终确认为保障。</p>
+      </header>
+      <ol class="flow">
+        <li class="flow-step reveal"><span class="flow-num">01</span><h3>实验任务发布</h3><p>教师创建实验任务，上传课件、指导材料与相关要求。</p></li>
+        <li class="flow-step reveal"><span class="flow-num">02</span><h3>报告模板生成</h3><p>AI 提取实验目的、原理与关键参数，生成任务与模板草案，教师审核确认后下发。</p></li>
+        <li class="flow-step reveal"><span class="flow-num">03</span><h3>学生报告编写</h3><p>结构化编辑器支持公式、代码、数据表格、电路图与波形图片，自动组织章节、统一排版。</p></li>
+        <li class="flow-step reveal"><span class="flow-num">04</span><h3>统一提交管理</h3><p>在线提交与单份 / 批量导入并存，记录版本、处理状态与评阅进度。</p></li>
+        <li class="flow-step reveal"><span class="flow-num">05</span><h3>多模态智能分析</h3><p>综合文字、公式、数据与图片证据开展核验与误差分析，无法可靠判断的内容显式标注。</p></li>
+        <li class="flow-step gate reveal"><span class="flow-num">06</span><h3>教师复核确认<span class="gate-badge">教师主导</span></h3><p>逐项完整复核或重点疑点复核，调整分数、补充批语，确认后发布最终成绩。</p></li>
+        <li class="flow-step reveal"><span class="flow-num">07</span><h3>成绩反馈分析</h3><p>学生查看成绩与改进建议；教师汇总导出，归纳共性问题，反哺教学改进。</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 建设目标 -->
+  <section id="goals" class="section section-alt">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="kicker">具体建设目标</p>
+        <h2>八大建设目标</h2>
+        <p class="section-sub">围绕实验教学真实需求，从任务管理到数据治理逐项落地。</p>
+      </header>
+      <div class="goal-grid">
+        <article class="goal-card reveal"><span class="goal-num">01</span><h3>任务与模板智能化管理</h3><p>AI 分析教学材料，提取实验目的、操作要求、关键参数与报告规范，自动生成结构化任务与模板草案，教师审核后下发。</p></article>
+        <article class="goal-card reveal"><span class="goal-num">02</span><h3>便捷规范的学生编写系统</h3><p>以 Tiptap 为核心的结构化编辑器，支持公式、代码块、表格与电路 / 波形图片；提供格式、必填项与单位完整性辅助检查。</p></article>
+        <article class="goal-card reveal"><span class="goal-num">03</span><h3>报告统一提交与管理</h3><p>在线编写提交与批量导入并行，集中处理未提交、重复提交、解析异常与待复核报告，全程状态可追踪。</p></article>
+        <article class="goal-card reveal"><span class="goal-num">04</span><h3>多模态智能分析</h3><p>面向电路图、Multisim 仿真截图与示波器波形等图片证据，提取与实验要求相关的可核查信息，辅助理论计算与数据核验。</p></article>
+        <article class="goal-card reveal"><span class="goal-num">05</span><h3>灵活可解释的辅助评阅</h3><p>以教师确认的量规为依据，生成各维度建议分数、评价理由、具体证据与待人工复核问题，评分依据关联报告原文。</p></article>
+        <article class="goal-card reveal"><span class="goal-num">06</span><h3>教师主导的批阅复核</h3><p>统一批阅工作台对照展示原文与 AI 草案，支持逐项或疑点复核、分数调整与批语补充，修改全程留痕。</p></article>
+        <article class="goal-card reveal"><span class="goal-num">07</span><h3>成绩反馈与教学数据管理</h3><p>成绩与评语汇总导出，维度表现分析，归纳原理、操作、分析与表达方面的共性问题，支撑教学改进。</p></article>
+        <article class="goal-card reveal"><span class="goal-num">08</span><h3>规范权限与数据管理</h3><p>学生 / 教师 / 管理员三类角色权限隔离，任务、报告、量规、评价与确认记录保留历史版本与操作记录。</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 评价体系 -->
+  <section id="rubric" class="section">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="kicker">评价体系</p>
+        <h2>动态评分量规，可解释的辅助评价</h2>
+        <p class="section-sub">系统提供默认五维量规；教师可按实验教学目标自由调整维度、权重、评价标准与检查项目，形成每个实验独立的评分量规。</p>
+      </header>
+      <div class="rubric-grid">
+        <div class="rubric-panel reveal">
+          <h3 class="panel-title">默认评价维度与权重</h3>
+          <ul class="dim-list">
+            <li class="dim"><span class="dim-name">原理掌握与方案设计</span><span class="dim-track"><span class="dim-fill" style="--w:25%"></span></span><span class="dim-weight">25%</span></li>
+            <li class="dim"><span class="dim-name">实验实施与数据完整性</span><span class="dim-track"><span class="dim-fill" style="--w:25%"></span></span><span class="dim-weight">25%</span></li>
+            <li class="dim"><span class="dim-name">结果分析与问题解决</span><span class="dim-track"><span class="dim-fill" style="--w:20%"></span></span><span class="dim-weight">20%</span></li>
+            <li class="dim"><span class="dim-name">综合应用与工程实践</span><span class="dim-track"><span class="dim-fill" style="--w:15%"></span></span><span class="dim-weight">15%</span></li>
+            <li class="dim"><span class="dim-name">报告规范与科学表达</span><span class="dim-track"><span class="dim-fill" style="--w:15%"></span></span><span class="dim-weight">15%</span></li>
+          </ul>
+          <p class="panel-note">尊重不同合理电路方案与实验分析方式，不以单一参考电路或固定计算结果作为唯一评价依据。</p>
+        </div>
+        <div class="review-flow reveal">
+          <div class="review-card">
+            <h3 class="panel-title">AI 评价草案</h3>
+            <ul class="review-points">
+              <li>各维度建议分数与评价理由</li>
+              <li>关联报告原文、数据表格与图片位置的证据引用</li>
+              <li>数据矛盾、信息缺失等不确定项显式标注</li>
+            </ul>
+          </div>
+          <div class="review-arrow" aria-hidden="true">↓</div>
+          <div class="review-card review-final">
+            <h3 class="panel-title">教师复核确认</h3>
+            <ul class="review-points">
+              <li>逐项完整复核 / 重点疑点复核两种模式</li>
+              <li>调整分数、补充批语、纠正误判，修改留痕</li>
+              <li>最终成绩由教师确认后发布</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 技术架构 -->
+  <section id="architecture" class="section section-alt">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="kicker">技术架构</p>
+        <h2>模块化单体，前后端分离</h2>
+        <p class="section-sub">成熟稳定的技术组合，Docker Compose 统一部署，面向院系规模（几百至两千名用户）设计，预留异步任务与 AI 调用扩展能力。</p>
+      </header>
+
+      <div class="arch reveal" role="img" aria-label="系统架构示意：React 前端经 Nginx 访问 FastAPI 模块化单体，数据层为 MySQL、Redis 与 MinIO，Celery 异步工作器经 AI 统一适配层调用商业多模态大模型 API">
+        <div class="arch-row">
+          <div class="arch-box arch-role">学生端</div>
+          <div class="arch-box arch-role">教师端</div>
+          <div class="arch-box arch-role">管理员端</div>
+        </div>
+        <p class="arch-caption">React + TypeScript · Vite · Ant Design · Tiptap 报告编辑器</p>
+        <div class="arch-arrow" aria-hidden="true">↓ HTTPS</div>
+        <div class="arch-row"><div class="arch-box arch-wide">Nginx <span>HTTPS · 静态资源 · 接口转发</span></div></div>
+        <div class="arch-arrow" aria-hidden="true">↓</div>
+        <div class="arch-row"><div class="arch-box arch-wide arch-core">FastAPI 模块化单体 <span>Pydantic · SQLAlchemy 2 · Alembic · REST API + SSE 进度反馈</span></div></div>
+        <div class="arch-modules" aria-hidden="true">
+          <span>用户权限</span><span>实验任务</span><span>报告管理</span><span>AI 评阅</span><span>教师复核</span><span>成绩管理</span>
+        </div>
+        <div class="arch-split">
+          <div class="arch-col">
+            <div class="arch-arrow" aria-hidden="true">↓</div>
+            <div class="arch-box">MySQL 8.4 LTS <span>业务数据 · JSON 量规与报告内容</span></div>
+            <div class="arch-box">Redis <span>缓存 · 任务队列 · 处理状态</span></div>
+            <div class="arch-box">MinIO / S3 <span>课件 · 报告 · 图片 · 导出文件</span></div>
+          </div>
+          <div class="arch-col">
+            <div class="arch-arrow" aria-hidden="true">↓ 异步任务</div>
+            <div class="arch-box">Celery Worker <span>文档解析 · OCR · 图像分析 · 模型评分</span></div>
+            <div class="arch-arrow" aria-hidden="true">↓</div>
+            <div class="arch-box">AI 统一适配层 <span>Docling + PyMuPDF · PaddleOCR · NumPy + SymPy</span></div>
+            <div class="arch-arrow" aria-hidden="true">↓</div>
+            <div class="arch-box arch-ai">商业多模态大模型 API <span>可切换供应商，不绑定单一模型</span></div>
+          </div>
+        </div>
+        <p class="arch-caption">部署示意 · Docker Compose 编排，开发 / 测试 / 生产环境分离</p>
+      </div>
+
+      <div class="stack-grid">
+        <div class="stack-card reveal"><h3>前端界面</h3><ul class="tags"><li>React + TypeScript</li><li>Vite</li><li>Ant Design</li><li>Zustand + TanStack Query</li><li>Tiptap</li><li>KaTeX</li><li>CodeMirror 6</li><li>Apache ECharts</li><li>PDF.js</li></ul></div>
+        <div class="stack-card reveal"><h3>后端服务</h3><ul class="tags"><li>Python FastAPI</li><li>Pydantic</li><li>SQLAlchemy 2</li><li>Alembic</li></ul></div>
+        <div class="stack-card reveal"><h3>数据与存储</h3><ul class="tags"><li>MySQL 8.4 LTS</li><li>Redis</li><li>MinIO / S3 兼容存储</li></ul></div>
+        <div class="stack-card reveal"><h3>AI 与文档分析</h3><ul class="tags"><li>商业多模态模型 API（统一适配层）</li><li>Docling + PyMuPDF</li><li>PaddleOCR</li><li>NumPy + SymPy</li></ul></div>
+        <div class="stack-card reveal"><h3>异步与部署</h3><ul class="tags"><li>Celery</li><li>Nginx</li><li>Docker Compose</li><li>Git + GitHub</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 建设原则 -->
+  <section id="principles" class="section">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="kicker">建设原则</p>
+        <h2>七项原则贯穿开发全程</h2>
+      </header>
+      <ul class="principle-grid">
+        <li class="reveal"><strong>教学需求优先</strong><span>围绕电子信息实验课程的真实教学与批阅需求开展功能设计。</span></li>
+        <li class="reveal"><strong>教师主导评价</strong><span>AI 提供建议及证据，教师保留修改、确认和发布成绩的最终权限。</span></li>
+        <li class="reveal"><strong>证据可追溯</strong><span>实验分析和评分结果关联原始报告内容，支持教师核查。</span></li>
+        <li class="reveal"><strong>尊重实验差异</strong><span>支持不同合理电路方案与实验分析方式，不机械套用唯一标准答案。</span></li>
+        <li class="reveal"><strong>结构灵活可扩展</strong><span>不同实验独立设计报告模板与评分量规，保留必要的版本管理。</span></li>
+        <li class="reveal"><strong>系统架构简洁</strong><span>优先采用成熟、稳定的技术组合，避免不必要的架构复杂度。</span></li>
+        <li class="reveal"><strong>数据安全可靠</strong><span>保障教学数据、报告文件与评分记录的完整性、权限隔离及安全存储。</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <p class="footer-title">EELab · 电子信息实验智能辅助评阅系统</p>
+      <p class="footer-sub">AI 辅助评阅 · 教师主导评价 · 评价过程有据可查</p>
+    </div>
+    <nav class="footer-links" aria-label="项目链接">
+      <a href="https://github.com/1838413495-stack/eelab" rel="noopener">GitHub 仓库（私有）</a>
+      <a href="https://github.com/1838413495-stack/eelab/blob/main/docs/project-spec.md" rel="noopener">建设目标与技术选型</a>
+    </nav>
+  </div>
+  <div class="wrap footer-note">
+    <p>本站为项目门户，系统应用尚在规划建设中；页面中的分析示例均为示意，非真实评阅结果。</p>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
