@@ -486,7 +486,7 @@ export default function App() {
                 <Divider />
                 <Space wrap size={[8, 8]}>
                   <Button size="large" type="primary">
-                    大号 44px
+                    大号操作
                   </Button>
                   <Button type="primary">默认 36px</Button>
                   <Button size="small">小号 28px</Button>
@@ -596,12 +596,12 @@ export default function App() {
             id="data"
             index="05"
             title="数据展示"
-            description="表格保持等宽数字与稳定列宽；窄屏时在容器内横向滚动，页面本身不产生横向滚动。"
+            description="表格保持等宽数字与稳定列宽，文本列可伸缩，操作列保持稳定宽度。"
           >
             <div
               className="eelab-table-scroll"
               role="region"
-              aria-label="示例报告列表，可横向滚动"
+              aria-label="示例报告列表"
               tabIndex={0}
             >
               <Table<ReportRow>
@@ -619,7 +619,7 @@ export default function App() {
           <Section
             id="a11y"
             index="06"
-            title="可访问性与窄屏基线"
+            title="可访问性基线"
             description="以下要求是 #33 的交付基线，后续页面实现不得回退。"
           >
             <div className="ds-check-grid">
@@ -632,16 +632,8 @@ export default function App() {
                 <span>2px 实心焦点环 + 2px 偏移，任何页面不得移除焦点轮廓。</span>
               </div>
               <div className="ds-check">
-                <strong>触摸目标</strong>
-                <span>粗指针设备上基础控件至少 44×44px，控件间距不小于 8px。</span>
-              </div>
-              <div className="ds-check">
                 <strong>错误提示</strong>
                 <span>颜色 + 文字 + 图标；表单帮助文本通过 aria-describedby 关联。</span>
-              </div>
-              <div className="ds-check">
-                <strong>窄屏</strong>
-                <span>320px 宽度无整页横向滚动；表格在自身容器内滚动，侧栏改为抽屉。</span>
               </div>
               <div className="ds-check">
                 <strong>动效</strong>
@@ -653,7 +645,7 @@ export default function App() {
             <div className="ds-focus-row">
               <div>
                 <h3 className="ds-subtitle">焦点测试</h3>
-                <p className="ds-hint">用 Tab 键依次聚焦按钮和输入框，检查 2px 焦点环是否清晰可见。</p>
+                <p className="ds-hint">用 Tab 键依次聚焦按钮和输入框，检查焦点环是否清晰可见。</p>
               </div>
               <Space wrap>
                 <Button id="focus-target" type="primary">
@@ -664,7 +656,7 @@ export default function App() {
             </div>
             <div className="ds-a11y-preview">
               <Button type="primary" size="large">
-                大号操作 44px
+                大号操作
               </Button>
               <Input placeholder="焦点环与错误提示均可检查" aria-label="可访问性示例输入" />
             </div>

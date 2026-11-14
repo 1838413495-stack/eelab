@@ -2,7 +2,6 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EELab · 管理员端原型</title>
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="app.css">
@@ -19,23 +18,17 @@
   .radio-row:hover { background: var(--eelab-color-neutral-bg-hover); }
   .radio-row.sel { border-color: var(--eelab-color-brand-primary); background: var(--eelab-color-brand-primary-soft); }
   .radio-row input { accent-color: var(--eelab-color-brand-primary); }
-  @media (max-width: 900px) {
-    .admin-wrap { grid-template-columns: 1fr; padding: 16px 16px 32px; gap: 16px; }
-    .sider { position: static; display: flex; overflow-x: auto; gap: 4px; padding: 8px; }
-    .sider .group { display: none; }
-    .sider a { white-space: nowrap; }
-  }
 </style>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="admin.html"><span class="brand-mark">E</span>EELab · 管理平台</a>
-  <nav class="role-nav">
-    <a href="student.html">学生</a>
-    <a href="teacher.html">教师</a>
-    <a href="admin.html" class="active">管理员</a>
+  <nav class="role-nav" aria-label="管理员导航">
+    <a href="#courses" class="active">课程管理</a>
+    <a href="#members">成员与权限</a>
+    <a href="#logs">操作日志</a>
   </nav>
-  <span class="topbar-right">平台运行正常</span>
+  <span class="topbar-right">管理员 · 平台运行正常</span>
 </header>
 
 <div class="admin-wrap">

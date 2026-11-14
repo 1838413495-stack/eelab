@@ -2,7 +2,6 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EELab · 教师端原型</title>
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="app.css">
@@ -10,20 +9,16 @@
 <body>
 <header class="topbar">
   <a class="brand" href="teacher.html#queue"><span class="brand-mark">E</span>EELab · 批阅工作台</a>
-  <nav class="role-nav">
-    <a href="student.html">学生</a>
-    <a href="teacher.html" class="active">教师</a>
-    <a href="admin.html">管理员</a>
+  <nav class="role-nav" aria-label="教师导航">
+    <a href="#queue" class="active">批阅队列</a>
+    <a href="#tasks">实验任务</a>
+    <a href="#analytics">教学分析</a>
   </nav>
-  <span class="topbar-right">模拟电子技术 · 电子信息工程 2 班</span>
+  <span class="topbar-right">教师 · 模拟电子技术 · 电子信息工程 2 班</span>
 </header>
 
 <main class="page" id="app"></main>
 <button class="btn btn-ghost back-score" id="back-score">↑ 返回评分处</button>
-<div class="mobile-bar" id="mobile-bar">
-  <button class="btn btn-ghost" data-act="save-draft">保存草稿</button>
-  <button class="btn btn-primary" data-act="publish">确认并发布</button>
-</div>
 
 <script src="state.js"></script>
 <script>
@@ -53,14 +48,14 @@ function renderQueue() {
       <div class="sheet-head"><h2>待批阅队列</h2><span class="sub">共 8 份提交 · 待复核 ${pending.length}</span></div>
       <div class="tabs" style="padding:0 20px">${tabs.map(([k, label, n]) =>
         `<button class="${queueTab === k ? "active" : ""}" data-tab="${k}">${label}<span class="cnt">${n}</span></button>`).join("")}</div>
-      <div class="thead" style="grid-template-columns:minmax(0,1fr) 120px minmax(0,215px) 130px 118px;margin-top:12px"><span>学生 / 报告</span><span>提交时间</span><span>需要关注</span><span>AI 建议</span><span>操作</span></div>
+      <div class="thead" style="grid-template-columns:minmax(0,1fr) 140px minmax(0,215px) 110px 118px;margin-top:12px"><span>学生 / 报告</span><span>提交时间</span><span>需要关注</span><span>AI 预评</span><span>操作</span></div>
       ${rows.length ? rows.map((r) => `
-        <div class="trow ${r.focus.kind !== "none" && r.status === "pending" ? "current" : ""}" style="grid-template-columns:minmax(0,1fr) 120px minmax(0,215px) 130px 118px">
+        <div class="trow ${r.focus.kind !== "none" && r.status === "pending" ? "current" : ""}" style="grid-template-columns:minmax(0,1fr) 140px minmax(0,215px) 110px 118px">
           <div><div class="cell-main">${r.name} · ${r.exp}</div>
             <div class="cell-sub">${r.status === "published" ? "已发布 " + r.published.at : (r.draft ? "有草稿 · " + r.draft.savedAt : "未开始复核")}</div></div>
-          <div class="secondary">${r.onTime ? "按时" : '<strong style="color:var(--eelab-color-neutral-text-primary)">逾期</strong>'}<div class="cell-sub">${r.submittedAt}</div></div>
+          <div class="secondary">${r.onTime ? "按时" : '<span class="tag tag-warning"><span class="dot"></span>逾期</span>'}<div class="cell-sub">${r.submittedAt}</div></div>
           <div>${r.focus.kind === "none" ? '<span class="muted">无</span>' : `<span class="flag">${r.focus.text}</span>`}</div>
-          <div class="muted" style="font-size:13px">${aiTotal(r)} / 100<div class="cell-sub">未确认</div></div>
+          <div class="muted" style="font-size:13px">${r.status === "published" ? "已确认" : "待确认"}</div>
           <div>${r.status === "published"
             ? `<button class="btn btn-ghost btn-sm" data-review="${r.id}">查看 →</button>`
             : `<button class="btn ${r.focus.kind === "none" ? "btn-ghost" : "btn-primary"} btn-sm" data-review="${r.id}">${r.draft ? "继续复核 →" : "进入复核 →"}</button>`}</div>
@@ -169,7 +164,7 @@ function renderReview(id) {
       <div class="field"><label>教师批语（学生可见）</label>
         <textarea class="input" id="comment" placeholder="填写总体评价；如存在证据缺口，请说明处理结论" ${readOnly ? "disabled" : ""}>${d.comment}</textarea></div>
       <p class="dim-note">发布后学生可见：最终分数、各项得分、教师批语。<br>不会展示给学生：AI 建议与分数、证据缺口标记。</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" class="desktop-only">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
         ${readOnly
           ? `<span class="tag tag-green"><span class="dot"></span>已于 ${r.published.at} 发布 · 学生可见</span><button class="btn btn-ghost btn-sm" data-go-queue>返回队列</button>`
           : `<button class="btn btn-ghost" data-act="save-draft">保存草稿</button>
@@ -329,10 +324,7 @@ function closeModal() { const ov = document.querySelector(".overlay"); if (ov) o
 function route() {
   const h = (location.hash || "#queue").slice(1);
   document.getElementById("back-score").classList.remove("show");
-  const bar = document.getElementById("mobile-bar");
   const reviewing = h.startsWith("review");
-  const r = reviewing ? findReport(currentId()) : null;
-  bar.style.display = reviewing && r && r.status !== "published" ? "" : "none";
   if (reviewing) return renderReview(currentId());
   renderQueue();
 }

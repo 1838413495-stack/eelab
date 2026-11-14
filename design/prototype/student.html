@@ -2,7 +2,6 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EELab · 学生端原型</title>
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="app.css">
@@ -10,12 +9,12 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#list"><span class="brand-mark">E</span>EELab</a>
-  <nav class="role-nav">
-    <a href="student.html" class="active">学生</a>
-    <a href="teacher.html">教师</a>
-    <a href="admin.html">管理员</a>
+  <nav class="role-nav" aria-label="学生导航">
+    <a href="#list" class="active">我的实验</a>
+    <a href="#feedback">成绩反馈</a>
+    <a href="#profile">个人设置</a>
   </nav>
-  <span class="topbar-right">2026 秋 · 电子信息工程 2 班</span>
+  <span class="topbar-right">学生 · 2026 秋 · 电子信息工程 2 班</span>
 </header>
 
 <main class="page" id="app"></main>
@@ -41,7 +40,13 @@ const STATUS_ICON = {
 function statusTag(cls, text) {
   if (cls === "done") return '<span class="tag tag-green"><span class="dot"></span>' + text + "</span>";
   if (cls === "submitted") return '<span class="tag tag-neutral"><span class="dot"></span>' + text + "</span>";
-  return '<span class="tag tag-ink"><span class="dot"></span>' + text + "</span>";
+  if (cls === "returned") return '<span class="tag tag-returned"><span class="dot"></span>' + text + "</span>";
+  return '<span class="tag tag-warning"><span class="dot"></span>' + text + "</span>";
+}
+
+function dueCell(due, sub) {
+  const urgent = /还剩\s*[0-4]\s*天/.test(sub || "");
+  return `<div><strong>${due}</strong><div class="cell-sub"${urgent ? ' style="color:var(--eelab-color-warning-soft-text);font-weight:500"' : ""}>${sub}</div></div>`;
 }
 
 function renderList() {
@@ -56,13 +61,13 @@ function renderList() {
           ${missing.length ? `<div style="margin-top:6px"><button class="link-btn" data-go="edit-exp05" data-focus="load"><span class="flag">还差 ${missing.length} 项：${missing[0].label.replace("截图", "截图")}</span> →</button></div>` : ""}
         </div>
         <div>${statusTag("todo", "待完成")}<div class="cell-sub">尚未提交</div></div>
-        <div><strong>${r5.dueShort}</strong><div class="cell-sub">23:59 · ${r5.rest}</div></div>
+        ${dueCell(r5.dueShort, "23:59 · " + r5.rest)}
         <div><button class="btn btn-primary btn-sm" data-go="edit-exp05">继续撰写 →</button></div>
       </div>`
     : `<div class="trow" style="grid-template-columns:minmax(0,1fr) 150px 150px 170px">
         <div><div class="cell-main">实验 05 · 共射放大电路</div><div class="cell-sub">第 10 周 · ${r5.submittedAt} 提交</div></div>
         <div>${statusTag("submitted", "已提交")}<div class="cell-sub">待评阅</div></div>
-        <div><strong>${r5.dueShort}</strong><div class="cell-sub">23:59</div></div>
+        ${dueCell(r5.dueShort, "23:59")}
         <div><button class="btn btn-ghost btn-sm" data-go="success-exp05">查看提交 →</button></div>
       </div>`;
 
@@ -70,14 +75,14 @@ function renderList() {
     ? `<div class="trow" style="grid-template-columns:minmax(0,1fr) 150px 150px 170px">
         <div><div class="cell-main">实验 04 · 差分放大电路</div><div class="cell-sub">${r4.week}</div>
           <div style="margin-top:6px"><span class="flag">教师批注 ${r4.annotations.length} 条</span></div></div>
-        <div>${statusTag("todo", "待修改")}<div class="cell-sub">${r4.returnedAt} 退回</div></div>
-        <div><strong>${r4.dueShort}</strong><div class="cell-sub">23:59 · ${r4.rest}</div></div>
+        <div>${statusTag("returned", "待修改")}<div class="cell-sub">${r4.returnedAt} 退回</div></div>
+        ${dueCell(r4.dueShort, "23:59 · " + r4.rest)}
         <div><button class="btn btn-soft btn-sm" data-go="view-exp04">查看批注 →</button></div>
       </div>`
     : `<div class="trow" style="grid-template-columns:minmax(0,1fr) 150px 150px 170px">
         <div><div class="cell-main">实验 04 · 差分放大电路</div><div class="cell-sub">第 9 周 · 已重新提交</div></div>
         <div>${statusTag("submitted", "已提交")}<div class="cell-sub">待评阅</div></div>
-        <div><strong>${r4.dueShort}</strong><div class="cell-sub">23:59</div></div>
+        ${dueCell(r4.dueShort, "23:59")}
         <div><button class="btn btn-ghost btn-sm" data-go="list">查看提交 →</button></div>
       </div>`;
 
@@ -85,7 +90,7 @@ function renderList() {
     <div class="trow" style="grid-template-columns:minmax(0,1fr) 150px 150px 170px">
       <div><div class="cell-main">${r.title}</div><div class="cell-sub">${r.meta}</div></div>
       <div>${statusTag(r.cls, r.status[0])}<div class="cell-sub">${r.status[1]}</div></div>
-      <div><strong>${r.due}</strong><div class="cell-sub">${r.dueSub}</div></div>
+      ${dueCell(r.due, r.dueSub)}
       <div><button class="btn btn-ghost btn-sm">${r.action}</button></div>
     </div>`).join("");
 

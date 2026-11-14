@@ -1,5 +1,5 @@
 /* 由 design/scripts/build-tokens-css.mjs 从 tokens.json 生成，请勿手改。 */
-/* EELab Design Tokens v1.1.0 · 2026-11-14 */
+/* EELab Design Tokens v1.2.0 · 2026-11-14 */
 
 :root {
   --eelab-color-brand-primary: #544BC6;
@@ -18,14 +18,14 @@
   --eelab-color-success-border: #D2E8DA;
   --eelab-color-success-border-hover: #B5D9C2;
   --eelab-color-success-soft-text: #2F7A4F;
-  --eelab-color-warning-base: #3F3D4D;
-  --eelab-color-warning-hover: #34323F;
-  --eelab-color-warning-active: #2A2833;
-  --eelab-color-warning-soft: #F4F4F6;
-  --eelab-color-warning-soft-hover: #EAEAEE;
-  --eelab-color-warning-border: #E3E3E8;
-  --eelab-color-warning-border-hover: #CFCFD6;
-  --eelab-color-warning-soft-text: #3F3D4D;
+  --eelab-color-warning-base: #9A6700;
+  --eelab-color-warning-hover: #7A5200;
+  --eelab-color-warning-active: #5E3E00;
+  --eelab-color-warning-soft: #FFF7E6;
+  --eelab-color-warning-soft-hover: #FFEDC2;
+  --eelab-color-warning-border: #FFD591;
+  --eelab-color-warning-border-hover: #FFC069;
+  --eelab-color-warning-soft-text: #8A5A00;
   --eelab-color-error-base: #B13A30;
   --eelab-color-error-hover: #9A3229;
   --eelab-color-error-active: #822A22;
@@ -60,9 +60,9 @@
   --eelab-color-role-student-fg: #473EA8;
   --eelab-color-role-student-bg: #F4F2FD;
   --eelab-color-role-student-border: #E2DDF8;
-  --eelab-color-role-teacher-fg: #473EA8;
-  --eelab-color-role-teacher-bg: #F4F2FD;
-  --eelab-color-role-teacher-border: #E2DDF8;
+  --eelab-color-role-teacher-fg: #0F6B62;
+  --eelab-color-role-teacher-bg: #E6F4F2;
+  --eelab-color-role-teacher-border: #B8DFD8;
   --eelab-color-role-admin-fg: #262433;
   --eelab-color-role-admin-bg: #F4F4F6;
   --eelab-color-role-admin-border: #E3E3E8;
@@ -75,9 +75,9 @@
   --eelab-color-status-success-fg: #2F7A4F;
   --eelab-color-status-success-bg: #EDF6F1;
   --eelab-color-status-success-border: #D2E8DA;
-  --eelab-color-status-warning-fg: #3F3D4D;
-  --eelab-color-status-warning-bg: #F4F4F6;
-  --eelab-color-status-warning-border: #E3E3E8;
+  --eelab-color-status-warning-fg: #8A5A00;
+  --eelab-color-status-warning-bg: #FFF7E6;
+  --eelab-color-status-warning-border: #FFD591;
   --eelab-color-status-error-fg: #B13A30;
   --eelab-color-status-error-bg: #FDF2F1;
   --eelab-color-status-error-border: #F0D5D2;
@@ -137,16 +137,7 @@
   --eelab-layout-content-max: 1440px;
   --eelab-layout-reading-max: 880px;
   --eelab-layout-page-padding: 24px;
-  --eelab-layout-page-padding-compact: 16px;
-  --eelab-layout-page-padding-narrow: 12px;
-  --eelab-layout-touch-target: 44px;
   --eelab-layout-control-height: 36px;
   --eelab-layout-control-height-lg: 44px;
   --eelab-layout-control-height-sm: 28px;
-  --eelab-layout-breakpoint-xs: 480px;
-  --eelab-layout-breakpoint-sm: 576px;
-  --eelab-layout-breakpoint-md: 768px;
-  --eelab-layout-breakpoint-lg: 992px;
-  --eelab-layout-breakpoint-xl: 1200px;
-  --eelab-layout-breakpoint-xxl: 1600px;
 }
