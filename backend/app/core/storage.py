@@ -71,9 +71,11 @@ class PresignedRequest:
 
 
 class StorageClient(Protocol):
-    """文件服务用到的存储能力，恰好是这四件事——不多不少。"""
+    """文件服务与解析管道用到的存储能力——不多不少。"""
 
     def put(self, key: str, body: bytes, content_type: str) -> None: ...
+
+    def get(self, key: str) -> bytes: ...
 
     def head(self, key: str) -> ObjectHead: ...
 
@@ -126,9 +128,22 @@ class S3Storage:
         self._require_credentials()
         path = self._object_path(key)
         url, headers = self._header_signed("PUT", path, content_type=content_type, body=body)
-        status, _ = self._transceive(url, headers, body, method="PUT", key=key)
+        status, _, _ = self._transceive(url, headers, body, method="PUT", key=key)
         if status != 200:
             raise StorageUnavailable(f"写入对象失败（HTTP {status}）")
+
+    def get(self, key: str) -> bytes:
+        self._require_credentials()
+        path = self._object_path(key)
+        url, headers = self._header_signed("GET", path, content_type=DEFAULT_CONTENT_TYPE, body=b"")
+        status, _, content = self._transceive(
+            url, headers, b"", method="GET", key=key, read_body=True
+        )
+        if status == 404:
+            raise ObjectNotFound(key)
+        if status != 200:
+            raise StorageUnavailable(f"读取对象失败（HTTP {status}）")
+        return content
 
     def head(self, key: str) -> ObjectHead:
         self._require_credentials()
@@ -136,7 +151,7 @@ class S3Storage:
         url, headers = self._header_signed(
             "HEAD", path, content_type=DEFAULT_CONTENT_TYPE, body=b""
         )
-        status, response_headers = self._transceive(url, headers, b"", method="HEAD", key=key)
+        status, response_headers, _ = self._transceive(url, headers, b"", method="HEAD", key=key)
         if status == 404:
             raise ObjectNotFound(key)
         if status != 200:
@@ -276,15 +291,25 @@ class S3Storage:
         return hmac.new(key, string_to_sign.encode(), hashlib.sha256).hexdigest(), scope
 
     def _transceive(
-        self, url: str, headers: dict[str, str], body: bytes, *, method: str, key: str
-    ) -> tuple[int, dict[str, str]]:
+        self,
+        url: str,
+        headers: dict[str, str],
+        body: bytes,
+        *,
+        method: str,
+        key: str,
+        read_body: bool = False,
+    ) -> tuple[int, dict[str, str], bytes]:
         request = urllib.request.Request(
             url, data=body if method == "PUT" else None, headers=headers, method=method
         )
+        content = b""
         try:
             with urllib.request.urlopen(request, timeout=self.request_timeout_s) as response:
                 status, response_headers = response.status, dict(response.headers)
-                response.read()
+                raw = response.read()
+                if read_body:
+                    content = raw
         except urllib.error.HTTPError as error:
             with error:
                 status, response_headers = error.code, dict(error.headers)
@@ -294,7 +319,7 @@ class S3Storage:
         logger.debug("对象存储请求 %s %s -> %s", method, key, status)
         if status >= 500:
             raise StorageUnavailable(f"对象存储返回 HTTP {status}")
-        return status, {name.lower(): value for name, value in response_headers.items()}
+        return status, {name.lower(): value for name, value in response_headers.items()}, content
 
 
 def _netloc(base: str) -> str:

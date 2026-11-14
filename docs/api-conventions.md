@@ -401,7 +401,7 @@ AI 评阅进度同样不进报告状态（它只在第 9 节的 `ai_review_job_i
 | 来源 | #9 交付期 | #11 之后 |
 |---|---|---|
 | `ONLINE` | 内置结构校验：必填章节是否缺席、章节容器形状、章节键长度 | 不变 |
-| `IMPORTED` | 未登记 → 异常 `REPORT_PARSE_UNWIRED`，报告带着异常进 `AWAITING_REVIEW` | 教师点一次"重新解析"即补算，不需要回填数据 |
+| `IMPORTED` | 未登记 → 异常 `REPORT_PARSE_UNWIRED`，报告带着异常进 `AWAITING_REVIEW` | #11 已接入（`modules/reports/imported_parser.py`）：按 `file_id` 拉取原件提取结构并回填 `report_versions.content`；历史积压的 `REPORT_PARSE_UNWIRED` 异常由教师点一次"重新解析"补算关闭 |
 
 - 重试预算复用第 9 节那三个参数（`CELERY_MAX_RETRIES` / `CELERY_RETRY_BACKOFF_S` /
   `CELERY_RETRY_MAX_BACKOFF_S`），退避按次数指数增长并封顶。
@@ -453,4 +453,4 @@ AI 评阅进度同样不进报告状态（它只在第 9 节的 `ai_review_job_i
 | 批量导入 `POST /users/import` 的请求体与失败行回执 | #31 | #20 名单页开工前 |
 | 列表 `sort` 白名单（#8/#9/#10 已交付的列表都按固定顺序返回且不接收该参数） | 各模块开放排序时 | #20 需要排序的表格开工前 |
 | 评阅阶段的扩展（`JobStage` 加值需同时扩枚举行与本文档第 9 节词表） | #11、#12 | 接入真实评阅前 |
-| 导入文件的解析器登记（`IMPORTED` 来源当前未接通，见第 13.5 节） | #11 | 导入报告可评阅之前 |
+| 导入文件的解析器登记（`IMPORTED` 来源已按 #11 接入） | #11 | 已交付 |

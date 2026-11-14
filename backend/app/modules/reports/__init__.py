@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.modules.registry import ModuleSpec
+from app.modules.reports import imported_parser as _imported_parser  # noqa: F401
 from app.modules.reports.router import router
 
 MODULE = ModuleSpec(

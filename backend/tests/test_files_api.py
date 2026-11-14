@@ -51,6 +51,13 @@ class FakeStorage:
         self.objects[key] = body
         self.declared_content_types[key] = content_type
 
+    def get(self, key: str) -> bytes:
+        if self.gateway_down:
+            raise StorageUnavailable("fake gateway down")
+        if key in self.objects:
+            return self.objects[key]
+        raise ObjectNotFound(key)
+
     def head(self, key: str) -> ObjectHead:
         if self.gateway_down:
             raise StorageUnavailable("fake gateway down")

@@ -95,6 +95,17 @@ class TemplateDetail:
     sections: list[ReportTemplateSection]
 
 
+@dataclass(frozen=True, slots=True)
+class MaterialSpec:
+    """实验材料只读快照，供 #11 ``MATERIAL_PARSE`` 阶段消费。"""
+
+    material_id: int
+    kind: str
+    title: str
+    file_id: int | None
+    sort_order: int
+
+
 class ExperimentService:
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -734,3 +745,20 @@ class ExperimentService:
                 )
             )
         return result
+
+    def materials_for_experiment(self, experiment_id: int) -> tuple[MaterialSpec, ...]:
+        """实验挂接的课件与指导材料列表，供 AI 评阅前置解析消费。"""
+        rows = self.db.execute(
+            select(ExperimentMaterial).where(ExperimentMaterial.experiment_id == experiment_id)
+        ).scalars()
+        ordered = sorted(rows.all(), key=lambda row: (row.sort_order, row.id))
+        return tuple(
+            MaterialSpec(
+                material_id=row.id,
+                kind=row.kind.value,
+                title=row.title,
+                file_id=row.file_id,
+                sort_order=row.sort_order,
+            )
+            for row in ordered
+        )
