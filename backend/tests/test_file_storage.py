@@ -263,6 +263,7 @@ def test_object_key_with_non_ascii_is_quoted_once_and_the_same_way_everywhere() 
     "call",
     [
         lambda storage: storage.put(KEY, b"x", "text/plain"),
+        lambda storage: storage.get(KEY),
         lambda storage: storage.head(KEY),
         lambda storage: storage.presign_put(KEY, "text/plain", 60),
         lambda storage: storage.presign_get(KEY, 60),
@@ -279,12 +280,13 @@ def test_missing_credentials_are_reported_as_unavailable(call) -> None:
 
 
 class _Response:
-    def __init__(self, status: int, headers: dict[str, str]) -> None:
+    def __init__(self, status: int, headers: dict[str, str], body: bytes = b"") -> None:
         self.status = status
         self.headers = headers
+        self._body = body
 
     def read(self) -> bytes:
-        return b""
+        return self._body
 
     def __enter__(self) -> _Response:
         return self
@@ -293,11 +295,13 @@ class _Response:
         return False
 
 
-def _patch_gateway(monkeypatch: pytest.MonkeyPatch, status: int, headers: dict[str, str]) -> None:
+def _patch_gateway(
+    monkeypatch: pytest.MonkeyPatch, status: int, headers: dict[str, str], body: bytes = b""
+) -> None:
     def fake_urlopen(request, *args, **kwargs):
         if status >= 400:
             raise urllib.error.HTTPError(request.full_url, status, "gateway said no", headers, None)
-        return _Response(status, headers)
+        return _Response(status, headers, body)
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
 
@@ -343,6 +347,19 @@ def test_write_is_accepted_only_on_200(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_gateway(monkeypatch, 204, {})
     with pytest.raises(StorageUnavailable):
         _storage().put(KEY, b"payload", "text/plain")
+
+
+def test_get_returns_bytes_and_translates_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_gateway(monkeypatch, 200, {}, body=b"%PDF-1.4\n...")
+    assert _storage().get(KEY) == b"%PDF-1.4\n..."
+
+    _patch_gateway(monkeypatch, 404, {})
+    with pytest.raises(ObjectNotFound):
+        _storage().get(KEY)
+
+    _patch_gateway(monkeypatch, 503, {})
+    with pytest.raises(StorageUnavailable):
+        _storage().get(KEY)
 
 
 # ------------------------------------------------------------------ 配置接缝

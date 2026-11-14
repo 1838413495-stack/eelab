@@ -136,6 +136,18 @@ class SignedLink:
     expires_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class FileObjectRef:
+    """跨模块给 Worker / 解析器用的最小只读引用，避免直接导入 files.models。"""
+
+    file_id: int
+    storage_key: str
+    content_type: str
+    name: str
+    size_bytes: int
+    status: str
+
+
 class FileService:
     def __init__(
         self, db: Session, storage: StorageClient, settings: Settings | None = None
@@ -282,6 +294,20 @@ class FileService:
         ):
             return row
         raise forbidden({"file_id": row.id, "visibility": row.visibility.value})
+
+    def object_ref(self, file_id: int) -> FileObjectRef | None:
+        """系统内部按 ID 取存储对象键与类型（给 #11 解析任务使用，不绕过上传完成状态）。"""
+        row = self.db.get(File, file_id)
+        if row is None or row.status is not FileStatus.READY:
+            return None
+        return FileObjectRef(
+            file_id=row.id,
+            storage_key=row.storage_key,
+            content_type=row.content_type,
+            name=row.name,
+            size_bytes=row.size_bytes,
+            status=row.status.value,
+        )
 
     # ------------------------------------------------------------------ 判定
 

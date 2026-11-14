@@ -66,6 +66,8 @@ class ParseOutcome:
     failure: str | None = None
     reason: str | None = None
     retryable: bool = False
+    #: #11 解析导入原件后产出的结构化正文；在线报告校验无需回填，保持 ``None``。
+    content: dict[str, object] | None = None
 
     @staticmethod
     def failed(failure: ParseFailure, reason: str, *, retryable: bool = False) -> ParseOutcome:
@@ -174,6 +176,99 @@ def _bigrams(text: str) -> dict[str, int]:
         pair = compact[index : index + 2]
         counts[pair] = counts.get(pair, 0) + 1
     return counts
+
+
+_IGNORED_SECTION_KEYS: Final = frozenset(
+    {
+        "key",
+        "title",
+        "block_id",
+        "id",
+        "kind",
+        "type",
+        "page",
+        "bbox",
+        "section_hint",
+        "section_key",
+        "file_id",
+        "language",
+        "style",
+        "attrs",
+        "marks",
+        "metadata",
+    }
+)
+
+
+def section_plain_text(section_node: object) -> str:
+    """按深度优先遍历提取单个章节的纯文本（块与块之间用 ``\\n`` 拼接，Unicode 码点口径）。
+
+    兼容三种形态：
+    - 简单文本对象：``{"text": "..."}``
+    - #11 解析出的块数组：``{"blocks": [{"block_id": ..., "content": "..."}, ...]}``
+    - Tiptap / ProseMirror 节点树：``{"type": "doc", "content": [{"type": "paragraph", ...}]}``
+    """
+    blocks: list[str] = []
+
+    def inline_text(node: object) -> str:
+        if isinstance(node, str):
+            return node
+        if isinstance(node, Mapping):
+            if isinstance(node.get("text"), str) and "content" not in node:
+                return str(node["text"])
+            parts: list[str] = []
+            for key in ("text", "content", "latex", "code", "caption", "excerpt"):
+                if key in node:
+                    parts.append(inline_text(node[key]))
+            return "".join(parts)
+        if isinstance(node, (list, tuple)):
+            return "".join(inline_text(item) for item in node)
+        return ""
+
+    def walk(node: object) -> None:
+        if isinstance(node, str):
+            if node:
+                blocks.append(node)
+            return
+        if isinstance(node, Mapping):
+            node_type = node.get("type")
+            if node_type == "text" and isinstance(node.get("text"), str):
+                if node["text"]:
+                    blocks.append(node["text"])
+                return
+            if node_type in {"paragraph", "heading", "codeBlock"} and "content" in node:
+                text = inline_text(node["content"])
+                if text:
+                    blocks.append(text)
+                return
+            if isinstance(node.get("blocks"), list):
+                for item in node["blocks"]:
+                    walk(item)
+                return
+            if isinstance(node.get("content"), list):
+                for item in node["content"]:
+                    walk(item)
+                return
+            if isinstance(node.get("content"), str):
+                if node["content"]:
+                    blocks.append(node["content"])
+                return
+            if isinstance(node.get("text"), str):
+                if node["text"]:
+                    blocks.append(node["text"])
+                return
+            for key, value in node.items():
+                if key in _IGNORED_SECTION_KEYS:
+                    continue
+                if key in {"rows", "items", "children"} or isinstance(value, (Mapping, list, str)):
+                    walk(value)
+            return
+        if isinstance(node, (list, tuple)):
+            for item in node:
+                walk(item)
+
+    walk(section_node)
+    return "\n".join(blocks)
 
 
 def structural_errors(ctx: ParseContext) -> list[str]:
