@@ -44,6 +44,37 @@ class AiReviewErrorCode(StrEnum):
     AI_NUMERIC_VERIFICATION_FAILED = "AI_NUMERIC_VERIFICATION_FAILED"
 
 
+class AiRubricErrorCode(StrEnum):
+    """量规 CRUD 与版本管理（#15）。数据越权仍复用核心 ``AUTH_FORBIDDEN``，此处不另立码。"""
+
+    NOT_FOUND = "AI_RUBRIC_NOT_FOUND"
+    VERSION_NOT_FOUND = "AI_RUBRIC_VERSION_NOT_FOUND"
+    SCOPE_INVALID = "AI_RUBRIC_SCOPE_INVALID"
+    DIMENSION_DUPLICATE = "AI_RUBRIC_DIMENSION_DUPLICATE"
+    WEIGHT_INVALID = "AI_RUBRIC_WEIGHT_INVALID"
+    VERSION_IMMUTABLE = "AI_RUBRIC_VERSION_IMMUTABLE"
+    NO_ACTIVE_VERSION = "AI_RUBRIC_NO_ACTIVE_VERSION"
+    TARGET_NOT_FOUND = "AI_RUBRIC_TARGET_NOT_FOUND"
+
+
+_RUBRIC_STATUS: dict[AiRubricErrorCode, int] = {
+    AiRubricErrorCode.NOT_FOUND: 404,
+    AiRubricErrorCode.VERSION_NOT_FOUND: 404,
+    AiRubricErrorCode.TARGET_NOT_FOUND: 404,
+    AiRubricErrorCode.SCOPE_INVALID: 400,
+    AiRubricErrorCode.DIMENSION_DUPLICATE: 400,
+    AiRubricErrorCode.WEIGHT_INVALID: 400,
+    AiRubricErrorCode.VERSION_IMMUTABLE: 409,
+    AiRubricErrorCode.NO_ACTIVE_VERSION: 409,
+}
+
+
+def rubric_error(
+    code: AiRubricErrorCode, message: str, details: dict[str, Any] | None = None
+) -> AppError:
+    return AppError(code.value, message, status_code=_RUBRIC_STATUS[code], details=details)
+
+
 class FailureReason(StrEnum):
     """写进 ``error_code`` 列的失败原因，随进度事件回给前端。
 

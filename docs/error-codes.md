@@ -84,9 +84,26 @@
 | `AI_RUBRIC_VERSION_MISSING` | 404/409 | 未配置或找不到可用评分量规版本 | `{"experiment_id": ...}` 或 `null` |
 | `AI_PARSED_ARTIFACT_MISSING` | 400 | 缺少固定报告版本的解析产物 | `null` |
 | `AI_EVIDENCE_JOB_NOT_FOUND` | 404 | 证据分析任务或任务项不存在 | `null` |
-| `AI_RESULT_NOT_FOUND` | 404 | AI 证据分析结果不存在 | `null` |
+| `AI_RESULT_NOT_FOUND` | 404 | 报告没有符合条件的 AI 评阅结果，或 `result_id` 不属于该报告 | `{"report_id": ..., "result_id": ...}` |
 | `AI_STRUCTURED_OUTPUT_INVALID` | 502 | 模型结构化输出非法或缺少有效定位锚点 | `{"errors": ...}` 或 `{"block_id": ...}` |
 | `AI_NUMERIC_VERIFICATION_FAILED` | — | 数值核验部分失败标记 | `null` |
+
+## 动态量规与评分（`AI_RUBRIC_`，#15 已实现，定义在 `app/modules/ai_review/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `AI_RUBRIC_NOT_FOUND` | 404 | 量规不存在 | `{"rubric_id": ...}` |
+| `AI_RUBRIC_VERSION_NOT_FOUND` | 404 | 量规的指定版本不存在 | `{"rubric_id": ..., "version": ...}` |
+| `AI_RUBRIC_TARGET_NOT_FOUND` | 404 | 归属的实验任务或课程不存在 | `{"experiment_id": ...}` 或 `{"course_id": ...}` |
+| `AI_RUBRIC_SCOPE_INVALID` | 400 | 归属必须恰好提供实验任务或课程之一 | `null` |
+| `AI_RUBRIC_DIMENSION_DUPLICATE` | 400 | 同一版本内维度 key 重复 | `{"duplicate_keys": [...]}` |
+| `AI_RUBRIC_WEIGHT_INVALID` | 400 | 启用维度权重之和不为 100 或没有启用维度 | `{"weight_sum": "..."}` |
+| `AI_RUBRIC_VERSION_IMMUTABLE` | 409 | 已确认/已废止版本不许再确认或原地修改 | `{"rubric_id": ..., "version": ..., "status": ...}` |
+| `AI_RUBRIC_NO_ACTIVE_VERSION` | 409 | 该实验任务与所属课程都没有生效量规版本 | `{"experiment_id": ...}` |
+
+- 流水线里（`MODEL_CALL`/`SCORING` 阶段）取不到生效量规时，`ai_review_job_items.error_code`
+  记 `AI_RUBRIC_VERSION_MISSING`；评分结构违约记 `AI_STRUCTURED_OUTPUT_INVALID`。
+- 量规归属越权复用核心 `AUTH_FORBIDDEN`，不另立码（与 `ai_review` 既有口径一致）。
 
 ## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
 
@@ -202,7 +219,7 @@
 | `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_FOUND`、`EXPERIMENT_MATERIALS_MISSING`、`EXPERIMENT_DRAFT_NOT_FOUND`、`EXPERIMENT_DRAFT_LOCKED`、`EXPERIMENT_DRAFT_UNCERTAIN`、`EXPERIMENT_TEMPLATE_NOT_FOUND`、`EXPERIMENT_TEMPLATE_UNCONFIRMED`、`EXPERIMENT_UNDERSTANDING_JOB_NOT_FOUND`、`EXPERIMENT_TITLE_TAKEN`、`EXPERIMENT_STATE_INVALID`、`EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_MATERIAL_NOT_FOUND`、`EXPERIMENT_MATERIAL_FILE_INVALID`、`EXPERIMENT_PUBLISH_CLASSES_INVALID` |
 | `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
 | `FILE_` | `files` #8 | 已定稿，见上节 |
-| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_STRUCTURED_OUTPUT_INVALID`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`、`AI_REPORT_NOT_FOUND`、`AI_REPORT_VERSION_NOT_FOUND`、`AI_RUBRIC_VERSION_MISSING`（#10 已定稿的 `AI_JOB_*` 与 #12 已定稿的适配层码见上节） |
+| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_STRUCTURED_OUTPUT_INVALID`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`、`AI_REPORT_NOT_FOUND`、`AI_REPORT_VERSION_NOT_FOUND`、`AI_RUBRIC_VERSION_MISSING`（#10 已定稿的 `AI_JOB_*`、#12 已定稿的适配层码与 #15 已定稿的 `AI_RUBRIC_*` 八个码见上节） |
 | `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
 | `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
 

@@ -17,12 +17,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.core.ai_gateway import ModelGateway
 from app.core.errors import AppError
 from app.core.request_context import current_request_id
+from app.core.response import PageParams
 from app.db.audit import OperationLog
 from app.db.types import utc_now
 from app.modules.ai_review.errors import AiReviewErrorCode
@@ -32,6 +33,7 @@ from app.modules.ai_review.evidence_extractor import (
 )
 from app.modules.ai_review.evidence_schemas import (
     AnalyzeReportEvidenceRequest,
+    DimensionScoreRead,
     EvidenceAnalysisJobRead,
     EvidenceAnalysisResultRead,
     EvidenceAnchor,
@@ -46,10 +48,12 @@ from app.modules.ai_review.evidence_schemas import (
 )
 from app.modules.ai_review.models import (
     AiEvidence,
+    AiResultScore,
     AiReviewJob,
     AiReviewJobItem,
     AiReviewResult,
     AiUncertainty,
+    EvidenceKind,
     JobItemStatus,
     JobStage,
     JobStatus,
@@ -58,6 +62,7 @@ from app.modules.ai_review.models import (
     RubricVersion,
     RubricVersionStatus,
     UncertaintySeverity,
+    UncertaintyStatus,
 )
 from app.modules.ai_review.numeric_verifier import NumericVerifier
 from app.modules.reports.models import Report, ReportStatus, ReportVersion
@@ -447,67 +452,101 @@ class EvidenceAnalysisService:
             )
         return self._load_result_read(result)
 
-    def get_latest_report_result(self, report_id: int) -> EvidenceAnalysisResultRead:
+    def get_latest_report_result(
+        self, report_id: int, *, result_id: int | None = None
+    ) -> EvidenceAnalysisResultRead:
+        """契约第 5 节：默认取最新一条**非 SUPERSEDED** 结果，``result_id`` 可回看历史。"""
         self._require_report_exists(report_id)
-        result = self.db.scalar(
-            select(AiReviewResult)
-            .where(AiReviewResult.report_id == report_id)
-            .order_by(AiReviewResult.id.desc())
+        return self._load_result_read(
+            self._resolve_result_for_report(report_id, result_id=result_id)
         )
-        if result is None:
-            raise AppError(
-                AiReviewErrorCode.AI_RESULT_NOT_FOUND.value,
-                "该报告尚无 AI 证据分析结果",
-                status_code=404,
-            )
-        return self._load_result_read(result)
 
     def list_report_evidences(
         self,
         report_id: int,
         *,
         report_version: int | None = None,
-    ) -> list[EvidenceRecordRead]:
+        dimension_id: int | None = None,
+        kind: EvidenceKind | None = None,
+        page: PageParams,
+    ) -> tuple[list[EvidenceRecordRead], int]:
         self._require_report_exists(report_id)
         result = self._resolve_result_for_report(report_id, report_version=report_version)
         stmt = select(AiEvidence).where(AiEvidence.result_id == result.id)
         if report_version is not None:
             stmt = stmt.where(AiEvidence.report_version == report_version)
-        rows = self.db.scalars(stmt.order_by(AiEvidence.id.asc())).all()
-        return [self._to_evidence_read(row) for row in rows]
+        if dimension_id is not None:
+            stmt = stmt.where(AiEvidence.dimension_id == dimension_id)
+        if kind is not None:
+            stmt = stmt.where(AiEvidence.kind == kind)
+        total = int(self.db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
+        rows = self.db.scalars(
+            stmt.order_by(
+                AiEvidence.dimension_id.asc().nulls_first(),
+                AiEvidence.section_key.asc().nulls_first(),
+                AiEvidence.start_offset.asc().nulls_first(),
+                AiEvidence.id.asc(),
+            )
+            .offset(page.offset)
+            .limit(page.limit)
+        ).all()
+        return [self._to_evidence_read(row) for row in rows], total
 
     def list_report_uncertainties(
         self,
         report_id: int,
         *,
         report_version: int | None = None,
-    ) -> list[UncertaintyRecordRead]:
+        status: UncertaintyStatus | None = None,
+        severity: UncertaintySeverity | None = None,
+        page: PageParams,
+    ) -> tuple[list[UncertaintyRecordRead], int]:
         self._require_report_exists(report_id)
         result = self._resolve_result_for_report(report_id, report_version=report_version)
+        stmt = select(AiUncertainty).where(AiUncertainty.result_id == result.id)
+        if status is not None:
+            stmt = stmt.where(AiUncertainty.status == status)
+        if severity is not None:
+            stmt = stmt.where(AiUncertainty.severity == severity)
+        total = int(self.db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
+        # severity 降序不是字母序（HIGH 排在 LOW 后面），按疑点优先级显式排。
+        severity_rank = case(
+            (AiUncertainty.severity == UncertaintySeverity.HIGH, 0),
+            (AiUncertainty.severity == UncertaintySeverity.MEDIUM, 1),
+            else_=2,
+        )
         rows = self.db.scalars(
-            select(AiUncertainty)
-            .where(AiUncertainty.result_id == result.id)
-            .order_by(AiUncertainty.id.asc())
+            stmt.order_by(
+                severity_rank.asc(), AiUncertainty.created_at.asc(), AiUncertainty.id.asc()
+            )
+            .offset(page.offset)
+            .limit(page.limit)
         ).all()
-        return [self._to_uncertainty_read(row) for row in rows]
+        return [self._to_uncertainty_read(row) for row in rows], total
 
     def _resolve_result_for_report(
         self,
         report_id: int,
         *,
-        report_version: int | None,
+        report_version: int | None = None,
+        result_id: int | None = None,
     ) -> AiReviewResult:
         stmt = select(AiReviewResult).where(AiReviewResult.report_id == report_id)
-        if report_version is not None:
-            stmt = stmt.join(AiReviewJobItem, AiReviewJobItem.result_id == AiReviewResult.id).where(
-                AiReviewJobItem.report_version == report_version
-            )
+        if result_id is not None:
+            stmt = stmt.where(AiReviewResult.id == result_id)
+        else:
+            stmt = stmt.where(AiReviewResult.status != ResultStatus.SUPERSEDED)
+            if report_version is not None:
+                stmt = stmt.join(
+                    AiReviewJobItem, AiReviewJobItem.result_id == AiReviewResult.id
+                ).where(AiReviewJobItem.report_version == report_version)
         result = self.db.scalar(stmt.order_by(AiReviewResult.id.desc()))
-        if result is None:
+        if result is None or (result_id is not None and result.report_id != report_id):
             raise AppError(
                 AiReviewErrorCode.AI_RESULT_NOT_FOUND.value,
-                "该报告版本尚无 AI 证据分析结果",
+                "该报告没有符合条件的 AI 评阅结果",
                 status_code=404,
+                details={"report_id": report_id, "result_id": result_id},
             )
         return result
 
@@ -729,14 +768,51 @@ class EvidenceAnalysisService:
             report_version=report_version,
             rubric_version_id=result_row.rubric_version_id,
             status=result_row.status,
+            suggested_total_score=result_row.suggested_total_score,
             overall_confidence=result_row.overall_confidence,
             summary=result_row.summary,
+            scores=self._score_reads(result_row.id, evidences, uncertainties),
             evidences=[self._to_evidence_read(row) for row in evidences],
             uncertainties=[self._to_uncertainty_read(row) for row in uncertainties],
             verification=verification,
             partial_failures=partial_failures,
             created_at=result_row.created_at,
         )
+
+    def _score_reads(
+        self,
+        result_id: int,
+        evidences: Sequence[AiEvidence],
+        uncertainties: Sequence[AiUncertainty],
+    ) -> list[DimensionScoreRead]:
+        """维度分 + 按 ``dimension_id`` 反查的证据/疑点 ID（契约第 4 节的组装口径）。"""
+        rows = self.db.scalars(
+            select(AiResultScore)
+            .where(AiResultScore.result_id == result_id)
+            .order_by(AiResultScore.id.asc())
+        ).all()
+        if not rows:
+            return []
+        evidence_ids: dict[int, list[int]] = {}
+        for row in evidences:
+            if row.dimension_id is not None:
+                evidence_ids.setdefault(row.dimension_id, []).append(row.id)
+        uncertainty_ids: dict[int, list[int]] = {}
+        for u_row in uncertainties:
+            if u_row.dimension_id is not None:
+                uncertainty_ids.setdefault(u_row.dimension_id, []).append(u_row.id)
+        return [
+            DimensionScoreRead(
+                dimension_id=row.dimension_id,
+                score=row.score,
+                confidence=row.confidence,
+                verdict=row.verdict,
+                rationale=row.rationale,
+                evidence_ids=evidence_ids.get(row.dimension_id, []),
+                uncertainty_ids=uncertainty_ids.get(row.dimension_id, []),
+            )
+            for row in rows
+        ]
 
     def _to_evidence_read(self, row: AiEvidence) -> EvidenceRecordRead:
         return EvidenceRecordRead(
