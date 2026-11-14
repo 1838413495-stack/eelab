@@ -408,3 +408,56 @@ receipt: null
 本条目仍是 dev 阶段，`pr`/`commits` 按 §4 只记落地时已存在的锚点：#32 代码与留痕条目同处分支 `feat/role-b-frontend`（承接 T0007，条目链 T0007→T0008 连续），尚未推送、未开 PR，故 `pr: null`；本 commit 自身 SHA 不写进自己的 `commits`（自引用悖论，与 T0001–T0007 同口径）。因与 T0007 是同一会话，导出记录按前缀折叠增长（762→1205），故本条目 `records`/`chain`/`prompts`/`toolCalls` 取导出时刻的更大值，不回改 T0007 已入账的数字。
 
 未触发部署，故无 `phase: deploy` 条目与 `receipts/` 回执；后端 ai-reviews 网关尚未联调，进度链的真实数据来源仍是 mock，真实订阅证据留待后端可用后再落条目。
+
+---
+
+## T0009 · #22 编辑器契约层先行（reports API 模块 + 学生侧状态机接线）
+
+```yaml
+id: T0009
+ts: 2026-11-14T13:41:00Z
+line: B
+issue: 22
+refs: [T0008, 43, 9]
+phase: dev
+intent: 不等 #34 视觉设计，先落 #22 中与信息架构无关的契约底座——合 main 取 #9 已落地的 reports 契约、刷新 OpenAPI 类型、写 reports 网络模块与学生侧状态机合法性接线并单测
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 1501
+  chain: e3d66cd44d198136ca209e133e8804787e7cd7f9bd92383303cf7725208f9981
+  prompts: 6
+  toolCalls: 422
+outputs:
+  - frontend/src/api/modules/reports.ts
+  - frontend/src/api/modules/reports.test.ts
+  - frontend/src/api/types/openapi.d.ts
+  - docs/api/openapi.json
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 1501 条、链指纹 e3d66cd4…，与本条目 export.chain 一致（同会话前缀折叠自 T0008 的 1205 增长）
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 9，错误 0（T0009 为 dev 条目，规则5 不触发）
+  - cmd: grep -c "\"/api/v1/reports" docs/api/openapi.json
+    result: reports 端点成组出现在合入后的 main 快照，坐实 #9 契约已落地、#22 不再需等 #9
+  - cmd: grep -n "const EDITABLE" frontend/src/api/modules/reports.ts
+    result: 学生侧可编辑集 DRAFT/RETURNED/WITHDRAWN 显式声明，与 api-conventions 第 13.1 节 TRANSITIONS 对齐
+judgment:
+  - 依 #43 队列核查现实后决定不等 #34：合 origin/main 后 OpenAPI 由 5 端点增至 44，reports 全套（draft/versions/submit/rollback/withdraw）已在 main，#9 前提消失；真正阻塞 #22 的只剩 C 线 #34 的编辑器信息架构，而那不影响契约底座，故按"契约层先行"切开做
+  - 合并前先用 merge-tree 预演冲突：本分支只动 frontend/ 与 qoder-trail/，main 只重写 docs/api/openapi.json，交集为空，确认无冲突再合，非盲目 merge
+  - 类型快照刷新走既有单点链路：先 check:api 暴露"落后于契约"，再 gen:api 重生成，typecheck 通过证明扩展契约向后兼容 #32 代码；未手改生成物
+  - reports 模块严守请求层约定：只经 request() 出入口、按 code 分支不解析 message、写副作用动作（submit）强制 idempotencyKey、正文只约束最外层是对象（第 13.3 节），不替后端猜结构
+  - 状态机接线只做学生侧合法子集（edit/submit/withdraw 三个集合），权威仍在后端 409 REPORT_STATE_INVALID；前端据此在进入只读态禁用工具栏，避免把注定失败的动作发上网络——这是契约层的纯逻辑，不需要 #34 视觉决策即可测
+  - 未铺 Tiptap UI、未接 reports 到任何页面：#22 本体与编辑器视觉归 #34 落地后，本条目只交付被单测锁死的契约底座（8 例覆盖 GET/PATCH/POST 方法路径与幂等头、版本分页透传、8 态可编辑/可提交/可撤回判定），页面等真实设计再加
+  - 承接用户"先功能界面后优化"与"正文一律中文"：本会话起新写代码注释与留痕均中文，>500kB 分包警告仍刻意不处理（同 T0007/T0008 口径）
+  - mock 判据复核：合入后 experiments 已有真实端点、teaching 仍无，DEFAULT_MOCK_MODULES 未回改（改它属 #26/#21 归属决策，不在契约层动），离线演示用 gitignored 的 .env.development.local 临时把模块交给 MSW，未提交
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，`pr`/`commits` 按 §4 记落地时已存在的锚点：#22 契约层与条目同处 `feat/role-b-frontend`（承接 T0008，链条 T0008→T0009 连续），未推送、未开 PR，故 `pr: null`；commit 自身 SHA 不写进自己的 `commits`。同会话前缀折叠（1205→1501），取导出时刻更大值，不回改 T0008。
+
+#22 的编辑器视觉本体与内容块（#23/#24）仍待 C 线 #34/#35 落地；本条目交付的是与之解耦、可独立测死的契约底座，作为那条链恢复时的即插前置。未触发部署，无 `phase: deploy` 条目与回执。
