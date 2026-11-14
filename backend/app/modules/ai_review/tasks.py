@@ -27,6 +27,8 @@ from app.core.config import get_settings
 from app.db.session import session_scope
 from app.modules.ai_review import steps
 from app.modules.ai_review.errors import FailureReason
+from app.modules.ai_review.evidence_schemas import AnalyzeReportEvidenceRequest
+from app.modules.ai_review.evidence_service import EvidenceAnalysisService
 from app.modules.ai_review.models import JobItemStatus, JobStage
 from app.modules.ai_review.service import (
     TASK_REVIEW_ITEM,
@@ -176,5 +178,44 @@ def run_task_understanding_task(
         job_id,
         materials_payload,
         model=model,
+        actor_user_id=actor_user_id,
+    )
+
+
+def execute_evidence_analysis_job(
+    job_id: int,
+    report_id: int,
+    request_payload: dict[str, object],
+    *,
+    actor_user_id: int | None = None,
+    gateway_factory: object | None = None,
+) -> dict[str, object]:
+    request = AnalyzeReportEvidenceRequest.model_validate(request_payload)
+    with session_scope() as session:
+        if callable(gateway_factory):
+            gateway = gateway_factory(session)
+        else:
+            gateway = ModelGateway(get_settings(), audit_session=session)
+        service = EvidenceAnalysisService(session, gateway=gateway)
+        result = service.run_job(
+            job_id,
+            report_id,
+            request,
+            actor_user_id=actor_user_id,
+        )
+        return result.model_dump(mode="json")
+
+
+@celery_app.task(name="ai_review.run_evidence_analysis")
+def run_evidence_analysis_task(
+    job_id: int,
+    report_id: int,
+    request_payload: dict[str, object],
+    actor_user_id: int | None = None,
+) -> dict[str, object]:
+    return execute_evidence_analysis_job(
+        job_id,
+        report_id,
+        request_payload,
         actor_user_id=actor_user_id,
     )
