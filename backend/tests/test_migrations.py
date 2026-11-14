@@ -21,10 +21,12 @@ from sqlalchemy import create_engine, inspect, make_url
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_TEST_URL = os.environ.get("MIGRATION_TEST_URL", "")
 
-EXPECTED_TABLES = 32
-EXPECTED_FOREIGN_KEYS = 74
-EXPECTED_DECLARED_INDEXES = 60  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
-HEAD_REVISION = "429fe21c8dba"
+EXPECTED_TABLES = 33
+EXPECTED_FOREIGN_KEYS = 75
+EXPECTED_DECLARED_INDEXES = 62  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
+# 迁移是一条线性链，新增迁移只在末尾追加，别让这里变成需要人工排序的清单。
+REVISION_CHAIN = ("429fe21c8dba", "ff262f8ea87f")
+HEAD_REVISION = REVISION_CHAIN[-1]
 
 pytestmark = pytest.mark.skipif(
     not MIGRATION_TEST_URL,
@@ -70,7 +72,9 @@ def empty_schema() -> Iterator[None]:
 
 @pytest.fixture(scope="module")
 def upgraded(empty_schema: None) -> None:
-    assert f"Running upgrade  -> {HEAD_REVISION}" in alembic("upgrade", "head")
+    output = alembic("upgrade", "head")
+    for revision in REVISION_CHAIN:
+        assert revision in output, f"upgrade head 没有执行 {revision}：\n{output}"
 
 
 def test_models_match_ddl_without_pending_operations(upgraded: None) -> None:

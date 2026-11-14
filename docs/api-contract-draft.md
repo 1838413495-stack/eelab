@@ -3,12 +3,14 @@
 **用途**：issue #4 交付的端点清单，让 #19 前端与 #12 AI 线在后端业务接口实现前就能并行搭建请求层与原型。
 **状态**：草案。每条端点由“定稿任务”负责最终确定字段与状态码，改动需回写本文档并遵循 [api-conventions.md](api-conventions.md) 的变更规则。
 
-已实现的只有三件基座接口，其余均为待实现清单：
+已实现的接口如下，其余均为待实现清单：
 
 | 接口 | 状态 |
 |---|---|
 | `GET /healthz`、`GET /readyz` | 已实现 |
 | `GET /api/v1/meta` | 已实现 |
+| `POST /auth/login`、`POST /auth/logout`、`GET /auth/me` | #6 已实现 |
+| `GET/POST /users`、`GET/PATCH /users/{user_id}`、`PATCH /users/{user_id}/role` | #6 已实现；批量导入归 #31 |
 | 其余全部 | 草案 |
 
 ---
@@ -17,7 +19,7 @@
 
 | 模块 | 前缀 | 定稿任务 |
 |---|---|---|
-| `auth`（待 #6 登记进注册表） | `/auth` | #6 |
+| `auth` | `/auth` | #6 |
 | `users` | `/users` | #6、#31 |
 | `teaching` | `/teaching` | #7、#31 |
 | `experiments` | `/experiments` | #7、#13 |
@@ -35,7 +37,11 @@
 | `POST /api/v1/auth/logout` | 注销当前会话 | 204 |
 | `GET /api/v1/auth/me` | 当前用户身份、角色与可见教学范围 | 200 |
 
-`GET /auth/me` 响应 `data` 至少含：`user_id`、`name`、`role`（`STUDENT`/`TEACHER`/`ADMIN`）、`class_ids`、`course_ids`。#20 的登录页与路由守卫直接依赖该结构。
+`POST /auth/login` 请求体 `{"login", "password"}`，`login` 接受学号或邮箱；响应 `data` 为
+`{"token", "token_type": "Bearer", "expires_at", "user"}`。令牌是不透明随机串，**没有刷新接口**：
+过期或吊销后 `AUTH_SESSION_EXPIRED`，前端据此回到登录页。
+
+`GET /auth/me` 响应 `data` 至少含：`user_id`、`name`、`role`（`STUDENT`/`TEACHER`/`ADMIN`）、`class_ids`、`course_ids`。#20 的登录页与路由守卫直接依赖该结构；`ADMIN` 的两个数组为空，表示"不限范围"。字段以 `docs/api/openapi.json` 为准。
 
 ## 3. 用户与角色（#6、#31）
 

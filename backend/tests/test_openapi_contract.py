@@ -7,7 +7,19 @@ from app.core.config import Settings
 from app.main import create_app
 
 SNAPSHOT_PATH = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.json"
-EXPECTED_PATHS = {"/api/v1/meta", "/healthz", "/readyz"}
+EXPECTED_PATHS = {
+    # #4 的底座契约
+    "/api/v1/meta",
+    "/healthz",
+    "/readyz",
+    # #6：登录会话 + 用户档案/角色，前端路由守卫与按钮级控制的依据
+    "/api/v1/auth/login",
+    "/api/v1/auth/logout",
+    "/api/v1/auth/me",
+    "/api/v1/users",
+    "/api/v1/users/{user_id}",
+    "/api/v1/users/{user_id}/role",
+}
 
 
 def test_openapi_exposes_only_base_contract_paths() -> None:

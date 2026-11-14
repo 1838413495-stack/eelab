@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from app.modules import (
     ai_review,
+    auth,
     experiments,
     grades,
     reports,
@@ -18,6 +19,7 @@ from app.modules import (
 from app.modules.registry import ModuleSpec
 
 MODULES: tuple[ModuleSpec, ...] = (
+    auth.MODULE,
     users.MODULE,
     teaching.MODULE,
     experiments.MODULE,

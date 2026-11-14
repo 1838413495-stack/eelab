@@ -19,20 +19,40 @@
 | `COMMON_RATE_LIMITED` | 429 | 触发限流（预留） | `{"retry_after": <秒>}` |
 | `COMMON_SERVICE_UNAVAILABLE` | 503 | 依赖不可用 | `{"checks": {...}}` |
 
-## 认证与权限（`AUTH_`，枚举已实现，判定逻辑归 #6）
+## 认证与权限（`AUTH_`，#6 已实现）
 
-| code | HTTP | 含义 |
-|---|---|---|
-| `AUTH_UNAUTHORIZED` | 401 | 缺少或无效凭证 |
-| `AUTH_INVALID_CREDENTIALS` | 401 | 账号或密码错误 |
-| `AUTH_SESSION_EXPIRED` | 401 | 会话过期，需重新登录 |
-| `AUTH_FORBIDDEN` | 403 | 无权限，或目标数据不在可见范围 |
+三个 401 码响应都带 `WWW-Authenticate: Bearer`（[api-conventions.md](api-conventions.md) 第 4 节）。
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `AUTH_UNAUTHORIZED` | 401 | 缺少或无效凭证：无 `Authorization` 头、非 Bearer 方案、令牌摘要查不到会话 | `null` |
+| `AUTH_INVALID_CREDENTIALS` | 401 | 账号或密码错误；账号不存在与口令不对返回同一响应，不给枚举留旁路 | `null` |
+| `AUTH_SESSION_EXPIRED` | 401 | 会话已吊销或过期，需重新登录 | `null` |
+| `AUTH_FORBIDDEN` | 403 | 无权限，或目标数据不在可见范围 | 见下 |
+
+`AUTH_FORBIDDEN` 的 `details` 按拦截点不同分三类，前端只按 `code` 分支、需要提示时才读这里：
+
+| 拦截点 | `details` 示例 |
+|---|---|
+| 路由级角色守卫 `require_roles` | `{"role": "STUDENT", "required": ["ADMIN"]}` |
+| 名单范围（学生调 `GET /users`） | `{"required": ["TEACHER", "ADMIN"]}` |
+| 单人可见性 / 指定班级越界 | `{"user_id": 12}` / `{"class_ids": [7]}` |
+
+## 账号（`USER_`，#6 已实现，定义在 `app/modules/users/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `USER_DISABLED` | 403 | 凭证有效但账号已停用；登录、复用旧会话、给停用账号改角色都会被拦 | `null` |
+| `USER_IDENTIFIER_TAKEN` | 409 | 学号或邮箱已被占用（邮箱按小写口径比对） | `{"field": "student_no" \| "email"}` |
+| `USER_CANNOT_DISABLE_SELF` | 400 | 管理员停用自己的账号，会把自己关在门外 | `null` |
+
+停用是账号状态而不是凭证问题，所以 `USER_DISABLED` 用 403 而不是 401：前端据此区分"去登录"和"找管理员"。
 
 ## 模块命名空间（待对应任务定稿）
 
 | 前缀 | 归属模块 / 任务 | 预留示例 |
 |---|---|---|
-| `USER_` | `users` #6、#31 | `USER_DISABLED`、`USER_ROLE_INVALID`、`USER_IMPORT_PARTIAL_FAILED` |
+| `USER_` | `users` #31 | `USER_IMPORT_PARTIAL_FAILED`（#6 已定稿的三个码见上节） |
 | `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
 | `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
 | `REPORT_` | `reports` #9 | `REPORT_ALREADY_SUBMITTED`、`REPORT_STATE_INVALID`、`REPORT_DEADLINE_PASSED`、`REPORT_IMPORT_FAILED` |

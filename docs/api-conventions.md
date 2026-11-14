@@ -148,12 +148,31 @@ GET /api/v1/reports?task_id=3&page=2&page_size=20&sort=-submitted_at
 
 `total` 为过滤后的总条数。越界页码返回空 `items` 而非报错。超过 `page_size` 上限返回 `COMMON_VALIDATION_ERROR`。
 
-## 8. 认证与权限（实现归 #6）
+## 8. 认证与权限（#6 已实现）
 
-- 传输固定为 `Authorization: Bearer <token>`；若 #6 改为 Cookie 会话，必须同时补充 CSRF 约定并更新本节。
-- 权限判定在接口层完成：数据不可见时返回 `403 AUTH_FORBIDDEN`，不返回“空成功”。
-- 课程/教学班维度的数据隔离由 #6 定义，前端路由守卫与按钮级控制依据同一套 `code`。
-- 权限矩阵变更需同步更新本文档与 #20 的路由守卫清单。
+- 传输固定为 `Authorization: Bearer <token>`。令牌是不透明随机串，库里只存 `sha256` 摘要
+  （`auth_sessions.token_hash`），整表被读走也不能重放会话；改 Cookie 会话需同时补 CSRF 约定。
+- 有效期由 `AUTH_SESSION_TTL_S` 控制（默认 12 小时），**没有刷新令牌**：角色与可见范围每次请求现算，
+  因此登出、改角色、停账号都在下一个请求即刻生效，不存在"带着旧权限的会话"。
+- 401 一律带 `WWW-Authenticate: Bearer`，三类原因用 `code` 区分：`AUTH_UNAUTHORIZED`（缺失或无效令牌）、
+  `AUTH_INVALID_CREDENTIALS`（口令不对）、`AUTH_SESSION_EXPIRED`（已吊销或过期，需重新登录）。
+- 权限判定在接口层完成：数据不可见返回 `403 AUTH_FORBIDDEN`，不返回"空成功"；
+  凭证正确但账号停用返回 `403 USER_DISABLED`。口令至少 8 位，散列为 PBKDF2-HMAC-SHA256（60 万轮）。
+- 角色矩阵。会话依赖由模块注册表装配处统一注入（`public=True` 的 `auth` 模块自己声明），
+  业务模块漏写依赖也会被兜住；`tests/test_authz_matrix.py` 按 OpenAPI 路径清单回归这条不变量。
+
+| 接口 | STUDENT | TEACHER | ADMIN |
+|---|---|---|---|
+| `POST /auth/login` / `POST /auth/logout` / `GET /auth/me` | ✓ | ✓ | ✓ |
+| `GET /users` 班内名单 | ✗ `AUTH_FORBIDDEN` | ✓ 仅本人任教班级的成员 + 自己 | ✓ 全部 |
+| `GET /users/{user_id}` 档案 | 仅本人 | ✓ 本班成员 | ✓ 全部 |
+| `POST /users` / `PATCH /users/{id}` / `PATCH /users/{id}/role` | ✗ | ✗ | ✓ |
+
+- 课程与教学班维度隔离：`GET /auth/me` 的 `class_ids`、`course_ids` 是前端路由守卫与按钮级控制的数据源；
+  `ADMIN` 返回空数组表示"不限范围"，避免把几千个班 ID 塞进每次响应。
+- 改角色与启停账号必须留痕：业务事实进 `user_role_changes`，审计流水进 `operation_logs`
+  （`user.create` / `user.update` / `user.role_change`，含 `request_id`）。
+- 权限矩阵变更需同步更新本节、`docs/error-codes.md` 与 #20 的路由守卫清单。
 
 ## 9. 异步任务与进度（实现归 #10）
 
@@ -199,7 +218,7 @@ data: {"job_id":"8891","stage":"MODEL_CALL","error_code":"AI_PROVIDER_TIMEOUT","
 
 | 项 | 归属 | 冻结时点 |
 |---|---|---|
-| Token 载荷与刷新策略 | #6 | #19 请求层开工前 |
+| 批量导入 `POST /users/import` 的请求体与失败行回执 | #31 | #20 名单页开工前 |
 | 报告状态机枚举全集 | #9 | #21/#28 开工前 |
 | 直传/代理二选一 | #8 | #22 图片上传开工前 |
 | SSE 事件名扩展 | #10 | #32 开工前 |

@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://127.0.0.1:6379/1"
     celery_result_backend: str = "redis://127.0.0.1:6379/2"
 
+    # #6：会话有效期（秒）。默认 12 小时，覆盖一次实验课加上课后补交报告的时段。
+    auth_session_ttl_s: int = 43200
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

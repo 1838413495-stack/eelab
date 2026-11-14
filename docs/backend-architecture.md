@@ -29,7 +29,7 @@
 ```text
 app/
 ├── main.py      应用工厂：装配配置、中间件、异常处理、探针、模块
-├── core/        公共设施：config / logging / middleware / request_context / response / errors
+├── core/        公共设施：config / logging / middleware / request_context / response / errors / security
 ├── db/          base（声明基类与命名规范）/ session（引擎、会话、就绪检查）
 ├── api/         deps（通用依赖）/ health（探针）/ v1（模块聚合与 meta）
 ├── modules/     registry + MODULES 注册表 + 各业务模块
@@ -38,11 +38,17 @@ app/
 
 依赖方向只允许自下而上：`modules → api/core/db`，`core` 与 `db` 不引用 `modules`。
 
+#6 的鉴权装配正好压在这条线上，因此拆成两半：`core/security.py` 只放无 IO 的算法与判定
+（口令散列、令牌摘要、`CurrentUser`、角色与范围检查），"令牌 → 身份"的查库装配放 `api/deps.py::get_current_user`。
+它在函数内导入 `modules.auth.service`——模块顶层导入会连带执行 `app/modules/__init__.py`，
+而注册表会导入各模块路由、路由又从这里取依赖，形成部分初始化循环。
+
 ## 4. 请求生命周期
 
 1. `CORSMiddleware`（最外层）处理预检。
 2. `RequestContextMiddleware` 取或生成 `X-Request-ID`，写入 `ContextVar`，包裹 `send` 回写响应头，结束时输出结构化访问日志。
-3. 路由解析，按 `ModuleSpec.dependencies` 与路由参数解析依赖（认证依赖由 #6 注入这一层）。
+3. 路由解析，按 `ModuleSpec.dependencies` 与路由参数解析依赖。#6 的会话依赖由装配处注入：
+   `public=False` 的模块一律先过 `get_current_user`，越出角色矩阵时在 service 里变成 403。
 4. `DbSession` 依赖提供 SQLAlchemy 会话。
 5. service 执行业务，显式 `commit`。
 6. 返回值经 `response_model` 校验并序列化为信封，`request_id` 由 `ContextVar` 自动填入。
@@ -51,7 +57,11 @@ app/
 
 ## 5. 模块注册与边界
 
-模块以 `ModuleSpec(name, prefix, router, description, dependencies)` 描述，登记在 `app/modules/__init__.py::MODULES`，由 `app/api/v1/router.py` 遍历挂载。新增模块不改 `create_app`；`GET /api/v1/meta` 与 `tests/test_module_registry.py` 会立即反映注册结果。
+模块以 `ModuleSpec(name, prefix, router, description, dependencies, public)` 描述，登记在 `app/modules/__init__.py::MODULES`，由 `app/api/v1/router.py` 遍历挂载。新增模块不改 `create_app`；`GET /api/v1/meta` 与 `tests/test_module_registry.py` 会立即反映注册结果。
+
+`public=False`（默认）的模块由装配处统一注入 `get_current_user`，因此"忘记鉴权"在新模块里不可能发生；
+只有 `auth` 标了 `public=True`，好让 `POST /auth/login` 免会话可调，它的 `logout`/`me` 自己声明身份依赖。
+`tests/test_authz_matrix.py` 拿 OpenAPI 的路径清单逐个匿名回访，白名单之外的接口必须 401。
 
 每个模块的固定文件：
 
@@ -61,7 +71,7 @@ app/
 | `router.py` | 路由与请求/响应模型绑定，不写业务逻辑 |
 | `deps.py` | `get_<name>_service` 等装配点 |
 | `service.py` | 业务逻辑与事务边界 |
-| `models.py` | SQLAlchemy 表模型（#5 已建立七个模块的表；新增模块的 models.py 必须同步导入 `alembic/env.py`） |
+| `models.py` | SQLAlchemy 表模型（#5 建了七个业务模块的表，#6 追加 `auth_sessions`；新增模块的 models.py 必须同步导入 `alembic/env.py`） |
 | `errors.py` | 模块私有错误码常量 |
 | `tasks.py` | 模块私有 Celery 任务（#10 起） |
 
@@ -119,7 +129,13 @@ app/
 
 ## 11. 测试与 CI
 
-`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验，以及 #5 的 `test_data_models.py`（元数据不变量）与 `test_migrations.py`（迁移重放）。除迁移重放外均不依赖 MySQL/Redis（会话与就绪检查按需替换为桩件），可在任意开发机与 CI 秒级执行。
+`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验，#5 的 `test_data_models.py`（元数据不变量）与 `test_migrations.py`（迁移重放），以及 #6 的 `test_auth_api.py`（会话生命周期与口令原语）、`test_authz_matrix.py`（三类角色的越权拦截）、`test_users_api.py`（建档改档与留痕）。除迁移重放外均不依赖 MySQL/Redis，可在任意开发机与 CI 秒级执行。
+
+`conftest.py` 的 `db_client` 用 SQLite 内存库顶掉 `get_db`（`StaticPool` 保连接、`@compiles(BigInteger, "sqlite")`
+让自增主键成立），#6 之后三个夹具负责组装身份：`make_user(role)`、`make_class(students=, teachers=)`、
+`bearer(user, ttl_seconds=)`。#7/#8/#9/#10/#16 直接复用它们写鉴权用例，不必各自重跑登录；
+`bearer` 绕过口令校验直接签发会话，是因为真实 PBKDF2 每次 60 万轮，只有口令用例才付这个耗时。
+真正的 DDL、外键与索引仍只由 `test_migrations.py` 在 MySQL 上校验，SQLite 不承担这部分事实。
 
 `test_data_models.py` 只读 `Base.metadata`，拦住四类漂移：标识符超 MySQL 64 字符上限、JSON 列越出白名单、枚举值不是大写蛇形、外键缺 `ondelete`/`onupdate`；它还会读 `alembic/env.py` 源码，确认每个 `modules/*/models.py` 都被导入（漏导入的表现是"迁移成功但库里没有这张表"）。
 
@@ -134,7 +150,8 @@ CI（`.github/workflows/deploy.yml`）：`docker compose config` 校验开发层
 | 任务 | 需要动的地方 |
 |---|---|
 | #5 数据模型 | 已交付基线：`modules/*/models.py`、`app/db/{base,types,audit}.py`、`alembic/env.py` 导入模型、`alembic/versions/429fe21c8dba_core_tables.py`；读表入口见 [data-model.md](data-model.md) |
-| #6 认证权限 | 新增 `modules/auth` 或 `core/security.py`、`ModuleSpec.dependencies` 挂鉴权、`ErrorCode` 判定逻辑、`.env` 密钥 |
+| #6 认证权限 | 已交付：`core/security.py`（原语与判定）、`modules/auth`（会话与身份）、`api/deps.py`（`get_current_user`/`require_roles` 装配点）、`modules/users`（建档、名单范围、角色变更留痕）、`alembic/versions/ff262f8ea87f_auth_sessions.py`；矩阵与 `details` 结构见 [api-conventions.md](api-conventions.md) 第 8 节、[error-codes.md](error-codes.md) |
+| #7/#9/#16/#20 等业务接口 | 鉴权不需要重新发明：注册表默认注入会话依赖，路由级用 `require_roles(...)`，数据级把 `actor.class_ids`/`actor.course_ids` 放进 WHERE，越界返回 403 而不是空列表 |
 | #8 文件服务 | 新增 `modules/files`、`core/config.py` 的 `S3_` 字段、`docs/api-conventions.md` 第 10 节定稿；网关地址与预签名的实测约束见 `deploy/README.md` 对象存储一节 |
 | #10 异步与进度 | `worker.py` 队列与路由、`modules/*/tasks.py`、`readyz` 追加 Redis、SSE 事件扩展 |
 | #12 AI 适配层 | `core/config.py` 的 `AI_` 字段、新增适配层包、调用日志与成本记录 |

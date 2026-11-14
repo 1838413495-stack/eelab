@@ -233,8 +233,8 @@ def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
 
 def test_column_count_matches_migration_baseline() -> None:
     """表数或列总数变化说明基线迁移需要重新生成或补一次手写迁移。"""
-    assert len(Base.metadata.tables) == 32
-    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 309
+    assert len(Base.metadata.tables) == 33
+    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 315
 
 
 def test_audit_table_carries_no_foreign_keys() -> None:

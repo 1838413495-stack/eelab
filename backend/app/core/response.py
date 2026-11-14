@@ -8,8 +8,11 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from typing import Annotated
+
 from fastapi import Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PlainSerializer
 
 from app.core.request_context import current_request_id
 
@@ -18,6 +21,18 @@ SUCCESS_MESSAGE = "success"
 
 MAX_PAGE_SIZE = 100
 DEFAULT_PAGE_SIZE = 20
+
+
+def _utc_millis(value: datetime) -> str:
+    """接口规范第 5 节：ISO 8601 UTC、毫秒精度、以 ``Z`` 结尾。
+
+    pydantic 默认按微秒位数省略尾零（``...17Z`` / ``...17.500000Z``），不满足固定宽度。
+    """
+    stamp = value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.")
+    return f"{stamp}{value.microsecond // 1000:03d}Z"
+
+
+UtcDatetime = Annotated[datetime, PlainSerializer(_utc_millis, return_type=str, when_used="json")]
 
 
 class ApiResponse[T](BaseModel):
