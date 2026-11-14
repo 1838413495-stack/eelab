@@ -71,6 +71,12 @@ EXPECTED_PATHS = {
     "/api/v1/ai-reviews/reports/{report_id}/result",
     "/api/v1/ai-reviews/reports/{report_id}/evidence",
     "/api/v1/ai-reviews/reports/{report_id}/uncertainties",
+    # #15：动态量规 CRUD、版本管理与确认（教师端量规设计器 #27 的数据源）
+    "/api/v1/ai-reviews/rubrics",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}/confirm",
 }
 
 

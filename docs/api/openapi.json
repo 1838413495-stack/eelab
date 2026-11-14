@@ -544,6 +544,36 @@
         "title": "ApiResponse[PageData[CourseOut]]",
         "type": "object"
       },
+      "ApiResponse_PageData_EvidenceRecordRead__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_EvidenceRecordRead_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[EvidenceRecordRead]]",
+        "type": "object"
+      },
       "ApiResponse_PageData_ExperimentOut__": {
         "properties": {
           "code": {
@@ -754,6 +784,36 @@
         "title": "ApiResponse[PageData[RosterGapOut]]",
         "type": "object"
       },
+      "ApiResponse_PageData_RubricRead__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_RubricRead_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[RubricRead]]",
+        "type": "object"
+      },
       "ApiResponse_PageData_TeachingClassOut__": {
         "properties": {
           "code": {
@@ -782,6 +842,36 @@
           }
         },
         "title": "ApiResponse[PageData[TeachingClassOut]]",
+        "type": "object"
+      },
+      "ApiResponse_PageData_UncertaintyRecordRead__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_UncertaintyRecordRead_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[UncertaintyRecordRead]]",
         "type": "object"
       },
       "ApiResponse_PageData_UserOut__": {
@@ -1054,6 +1144,96 @@
         "title": "ApiResponse[RoleChangeOut]",
         "type": "object"
       },
+      "ApiResponse_RubricRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RubricRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[RubricRead]",
+        "type": "object"
+      },
+      "ApiResponse_RubricVersionDetailRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RubricVersionDetailRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[RubricVersionDetailRead]",
+        "type": "object"
+      },
+      "ApiResponse_RubricVersionRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RubricVersionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[RubricVersionRead]",
+        "type": "object"
+      },
       "ApiResponse_SignedUrlOut_": {
         "properties": {
           "code": {
@@ -1268,7 +1448,7 @@
         "title": "ApiResponse[list[ClassTeacherOut]]",
         "type": "object"
       },
-      "ApiResponse_list_EvidenceRecordRead__": {
+      "ApiResponse_list_RubricVersionRead__": {
         "properties": {
           "code": {
             "default": "OK",
@@ -1279,7 +1459,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/EvidenceRecordRead"
+                  "$ref": "#/components/schemas/RubricVersionRead"
                 },
                 "type": "array"
               },
@@ -1299,41 +1479,7 @@
             "type": "string"
           }
         },
-        "title": "ApiResponse[list[EvidenceRecordRead]]",
-        "type": "object"
-      },
-      "ApiResponse_list_UncertaintyRecordRead__": {
-        "properties": {
-          "code": {
-            "default": "OK",
-            "title": "Code",
-            "type": "string"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/UncertaintyRecordRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Data"
-          },
-          "message": {
-            "default": "success",
-            "title": "Message",
-            "type": "string"
-          },
-          "request_id": {
-            "title": "Request Id",
-            "type": "string"
-          }
-        },
-        "title": "ApiResponse[list[UncertaintyRecordRead]]",
+        "title": "ApiResponse[list[RubricVersionRead]]",
         "type": "object"
       },
       "ArtifactMediaKind": {
@@ -1379,6 +1525,15 @@
         ],
         "title": "ChangeRoleRequest",
         "type": "object"
+      },
+      "CheckItemSeverity": {
+        "enum": [
+          "BLOCKING",
+          "MAJOR",
+          "MINOR"
+        ],
+        "title": "CheckItemSeverity",
+        "type": "string"
       },
       "ClassStudentOut": {
         "properties": {
@@ -1887,6 +2042,62 @@
         "title": "CreateReviewJobRequest",
         "type": "object"
       },
+      "CreateRubricRequest": {
+        "additionalProperties": false,
+        "description": "创建量规：归属实验任务或课程二选一，且首版随之落库（DRAFT）。",
+        "properties": {
+          "course_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "experiment_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Id"
+          },
+          "first_version": {
+            "$ref": "#/components/schemas/RubricVersionInput"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CreateRubricRequest",
+        "type": "object"
+      },
       "CreateUploadRequest": {
         "description": "初始化一次上传。\n\n``size_bytes`` 是客户端声明值，作用是先把明显超限的请求挡在写库之前；\n真实大小以 ``complete`` 时 ``HEAD`` 读回的结果为准，不符就 409。",
         "properties": {
@@ -2007,6 +2218,74 @@
           "password"
         ],
         "title": "CreateUserRequest",
+        "type": "object"
+      },
+      "DimensionScoreRead": {
+        "description": "维度建议分（docs/evidence-schema.md 第 4 节）。\n\n``evidence_ids`` / ``uncertainty_ids`` 由服务端按 ``dimension_id`` 反查组装；\n``verdict=NEEDS_HUMAN_REVIEW`` 时 ``score`` 必须是 ``null``，前端不许显示成 0 分。",
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "dimension_id": {
+            "title": "Dimension Id",
+            "type": "integer"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "uncertainty_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Uncertainty Ids",
+            "type": "array"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
+          }
+        },
+        "required": [
+          "dimension_id",
+          "score",
+          "confidence",
+          "verdict",
+          "rationale"
+        ],
+        "title": "DimensionScoreRead",
         "type": "object"
       },
       "DraftOut": {
@@ -2193,8 +2472,26 @@
             "title": "Rubric Version Id",
             "type": "integer"
           },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionScoreRead"
+            },
+            "title": "Scores",
+            "type": "array"
+          },
           "status": {
             "$ref": "#/components/schemas/ResultStatus"
+          },
+          "suggested_total_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Total Score"
           },
           "summary": {
             "anyOf": [
@@ -3945,6 +4242,37 @@
         "title": "PageData[CourseOut]",
         "type": "object"
       },
+      "PageData_EvidenceRecordRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRecordRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[EvidenceRecordRead]",
+        "type": "object"
+      },
       "PageData_ExperimentOut_": {
         "properties": {
           "items": {
@@ -4162,6 +4490,37 @@
         "title": "PageData[RosterGapOut]",
         "type": "object"
       },
+      "PageData_RubricRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RubricRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[RubricRead]",
+        "type": "object"
+      },
       "PageData_TeachingClassOut_": {
         "properties": {
           "items": {
@@ -4191,6 +4550,37 @@
           "page_size"
         ],
         "title": "PageData[TeachingClassOut]",
+        "type": "object"
+      },
+      "PageData_UncertaintyRecordRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UncertaintyRecordRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[UncertaintyRecordRead]",
         "type": "object"
       },
       "PageData_UserOut_": {
@@ -5715,6 +6105,514 @@
         "title": "RosterGapOut",
         "type": "object"
       },
+      "RubricCheckItemInput": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/CheckItemSeverity",
+            "default": "MINOR"
+          },
+          "sort_order": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RubricCheckItemInput",
+        "type": "object"
+      },
+      "RubricCheckItemRead": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/CheckItemSeverity"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "severity",
+          "required",
+          "sort_order"
+        ],
+        "title": "RubricCheckItemRead",
+        "type": "object"
+      },
+      "RubricDimensionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "check_items": {
+            "items": {
+              "$ref": "#/components/schemas/RubricCheckItemInput"
+            },
+            "maxItems": 50,
+            "title": "Check Items",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "weight_percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Weight Percent"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "weight_percent"
+        ],
+        "title": "RubricDimensionInput",
+        "type": "object"
+      },
+      "RubricDimensionRead": {
+        "properties": {
+          "check_items": {
+            "items": {
+              "$ref": "#/components/schemas/RubricCheckItemRead"
+            },
+            "title": "Check Items",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "weight_percent": {
+            "title": "Weight Percent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "description",
+          "weight_percent",
+          "max_score",
+          "sort_order",
+          "enabled"
+        ],
+        "title": "RubricDimensionRead",
+        "type": "object"
+      },
+      "RubricRead": {
+        "properties": {
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "experiment_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RubricStatus"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "experiment_id",
+          "course_id",
+          "owner_id",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RubricRead",
+        "type": "object"
+      },
+      "RubricStatus": {
+        "enum": [
+          "ACTIVE",
+          "ARCHIVED"
+        ],
+        "title": "RubricStatus",
+        "type": "string"
+      },
+      "RubricVersionDetailRead": {
+        "properties": {
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "confirmed_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed By"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/RubricDimensionRead"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "rubric_id": {
+            "title": "Rubric Id",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RubricVersionStatus"
+          },
+          "total_score": {
+            "title": "Total Score",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rubric_id",
+          "version",
+          "status",
+          "total_score",
+          "confirmed_by",
+          "confirmed_at"
+        ],
+        "title": "RubricVersionDetailRead",
+        "type": "object"
+      },
+      "RubricVersionInput": {
+        "additionalProperties": false,
+        "description": "新版本入参。``dimensions`` 省略时复制最近一版；首版省略则落默认五维（建设目标 5）。",
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config"
+          },
+          "dimensions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RubricDimensionInput"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimensions"
+          },
+          "total_score": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "100.00",
+            "title": "Total Score"
+          }
+        },
+        "title": "RubricVersionInput",
+        "type": "object"
+      },
+      "RubricVersionRead": {
+        "properties": {
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "confirmed_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "rubric_id": {
+            "title": "Rubric Id",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RubricVersionStatus"
+          },
+          "total_score": {
+            "title": "Total Score",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rubric_id",
+          "version",
+          "status",
+          "total_score",
+          "confirmed_by",
+          "confirmed_at"
+        ],
+        "title": "RubricVersionRead",
+        "type": "object"
+      },
+      "RubricVersionStatus": {
+        "enum": [
+          "DRAFT",
+          "ACTIVE",
+          "SUPERSEDED"
+        ],
+        "title": "RubricVersionStatus",
+        "type": "string"
+      },
       "SaveDraftRequest": {
         "description": "自动保存的正文。\n\n只要求最外层是对象：章节结构随模板变化，逐节校验属于解析（#11）与辅助检查（#24）的活，\n自动保存路径上拦得太细，学生写一半就存不下去。",
         "properties": {
@@ -5730,6 +6628,15 @@
         ],
         "title": "SaveDraftRequest",
         "type": "object"
+      },
+      "ScoreVerdict": {
+        "description": "无法可靠判断的维度显式标记需人工复核，不得由后端或前端补默认分。",
+        "enum": [
+          "SUGGEST",
+          "NEEDS_HUMAN_REVIEW"
+        ],
+        "title": "ScoreVerdict",
+        "type": "string"
       },
       "SectionAnswerType": {
         "description": "报告章节的作答类型，同时是编辑器（#21/#22）的插入能力清单。",
@@ -6921,6 +7828,39 @@
         "title": "UpdateExperimentRequest",
         "type": "object"
       },
+      "UpdateRubricRequest": {
+        "additionalProperties": false,
+        "description": "全量可写字段（接口规范第 6 节 PUT 语义）；归属不在此列，换绑走\"建新量规\"。",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RubricStatus",
+            "default": "ACTIVE"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "UpdateRubricRequest",
+        "type": "object"
+      },
       "UpdateTaskDraftRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7677,6 +8617,66 @@
             }
           },
           {
+            "in": "query",
+            "name": "dimension_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EvidenceKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -7698,7 +8698,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_list_EvidenceRecordRead__"
+                  "$ref": "#/components/schemas/ApiResponse_PageData_EvidenceRecordRead__"
                 }
               }
             },
@@ -7715,7 +8715,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "获取报告关联的可核查证据列表",
+        "summary": "分页获取报告关联的可核查证据（docs/evidence-schema.md 第 5 节）",
         "tags": [
           "ai_review"
         ]
@@ -7819,6 +8819,23 @@
             }
           },
           {
+            "in": "query",
+            "name": "result_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Result Id"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -7857,7 +8874,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "获取报告最新的 AI 证据分析结果摘要",
+        "summary": "获取报告最新 AI 评阅结果（维度建议分 + 证据摘要；result_id 可回看历史）",
         "tags": [
           "ai_review"
         ]
@@ -7894,6 +8911,65 @@
             }
           },
           {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UncertaintyStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UncertaintySeverity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -7915,7 +8991,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_list_UncertaintyRecordRead__"
+                  "$ref": "#/components/schemas/ApiResponse_PageData_UncertaintyRecordRead__"
                 }
               }
             },
@@ -7932,7 +9008,624 @@
             "description": "Validation Error"
           }
         },
-        "summary": "获取报告人工复核不确定项列表",
+        "summary": "分页获取人工复核不确定项（severity 降序、疑点优先级高在前）",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/rubrics": {
+      "get": {
+        "operationId": "list_rubrics_api_v1_ai_reviews_rubrics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "experiment_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "course_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Course Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RubricStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_RubricRead__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Rubrics",
+        "tags": [
+          "ai_review"
+        ]
+      },
+      "post": {
+        "operationId": "create_rubric_api_v1_ai_reviews_rubrics_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRubricRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RubricRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rubric",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/rubrics/{rubric_id}": {
+      "delete": {
+        "description": "归档（``ARCHIVED``）而非物删：评分结果外键指向维度行，历史可追溯优先。",
+        "operationId": "archive_rubric_api_v1_ai_reviews_rubrics__rubric_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rubric_id",
+            "required": true,
+            "schema": {
+              "title": "Rubric Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive Rubric",
+        "tags": [
+          "ai_review"
+        ]
+      },
+      "get": {
+        "operationId": "get_rubric_api_v1_ai_reviews_rubrics__rubric_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rubric_id",
+            "required": true,
+            "schema": {
+              "title": "Rubric Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RubricRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Rubric",
+        "tags": [
+          "ai_review"
+        ]
+      },
+      "put": {
+        "operationId": "update_rubric_api_v1_ai_reviews_rubrics__rubric_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rubric_id",
+            "required": true,
+            "schema": {
+              "title": "Rubric Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRubricRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RubricRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Rubric",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions": {
+      "get": {
+        "operationId": "list_rubric_versions_api_v1_ai_reviews_rubrics__rubric_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rubric_id",
+            "required": true,
+            "schema": {
+              "title": "Rubric Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_RubricVersionRead__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Rubric Versions",
+        "tags": [
+          "ai_review"
+        ]
+      },
+      "post": {
+        "description": "建新草案版本；``dimensions`` 省略时复制最近一版（首版省略则落默认五维）。",
+        "operationId": "create_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rubric_id",
+            "required": true,
+            "schema": {
+              "title": "Rubric Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RubricVersionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RubricVersionDetailRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rubric Version",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}": {
+      "get": {
+        "operationId": "get_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions__version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rubric_id",
+            "required": true,
+            "schema": {
+              "title": "Rubric Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RubricVersionDetailRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Rubric Version",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}/confirm": {
+      "post": {
+        "description": "教师确认量规版本：草案生效，旧生效版本转 ``SUPERSEDED``，已确认版本永不原地修改。",
+        "operationId": "confirm_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions__version__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rubric_id",
+            "required": true,
+            "schema": {
+              "title": "Rubric Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RubricVersionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Rubric Version",
         "tags": [
           "ai_review"
         ]

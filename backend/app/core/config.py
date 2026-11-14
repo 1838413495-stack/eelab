@@ -116,6 +116,10 @@ class Settings(BaseSettings):
     ai_input_cost_per_million_tokens: float = 0.0
     ai_output_cost_per_million_tokens: float = 0.0
 
+    # #15：维度建议分的置信度下限（docs/evidence-schema.md 第 4 节）。
+    # 低于它 AI 不许直接给分——降为 NEEDS_HUMAN_REVIEW 并补 LOW_CONFIDENCE 不确定项。
+    ai_score_min_confidence: float = 0.6
+
     @field_validator("cors_origins", "ai_fallback_providers", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

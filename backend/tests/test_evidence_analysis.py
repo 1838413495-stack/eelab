@@ -19,6 +19,7 @@ from app.api.deps import get_ai_gateway, get_current_user
 from app.core.ai import ModelProviderError, ModelRequest, ModelResponse, Usage
 from app.core.ai_gateway import ModelGateway
 from app.core.config import Settings
+from app.core.response import PageParams
 from app.core.security import ROLE_ADMIN, CurrentUser
 from app.db.ai_audit import AiModelCallLog
 from app.db.base import Base
@@ -783,7 +784,9 @@ def test_pinned_report_version_and_idempotency_prevent_duplicate_results(db: Ses
     assert len(db.scalars(select(AiReviewResult)).all()) == 1
 
     # 报告最新草稿已到 v2，但 v1 证据始终只指向 report_version=1
-    v1_evidences = service.list_report_evidences(report.id, report_version=1)
+    v1_evidences, _total = service.list_report_evidences(
+        report.id, report_version=1, page=PageParams(page=1, page_size=100)
+    )
     assert v1_evidences and all(ev.report_version == 1 for ev in v1_evidences)
 
 
@@ -914,7 +917,7 @@ def test_http_endpoints_create_job_and_query_evidence(
                 f"/api/v1/ai-reviews/reports/{report_id}/evidence?report_version=1"
             )
             assert ev_resp.status_code == 200
-            assert len(ev_resp.json()["data"]) >= 4
+            assert ev_resp.json()["data"]["total"] >= 4
 
             unc_resp = client.get(
                 f"/api/v1/ai-reviews/reports/{report_id}/uncertainties?report_version=1"

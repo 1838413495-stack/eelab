@@ -148,18 +148,20 @@
 
 | 方法与路径 | 用途 | 状态 |
 |---|---|---|
-| `POST /api/v1/ai-reviews/jobs` | 受理一批报告的评阅（202 + 任务快照） | #10 已实现 |
+| `POST /api/v1/ai-reviews/jobs` | 受理一批报告的评阅（202 + 任务快照） | #10 已实现；四段流水线自 #15 起全部登记（#11 解析/证据 + #15 模型评分/聚合落库） |
 | `POST /api/v1/ai-reviews/reports/{report_id}/evidence-jobs` | 发起固定报告版本的多模态证据分析与数值核验（202 + 任务快照） | #14 已实现 |
 | `GET /api/v1/ai-reviews/jobs/{job_id}` | 任务状态与进度快照 | #10 已实现 |
 | `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流（格式见规范第 9 节） | #10 已实现 |
 | `POST /api/v1/ai-reviews/jobs/{job_id}/resume` | 中断恢复：只重放确实没人管了的行 | #10 已实现 |
-| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评，并返回证据分析摘要 | #14 已实现；评分字段由 #15 扩展；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置，支持 `report_version`） | #14 已实现；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项（支持 `report_version`） | #14 已实现；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
-| `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表与创建 | 草案（#15） |
-| `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改 | 草案（#15） |
-| `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本 | 草案（#15） |
-| `GET /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规历史版本 | 草案（#15） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评（`scores[]`，形状见 evidence-schema 第 4/5 节） | #15 已实现（#14 交付证据摘要；`?result_id=` 回看历史） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用 `PageData[Evidence]`，支持 `dimension_id`/`kind`/`report_version` | #15 已实现（分页与过滤按出参冻结文档第 5 节） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项 `PageData[Uncertainty]`，支持 `status`/`severity`/`report_version` | #15 已实现（`severity` 降序按 HIGH→MEDIUM→LOW） |
+| `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表（分页 + `experiment_id`/`course_id`/`status` 过滤）与创建 | #15 已实现 |
+| `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改；`DELETE` 为归档（204），历史结果的维度引用不悬空 | #15 已实现 |
+| `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本（草案；`dimensions` 省略时复制最近一版，首版落默认五维） | #15 已实现 |
+| `GET /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规历史版本 | #15 已实现 |
+| `GET /api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}` | 版本详情（含维度与检查项） | #15 已实现 |
+| `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}/confirm` | 教师确认量规版本：草案生效、旧生效版本转 `SUPERSEDED` | #15 已实现 |
 
 与草案的两处偏差，已回写规范第 9 节：
 

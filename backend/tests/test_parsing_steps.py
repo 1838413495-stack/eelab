@@ -289,6 +289,15 @@ def test_ai_review_pipeline_material_parse_and_evidence_extract_stages(
     make_template,
     sent_tasks,
 ) -> None:
+    # 本用例只验 #11 的前两段；#15 上线后进程登记表含 MODEL_CALL/SCORING，
+    # 临时换成只留前两段的登记表（monkeypatch 结束自动还原），断言"跑过的恰好是前两段"。
+    only_front_stages = {
+        stage: fn
+        for stage, fn in steps._STEPS.items()
+        if stage in {JobStage.MATERIAL_PARSE, JobStage.EVIDENCE_EXTRACT}
+    }
+    monkeypatch.setattr(steps, "_STEPS", only_front_stages)
+
     storage = FakeStorage()
     _patch_runtime(monkeypatch, db, storage)
 
