@@ -285,3 +285,67 @@ receipt: null
 ```
 
 `receipts/README.md` 定的是三件事：回执命名（`sites-*` / `ci-*` / `manual-*`）、必填字段（`siteId` 与 `operationId` 缺一不可，`source.commit` 必须是可解析的完整 SHA）、以及 deploy 条目该带哪两条 verify 命令。等 #19 部署完成，落进来的是真 JSON 回执加一条 `phase: deploy` 条目，而不是把这份口径文档当成证据。
+
+---
+
+## T0007 · #19 前端工程骨架与请求/状态层落地
+
+```yaml
+id: T0007
+ts: 2026-11-14T11:10:44Z
+line: B
+issue: 19
+refs: [T0003, T0006, 43, 4]
+phase: dev
+intent: 落地 Vite+React+TS+AntD 工程基座、三端路由守卫、统一请求层与会话/查询缓存状态层，按模块 mock 脱离后端跑通"鉴权+错误"整条链
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 762
+  chain: 4ed9b4452d7e8ecf9faa3eb1d7c00e52a70c494b65c4112c9b23a6782d6e60d4
+  prompts: 1
+  toolCalls: 231
+outputs:
+  - frontend/src/api/client.ts
+  - frontend/src/api/envelope.ts
+  - frontend/src/api/config.ts
+  - frontend/src/api/queryClient.ts
+  - frontend/src/stores/session.ts
+  - frontend/src/router/RequireRole.tsx
+  - frontend/src/router/AuthBoundary.tsx
+  - frontend/src/router/navigation.ts
+  - frontend/src/router/sessionNotice.ts
+  - frontend/scripts/check-api-types.mjs
+  - frontend/vite.config.ts
+  - frontend/README.md
+  - frontend/.env.example
+  - .github/workflows/frontend.yml
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 762 条、链指纹 4ed9b445…，与本条目 export.chain 一致
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 7，错误 0（T0007 为 dev 条目，规则5 不触发）
+  - cmd: grep -n "queryClient.clear()" frontend/src/stores/session.ts
+    result: setSession 与 clear 两处命中，跨会话缓存作废钉在 store 一处而非各页面
+  - cmd: grep -n "response.status === 401" frontend/src/api/client.ts
+    result: 命中失败分支单点，401 清本地会话并通知应用根，请求层不引用路由器
+judgment:
+  - 解除 T0001/T0003 记录的"本机无 Node"阻塞：取得许可后用 winget 装 Node LTS，非绕过或改用 Docker 兜路径；会话内 PATH 需显式 prepend "/c/Program Files/nodejs" 才取到 node.exe
+  - 依赖锁定为可复现组合（React 18.3 / TS 5.9 / Vite 7 / AntD 5.29 / react-router 7 / zustand 5 / TanStack Query 5 / MSW 2），不追注册表最新 major，验收环境因此可重现
+  - AI 初版请求层把 401 判定散成"成功后再查 UNAUTHENTICATED_CODES"两支，收敛到失败响应单点并删除死代码与未用常量
+  - 浏览器实测暴露跨会话缓存泄漏：登出后以 lin（教师）登录，界面仍渲染上一个学生身份——RequireRole 吃到了缓存里的旧 ["auth","me"]。修复落在 setSession/clear 里 queryClient.clear() 并预置新身份，这条是验收的真实产出而非静态可得的代码
+  - 会话失效 reason 被 RequireRole 与 AuthBoundary 两条出口竞态吞掉（实测落到 /login?next= 无 reason，登录页"会话已失效"提示不显示）。改为一次性 sessionNotice 让两条出口拼同一 URL，登录成功即清除，正常登出不误报失效
+  - 契约类型漂移脚本首版把 docs/ 相对 frontend/ 解析（路径不存在）且经 npx+shell 触发 DEP0190 弃用告警，改按 package.json 定位真实 CLI、用 process.execPath 直跑，Linux runner 与 Windows 一致且无告警
+  - mock 沿用 T0003 的按模块判据而非整包自造：auth/users/files/reports/ai-reviews 打 main 已有端点，teaching/experiments/reviews/grades 才 mock；ServiceStrip 与登录页明示被 mock 的模块，评审不会把假数据当已交付功能
+  - 登录页与三端首页为最小占位（视觉归 #44→#20/#33/#41），未实现菜单以禁用态标注归属 issue，不造空页面；单包 >500kB 警告刻意不处理——真实路由树前分包只增噪声
+  - 组件级测试未引入 @testing-library：当前只有请求层有可测行为，7 例覆盖头注入/409/401/429/非信封/204/参数过滤，界面测试等 #20 出真实页面再加，不在骨架里铺空壳
+pr: null
+commits: []
+receipt: null
+```
+
+本条目是 dev 阶段，`pr`/`commits` 按 §4 只记落地那一刻已存在的锚点：#19 代码与留痕条目同处新建分支 `feat/role-b-frontend`（基于 `feat/qoder-trail`，使条目链 T0006→T0007 连续），尚未推送、未开 PR，故 `pr: null`；本 commit 自身 SHA 不写进自己的 `commits`（自引用悖论，与 T0001–T0004 同口径）。推送与 PR 就绪时由后续条目补 `pr` 与此前 commit 短 SHA。
+
+T0006 明确把部署留痕推到"#19 前端自己可发时真落回执"，本条目只交付可构建的前端工程与请求链，未触发部署，因此仍无 `phase: deploy` 条目与 `receipts/` 回执——这是事实而非遗漏，部署侧证据留待真发布后补。
