@@ -66,7 +66,7 @@ function renderList() {
       </div>`
     : `<div class="trow" style="grid-template-columns:minmax(0,1fr) 150px 150px 170px">
         <div><div class="cell-main">实验 05 · 共射放大电路</div><div class="cell-sub">第 10 周 · ${r5.submittedAt} 提交</div></div>
-        <div>${statusTag("submitted", "已提交")}<div class="cell-sub">待评阅</div></div>
+        <div>${statusTag("submitted", "已提交")}<div class="cell-sub">解析中</div></div>
         ${dueCell(r5.dueShort, "23:59")}
         <div><button class="btn btn-ghost btn-sm" data-go="success-exp05">查看提交 →</button></div>
       </div>`;
@@ -81,7 +81,7 @@ function renderList() {
       </div>`
     : `<div class="trow" style="grid-template-columns:minmax(0,1fr) 150px 150px 170px">
         <div><div class="cell-main">实验 04 · 差分放大电路</div><div class="cell-sub">第 9 周 · 已重新提交</div></div>
-        <div>${statusTag("submitted", "已提交")}<div class="cell-sub">待评阅</div></div>
+        <div>${statusTag("submitted", "已提交")}<div class="cell-sub">解析中</div></div>
         ${dueCell(r4.dueShort, "23:59")}
         <div><button class="btn btn-ghost btn-sm" data-go="list">查看提交 →</button></div>
       </div>`;
@@ -103,60 +103,175 @@ function renderList() {
     </div>`;
 }
 
-const EDITOR_SECTIONS = `
-  <h3 class="anchor-target" id="sec-aim">一、实验目的与原理</h3>
-  <p>掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响……（已完成）</p>
-  <h3 class="anchor-target" id="sec-qpoint">二、静态工作点测量</h3>
-  <p>UB=2.91V，UC=6.08V，UE=2.24V，UCE=3.84V，与理论估算基本一致。（已完成）</p>
-  <h3 class="anchor-target" id="sec-wave">三、仿真与波形</h3>
-  <p>空载输出波形见下图。（已完成）</p>
-  <div class="gap-fig">空载波形截图 · 已上传</div>
-  <div class="gap-fig" id="load-slot">负载波形：<strong id="load-state">待补充</strong> —— 这是本报告还差的一项</div>
-  <h3 class="anchor-target" id="sec-conc">四、数据分析与结论</h3>
-  <p>空载电压增益 Au≈-95，与理论值 -100 接近……（已完成）</p>`;
+const SECTIONS = [
+  { key: "sec-aim", title: "一、实验目的与原理", blocks: [
+    { id: "blk-aim-text", kind: "text", text: "掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响。" },
+  ] },
+  { key: "sec-qpoint", title: "二、静态工作点测量", blocks: [
+    { id: "blk-qpoint-text", kind: "text", text: "UB=2.91V，UC=6.08V，UE=2.24V，UCE=3.84V，与理论估算基本一致。" },
+    { id: "blk-qpoint-table", kind: "table", caption: "表 1 静态工作点测量", head: ["测量点", "UB/V", "UC/V", "UE/V", "UCE"], rows: [["Q1", "2.91", "6.08", "2.24", "3.84"], ["Q2", "2.88", "6.12", "2.21", ""]] },
+  ] },
+  { key: "sec-wave", title: "三、仿真与波形", blocks: [
+    { id: "blk-wave-text", kind: "text", text: "空载输出波形见下图。" },
+    { id: "blk-wave-noload", kind: "image", label: "图 1 空载输出波形", checklistId: "noload" },
+    { id: "blk-wave-load", kind: "image", label: "图 2 负载输出波形", checklistId: "load" },
+  ] },
+  { key: "sec-conc", title: "四、数据分析与结论", blocks: [
+    { id: "blk-conc-text", kind: "text", text: "空载电压增益 Au≈-95，与理论值 -100 接近。" },
+  ] },
+];
+const CHECK_TARGET = { qpoint: "blk-qpoint-table", noload: "blk-wave-noload", load: "blk-wave-load", conclusion: "blk-conc-text" };
+
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function nowHM() { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+function touch() {
+  const s = load();
+  s.student.reports.exp05.lastSavedAt = nowHM();
+  save(s);
+  const ind = document.getElementById("save-ind");
+  if (ind) { ind.classList.add("saving"); ind.innerHTML = '<span class="dot"></span>保存中…'; }
+  clearTimeout(touch._t);
+  touch._t = setTimeout(() => {
+    const el = document.getElementById("save-ind");
+    if (el) { el.classList.remove("saving"); el.innerHTML = '<span class="dot"></span>已自动保存 ' + load().student.reports.exp05.lastSavedAt; }
+  }, 350);
+}
+let touchTimer = null;
+function debounceTouch() { clearTimeout(touchTimer); touchTimer = setTimeout(touch, 2000); }
+function rerender() {
+  const y = window.scrollY;
+  const openIds = [...document.querySelectorAll(".overlay.open")].map((o) => o.id);
+  renderEditor(null);
+  openIds.forEach((id) => document.getElementById(id).classList.add("open"));
+  window.scrollTo(0, y);
+}
+function locate(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  const cls = el.classList.contains("card") ? "lit" : "flash";
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 1600);
+  const secId = el.closest(".card") ? el.closest(".card").id : id;
+  document.querySelectorAll(".outline-item").forEach((o) => o.classList.toggle("active", o.dataset.locate === secId));
+}
+
+function sectionStatus(sec, r5) {
+  const missing = r5.checklist.filter((c) => !c.done && sec.blocks.some((b) => b.id === CHECK_TARGET[c.id])).length;
+  const aux = r5.aux.filter((a) => a.status === "open" && a.sectionKey === sec.key).length;
+  if (missing) return { text: `缺 ${missing} 项`, cls: "missing" };
+  if (aux) return { text: `建议 ${aux}`, cls: "aux" };
+  return { text: "已完成", cls: "done" };
+}
+function outlineHtml(r5) {
+  const items = SECTIONS.map((sec) => {
+    const st = sectionStatus(sec, r5);
+    return `<button class="outline-item" data-locate="${sec.key}"><span>${sec.title}</span><span class="oi-status ${st.cls}">${st.text}</span></button>`;
+  }).join("");
+  const free = r5.freeSections.map((f) => `<button class="outline-item" data-locate="${f.key}"><span>${esc(f.title)}</span><span class="oi-status">自由</span></button>`).join("");
+  return `<p class="outline-title">章节大纲</p>${items}${free}
+    <button class="btn btn-ghost btn-sm outline-add" data-action="add-free">+ 添加补充章节</button>`;
+}
+function blockHtml(b, r5) {
+  if (b.kind === "text") return `<div class="block" id="${b.id}"><textarea class="input" rows="2" data-edit="${b.id}">${esc(r5.edits[b.id] ?? b.text)}</textarea></div>`;
+  if (b.kind === "table") return `<div class="block" id="${b.id}"><table class="block-table"><thead><tr>${b.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${b.rows.map((row) => `<tr>${row.map((cell) => cell === "" ? '<td class="empty">（空）</td>' : `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="block-cap">${b.caption}</div></div>`;
+  const item = r5.checklist.find((c) => c.id === b.checklistId);
+  const uploaded = item && item.done;
+  return `<div class="block" id="${b.id}"><div class="gap-fig">${b.label} · <strong>${uploaded ? "已上传" : "待补充"}</strong>${uploaded ? "" : ` <button class="btn btn-soft btn-sm" data-upload="${b.checklistId}" style="margin-left:8px">上传（模拟）</button>`}</div></div>`;
+}
+function freeBlocksHtml(key, r5) {
+  return (r5.freeBlocks[key] || []).map((fb) => `<div class="block" id="${fb.id}"><div class="free-block-head"><span class="tag tag-neutral">自由补充</span><button class="link-btn" data-action="del-block" data-key="${key}" data-id="${fb.id}">删除</button></div><textarea class="input" rows="2" data-edit="${fb.id}">${esc(r5.edits[fb.id] ?? fb.text)}</textarea></div>`).join("");
+}
+function sectionHtml(sec, r5) {
+  return `<section class="card" id="${sec.key}"><div class="sec-head"><h3>${sec.title}</h3><span class="tag tag-neutral">模板章节</span><span class="lock-note">不可删除或排序</span></div>${sec.blocks.map((b) => blockHtml(b, r5)).join("")}${freeBlocksHtml(sec.key, r5)}<button class="link-btn" data-action="add-block" data-key="${sec.key}" style="margin-top:10px">+ 自由补充</button></section>`;
+}
+function freeSectionHtml(f) {
+  return `<section class="card" id="${f.key}"><div class="sec-head"><input class="input" style="width:auto;flex:1;min-width:160px" value="${esc(f.title)}" data-free-title="${f.key}"><span class="tag tag-neutral">自由补充</span><button class="btn btn-ghost btn-sm" data-action="del-free" data-key="${f.key}">删除章节</button></div><textarea class="input" rows="3" data-free-text="${f.key}">${esc(f.text)}</textarea></section>`;
+}
+function checkItemHtml(c) {
+  return `<div class="check-item ${c.done ? "" : "missing"}" data-id="${c.id}">
+    <span class="check-icon ${c.done ? "done" : "todo"}">${c.done ? "✓" : "○"}</span>
+    <span style="flex:1">${c.label}${c.done ? ' <span class="tag tag-green" style="margin-left:6px">已完成</span>' : ' <span class="tag tag-warning" style="margin-left:6px">还差这一项</span>'}</span>
+    <button class="btn btn-ghost btn-sm" data-locate="${CHECK_TARGET[c.id]}">定位</button>
+    ${c.done ? "" : `<button class="btn btn-soft btn-sm" data-upload="${c.id}">上传（模拟）</button>`}
+  </div>`;
+}
+function auxItemHtml(a) {
+  if (a.status === "ignored") return `<div class="aux-item"><div class="aux-head"><span class="tag tag-neutral">${a.kind}</span><span class="muted">${a.label}</span></div><div class="aux-ignored">已忽略 · ${a.ignoredAt} · 随提交记录</div><div class="aux-actions"><button class="btn btn-ghost btn-sm" data-action="restore" data-id="${a.id}">恢复</button></div></div>`;
+  return `<div class="aux-item"><div class="aux-head"><span class="tag tag-neutral">${a.kind}</span><span>${a.label}</span></div><div class="aux-actions"><button class="btn btn-ghost btn-sm" data-locate="${a.blockId}">定位</button><button class="btn btn-soft btn-sm" data-action="ignore" data-id="${a.id}">忽略</button></div></div>`;
+}
+function checksHtml(r5) {
+  const done = r5.checklist.filter((c) => c.done).length;
+  const open = r5.aux.filter((a) => a.status === "open");
+  const ignored = r5.aux.filter((a) => a.status === "ignored");
+  return `
+    <div class="panel-card">
+      <h4>必要项 · 提交门槛 <span class="tag tag-purple">${done}/${r5.checklist.length}</span></h4>
+      <p class="checks-sub">来自模板要求，全部完成才能提交。</p>
+      ${r5.checklist.map(checkItemHtml).join("")}
+    </div>
+    <div class="panel-card">
+      <h4>辅助检查 · 建议 <span class="tag tag-neutral">${open.length} 条</span></h4>
+      <p class="checks-sub">规范性建议，不拦截提交；忽略会留记录。</p>
+      ${open.map(auxItemHtml).join("")}
+      ${ignored.map(auxItemHtml).join("")}
+    </div>`;
+}
 
 function renderEditor(focusId) {
   const s = load();
   const r5 = s.student.reports.exp05;
   const done = r5.checklist.filter((c) => c.done).length;
   const all = r5.checklist.length;
+  const open = r5.aux.filter((a) => a.status === "open");
+  const ignored = r5.aux.filter((a) => a.status === "ignored");
   app.innerHTML = `
     <div class="page-head">
       <h1>继续撰写 · 实验 05 共射放大电路</h1>
-      <span class="sub">截止 ${r5.due} · 任务清单 ${done}/${all}</span>
+      <span class="sub">截止 ${r5.due} · 模板 v${r5.templateVersion}</span>
+      <span class="save-ind" id="save-ind" style="margin-left:auto"><span class="dot"></span>已自动保存 ${r5.lastSavedAt}</span>
     </div>
-    <div class="card" style="padding:20px;margin-bottom:20px">
-      <h4 style="margin:0 0 12px">提交前任务清单</h4>
-      <p class="muted" style="margin:0 0 14px;font-size:13px">从列表点击「还差 1 项」会直接定位到这里。逐项完成后即可提交。</p>
-      <div id="checklist">${r5.checklist.map((c) => checkItemHtml(c)).join("")}</div>
+    <div class="editor-grid">
+      <nav class="outline" aria-label="章节大纲">${outlineHtml(r5)}</nav>
+      <div class="editor-body">
+        ${SECTIONS.map((sec) => sectionHtml(sec, r5)).join("")}
+        ${r5.freeSections.map(freeSectionHtml).join("")}
+      </div>
+      <aside class="checks-panel">${checksHtml(r5)}</aside>
     </div>
-    <div class="card report-body">${EDITOR_SECTIONS}</div>
-    <div style="display:flex;gap:12px;margin-top:20px">
+    <div class="submit-bar">
       <button class="btn btn-primary" id="btn-submit" ${done < all ? "disabled" : ""}>提交报告</button>
       <button class="btn btn-ghost" data-go="list">保存并返回列表</button>
-      ${done < all ? `<span class="muted" style="align-self:center;font-size:13px">还差 ${all - done} 项，完成后才能提交</span>` : ""}
+      ${done < all ? `<span class="muted" style="font-size:13px">还差 ${all - done} 项必要项，完成后才能提交</span>` : ""}
+    </div>
+    <div class="overlay" id="submit-overlay">
+      <div class="modal">
+        <div class="modal-head"><h3>提交报告</h3><button class="btn btn-ghost btn-sm" data-close="submit-overlay">关闭</button></div>
+        <div class="modal-body">
+          <p style="margin:0 0 10px">实验 05 · 共射放大电路 · 模板 v${r5.templateVersion}</p>
+          <p style="margin:0 0 6px">必要项 ${done}/${all} 已完成。</p>
+          <p style="margin:0 0 6px">辅助检查：${open.length} 条建议未处理，${ignored.length} 条已忽略。</p>
+          <p class="muted" style="margin:0;font-size:13px">未处理与已忽略的建议都会随提交记录，供教师评阅参考；提交后进入「已提交 · 解析中」，解析完成后转教师评阅。</p>
+        </div>
+        <div class="modal-foot"><button class="btn btn-ghost" data-close="submit-overlay">再检查一下</button><button class="btn btn-primary" id="btn-confirm-submit">确认提交</button></div>
+      </div>
     </div>`;
 
-  document.getElementById("btn-submit").addEventListener("click", () => {
+  const openSubmit = () => document.getElementById("submit-overlay").classList.add("open");
+  document.getElementById("btn-submit").addEventListener("click", openSubmit);
+  document.getElementById("btn-confirm-submit").addEventListener("click", () => {
     const st = load();
     const rp = st.student.reports.exp05;
     rp.status = "submitted";
-    rp.submittedAt = "11-14 15:02";
+    rp.submittedAt = "11-14 " + nowHM();
     save(st);
     location.hash = "#success-exp05";
   });
   if (focusId) {
-    const el = document.querySelector(`.check-item[data-id="${focusId}"]`);
-    if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("flash"); }
+    const item = document.querySelector(`.check-item[data-id="${focusId}"]`);
+    if (item) item.classList.add("flash");
+    if (CHECK_TARGET[focusId]) locate(CHECK_TARGET[focusId]);
   }
-}
-
-function checkItemHtml(c) {
-  return `<div class="check-item ${c.done ? "" : "missing"}" data-id="${c.id}">
-    <span class="check-icon ${c.done ? "done" : "todo"}">${c.done ? "✓" : "○"}</span>
-    <span style="flex:1">${c.label}${c.done ? ' <span class="tag tag-green" style="margin-left:6px">已完成</span>' : ' <span class="tag tag-purple" style="margin-left:6px">还差这一项</span>'}</span>
-    ${c.done ? "" : `<button class="btn btn-soft btn-sm" data-upload="${c.id}">上传（模拟）</button>`}
-  </div>`;
 }
 
 function renderSuccess() {
@@ -167,7 +282,7 @@ function renderSuccess() {
       <span class="check-icon done" style="width:40px;height:40px;font-size:20px;margin:0 auto 12px">✓</span>
       <h2 style="margin:0 0 8px">提交成功</h2>
       <p class="secondary" style="margin:0 0 4px">实验 05 · 共射放大电路已于 ${r5.submittedAt} 提交</p>
-      <p class="muted" style="margin:0 0 20px;font-size:13px">当前状态：已提交 · 待评阅。评阅结果发布后会在列表中显示。</p>
+      <p class="muted" style="margin:0 0 20px;font-size:13px">当前状态：已提交 · 解析中。系统解析完成后进入教师评阅，结果发布后会在列表中显示。</p>
       <button class="btn btn-primary" data-go="list">返回报告列表</button>
     </div>`;
 }
@@ -210,7 +325,7 @@ function renderReviseExp04() {
     const st = load();
     st.student.reports.exp04.status = "submitted";
     save(st);
-    toast("已重新提交，状态更新为「已提交 · 待评阅」");
+    toast("已重新提交，状态更新为「已提交 · 解析中」");
     location.hash = "#list";
   });
 }
@@ -227,17 +342,54 @@ function route() {
 }
 
 document.addEventListener("click", (e) => {
+  const close = e.target.closest("[data-close]");
+  if (close) { document.getElementById(close.dataset.close).classList.remove("open"); return; }
+  const loc = e.target.closest("[data-locate]");
+  if (loc) { locate(loc.dataset.locate); return; }
+  const act = e.target.closest("[data-action]");
+  if (act) {
+    const d = act.dataset;
+    const s = load();
+    const r5 = s.student.reports.exp05;
+    if (d.action === "ignore" || d.action === "restore") {
+      const item = r5.aux.find((x) => x.id === d.id);
+      if (item) { item.status = d.action === "ignore" ? "ignored" : "open"; item.ignoredAt = d.action === "ignore" ? nowHM() : null; }
+      save(s); touch(); rerender();
+      return;
+    }
+    if (d.action === "add-free") {
+      const key = "free-" + Date.now();
+      r5.freeSections.push({ key, title: "补充章节", text: "" });
+      save(s); touch(); rerender();
+      const input = document.querySelector(`[data-free-title="${key}"]`);
+      if (input) input.focus();
+      return;
+    }
+    if (d.action === "del-free") {
+      r5.freeSections = r5.freeSections.filter((f) => f.key !== d.key);
+      save(s); touch(); rerender();
+      toast("已删除自由补充章节");
+      return;
+    }
+    if (d.action === "add-block") {
+      (r5.freeBlocks[d.key] = r5.freeBlocks[d.key] || []).push({ id: "fb-" + Date.now(), text: "" });
+      save(s); touch(); rerender();
+      return;
+    }
+    if (d.action === "del-block") {
+      r5.freeBlocks[d.key] = (r5.freeBlocks[d.key] || []).filter((b) => b.id !== d.id);
+      save(s); touch(); rerender();
+      return;
+    }
+  }
   const up = e.target.closest("[data-upload]");
   if (up) {
     const st = load();
     const item = st.student.reports.exp05.checklist.find((c) => c.id === up.dataset.upload);
     if (item) item.done = true;
-    save(st);
-    toast("负载波形截图已上传（模拟）");
-    const keepFocus = location.hash.includes("focus");
-    renderEditor(null);
-    const slot = document.getElementById("load-state");
-    if (slot) slot.textContent = "已上传";
+    save(st); touch(); rerender();
+    if (CHECK_TARGET[up.dataset.upload]) locate(CHECK_TARGET[up.dataset.upload]);
+    toast("截图已上传（模拟）");
     return;
   }
   const go = e.target.closest("[data-go]");
@@ -247,6 +399,16 @@ document.addEventListener("click", (e) => {
     location.hash = "#" + target + (focus ? "?focus=" + focus : "");
     if (("#" + target) === location.hash) route();
   }
+});
+document.addEventListener("input", (e) => {
+  const s = load();
+  const r5 = s.student.reports.exp05;
+  const ed = e.target.closest("[data-edit]");
+  if (ed) { r5.edits[ed.dataset.edit] = ed.value; save(s); debounceTouch(); return; }
+  const ft = e.target.closest("[data-free-title]");
+  if (ft) { const f = r5.freeSections.find((x) => x.key === ft.dataset.freeTitle); if (f) f.title = ft.value; save(s); debounceTouch(); return; }
+  const fx = e.target.closest("[data-free-text]");
+  if (fx) { const f = r5.freeSections.find((x) => x.key === fx.dataset.freeText); if (f) f.text = fx.value; save(s); debounceTouch(); }
 });
 window.addEventListener("hashchange", route);
 route();

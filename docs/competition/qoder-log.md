@@ -200,3 +200,53 @@ Qoder 实际工作：
 - 用户确认"没问题的话可以先提交了"。提交前复核：`npm run check`、`contrast:check` 通过；`.gitignore` 覆盖 `node_modules/`、`dist/`；README 改动与 #33 交付一致。
 - 在 `feat/design-system` 执行 `git add`（README.md、design/、docs/design-system.md、docs/competition/）与 `git commit`；本记录所在提交即该 commit。未推送、未创建或合并 PR、未修改 `main`；推送与 PR 仍待用户另行确认。
 - 同日用户另行确认"推送并创建 PR"：`git push -u origin feat/design-system` 成功，`gh pr create` 创建 [PR #63](https://github.com/1838413495-stack/eelab/pull/63)（base `main`）。合并仍待人工 review；本条补记随后续提交推送。
+
+### 13. 学生编写体验与编辑器信息架构（issue #34，2026-11-14）
+
+用户决策：
+
+- 在核对仓库现状（v1.1 已提交、PR #63 待合并）与 #34 分析后指示"开始做34"；C 线以 #34 起头连起来跑，批内顺序 #34 → #35 → #41 → #36 → #39 → #38 → #37 → #40 → #44 → #20；UI 代码等整套跑通再统一提交，本轮不提交。
+
+Qoder 实际工作：
+
+- `design/prototype/state.js`：exp05 追加 `templateVersion`/`lastSavedAt`/`edits`/`aux`/`freeSections`/`freeBlocks` 字段；保留 checklist 等既有字段，教师/管理员端不受影响。
+- `design/prototype/app.css`：新增编辑器 IA 样式（三栏布局、章节大纲、检查面板、内容块表格、移动端折叠）；实测后修复两处布局：检查项按钮窄面板换行、520px 弹窗在 390px 视口裁切（`max-width: calc(100vw - 32px)`）。
+- `design/prototype/student.html`：编写视图升级为数据驱动 IA——章节大纲（逐章状态 + 定位高亮）、模板章节锁定与两级自由补充、两层检查（必要项门槛 + 辅助建议可定位/可忽略留记录）、自动保存指示、提交确认弹窗（含辅助检查摘要）。列表 v1 与退回/修改流程一行未改。
+- 新增 `docs/student-editor-ia.md` 交互说明：IA、章节 key 锚点约定（复用 `report_template_sections.key`）、两层检查模型、草稿/版本表达、编写→提交时序、与 #22/#24/#35/#41 边界、验收对照。
+- 验证：in-app 浏览器与 headless Edge + CDP 真实点击——忽略/恢复留记录、定位高亮与大纲联动、自由章节/块增删、自动保存防抖、门槛与确认闭环；列表/退回/修改与教师/管理员端回归通过；1440/390 无横向溢出、最小字号 12px、控制台零异常。
+- 6 张截图存 `docs/competition/screenshots/issue-34/`：01 桌面总览、02 定位高亮、03 忽略留记录、04 提交确认弹窗、05 移动总览、06 移动检查弹层。
+
+Commit / PR：尚未提交，待用户统一确认（整套 UI 跑通后提交）。
+
+### 14. 拉取远程更新并对齐 #34 契约（2026-11-14）
+
+用户决策：
+
+- 指示"去看远程仓库代码，有更新，全部拉到本地，对着新代码看看 34 是不是有地方需要修改"。
+
+Qoder 实际工作：
+
+- 拉取：先核对远程改动与本地 #34 未提交文件无重叠，再 `git fetch origin main:main` + `git merge --ff-only origin/main`，`c4563b8 → a38135b` 快进（含 PR #63 合并与后端 auth、对象存储、提交状态机 #9、队列/SSE、解析管道 #11、AI 适配、证据分析 #14、教学实验 #7 等模块）；本地 `main` 引用同步更新，#34 六个本地改动完整保留。
+- 对照定稿契约找出差异：状态枚举八值（含 `PARSING`/`AWAITING_REVIEW`/`CONFIRMED`/`PUBLISHED`/`WITHDRAWN`，无 `AI_REVIEWED`）；版本类型 `SUBMISSION`（原稿误写 `SUBMITTED`）；自动保存 2s 限流 + 300s 合并窗口 + 1 MiB 容量闸；提交闸只查状态/幂等/判重，必填章节缺席在解析期落 `PARSE_FAILED` 异常、留空归评分；正文形状 `content.sections[key].blocks[].block_id`、偏移按码点；模板 `answer_type` 七值；证据结构 v1 冻结（`locator` 键表、不确定项 `code` 封闭集合）；`SUBMITTED` 无学生撤回边。
+- `docs/student-editor-ia.md`：第 2 节补 content 形状/`answer_type`/`block_id` 与码点口径；第 3 节明确门槛是前端产品选择而非后端契约、辅助检查与 `ai_uncertainties` 分层；第 4 节重写为定稿契约（八值枚举 + 学生端显示映射 + 合法边 + 自动保存/幂等/判重参数）；第 5/6/8 节同步。
+- `design/prototype/student.html`：提交后即时状态措辞由「已提交 · 待评阅」改为「已提交 · 解析中」（成功页、确认弹窗、列表动态行、重交 toast 共 5 处；exp03 等历史已解析报告仍显示「待评阅」，对应 `AWAITING_REVIEW`）；输入防抖 500ms → 2s 对齐 `REPORT_DRAFT_MIN_INTERVAL_S`。列表 v1 结构未动；未加撤回入口（`SUBMITTED` 无撤回边）。
+- 验证：headless Edge + CDP 重生成 6 张截图（04 弹窗措辞更新），1440/390 无横向溢出、最小字号 12px、教师/管理员回归通过、控制台零异常；目检 04 确认新措辞渲染正确。
+
+Commit / PR：尚未提交，仍待用户统一确认。
+
+### 15. 同步桌面-only 基线并移植 #34（2026-11-14）
+
+用户决策：
+
+- 指示"拉取最新代码同步，现在应该是没有手机端的了，34/35 继续做下去"。
+
+Qoder 实际工作：
+
+- 拉取：`git fetch` + `--ff-only` 快进至 `07607d3`（PR #65 后端 #16 教师复核与成绩发布；PR #66 `feat/design-desktop-only`：移除手机端设计、tokens 升 v1.2、三端独立导航、可辨识状态色）。
+- 调和：本地 #34 未提交改动先备份到临时目录并 `git stash push -u`，快进后 `stash apply`；`student.html`/`app.css` 与远程冲突，按"远程新基线 + 手工移植 #34 增量"重写合并，`state.js`/qoder-log/规范/截图从 stash 恢复。
+- 移植结果：编写视图 IA 全量保留（大纲/两层检查/自由补充/自动保存/提交闭环），移动端结构全部移除（大纲 details、检查弹层、底栏、matchMedia 焦点逻辑、media query）；缺项标记由 v1.1 主紫改为 v1.2 warning 琥珀（`tag-warning`/`oi-status.missing`/空单元格），完成绿、进行中紫不变；「模板章节」标签改 `tag-neutral`（`tag-ink` 在 v1.2 为琥珀警示语义）。
+- 验证：合并稿首跑 CDP 报 `window.route is not a function`，定位为表格空单元格字符串引号错配（单引号开头、反引号结尾）致内联脚本解析失败；修复后 `node --check` 通过，重跑脚本：01–04 四张桌面截图在新基线重生成，1440 无横向溢出、最小字号 12px、成功页「已提交 · 解析中」、列表「解析中/待评阅」、教师/管理员冒烟通过、控制台零异常；四张截图逐一目检。移动端截图 05/06 删除。
+- `docs/student-editor-ia.md`：第 1 节 IA 表改桌面-only 单列；第 3 节标记语言改 v1.2 状态色口径（v1.1「无黄色、缺项主紫」作废）；第 5 节删窄屏弹层句；第 8 节验证改桌面-only 并追加同步记录。
+- 备份 stash `eelab-34-pre-desktop-only-sync-20261114` 的删除被权限策略拦截（需用户确认），条目暂保留，不影响交付物；待用户确认后删除。
+
+Commit / PR：尚未提交，仍待用户统一确认（整套 UI 跑通后提交）。
