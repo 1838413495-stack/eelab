@@ -1,7 +1,7 @@
 """AI model call audit logs
 
 Revision ID: 8c1f2b6a4e91
-Revises: 429fe21c8dba
+Revises: b7e91f4d2a6c
 Create Date: 2026-11-14
 """
 
@@ -14,7 +14,7 @@ from alembic import op
 from app.db.types import UTCDateTime
 
 revision: str = "8c1f2b6a4e91"
-down_revision: str | None = "429fe21c8dba"
+down_revision: str | None = "b7e91f4d2a6c"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

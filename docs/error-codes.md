@@ -16,36 +16,158 @@
 | `COMMON_VALIDATION_ERROR` | 422 | 请求体/参数结构校验失败 | `{"fields": [{"field","message","type"}]}` |
 | `COMMON_NOT_FOUND` | 404 | 资源不存在 | `null` 或 `{"id": ...}` |
 | `COMMON_METHOD_NOT_ALLOWED` | 405 | 方法不允许 | `null` |
-| `COMMON_RATE_LIMITED` | 429 | 触发限流（预留） | `{"retry_after": <秒>}` |
+| `COMMON_RATE_LIMITED` | 429 | 触发限流：#9 的草稿自动保存已用，响应同时带 `Retry-After` 头 | `{"retry_after": <秒>}` 外加模块自己的键 |
 | `COMMON_SERVICE_UNAVAILABLE` | 503 | 依赖不可用 | `{"checks": {...}}` |
 
-## 认证与权限（`AUTH_`，枚举已实现，判定逻辑归 #6）
+## 认证与权限（`AUTH_`，#6 已实现）
 
-| code | HTTP | 含义 |
-|---|---|---|
-| `AUTH_UNAUTHORIZED` | 401 | 缺少或无效凭证 |
-| `AUTH_INVALID_CREDENTIALS` | 401 | 账号或密码错误 |
-| `AUTH_SESSION_EXPIRED` | 401 | 会话过期，需重新登录 |
-| `AUTH_FORBIDDEN` | 403 | 无权限，或目标数据不在可见范围 |
+三个 401 码响应都带 `WWW-Authenticate: Bearer`（[api-conventions.md](api-conventions.md) 第 4 节）。
 
-## 模块命名空间（待对应任务定稿）
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `AUTH_UNAUTHORIZED` | 401 | 缺少或无效凭证：无 `Authorization` 头、非 Bearer 方案、令牌摘要查不到会话 | `null` |
+| `AUTH_INVALID_CREDENTIALS` | 401 | 账号或密码错误；账号不存在与口令不对返回同一响应，不给枚举留旁路 | `null` |
+| `AUTH_SESSION_EXPIRED` | 401 | 会话已吊销或过期，需重新登录 | `null` |
+| `AUTH_FORBIDDEN` | 403 | 无权限，或目标数据不在可见范围 | 见下 |
 
-| 前缀 | 归属模块 / 任务 | 预留示例 |
-|---|---|---|
-| `USER_` | `users` #6、#31 | `USER_DISABLED`、`USER_ROLE_INVALID`、`USER_IMPORT_PARTIAL_FAILED` |
-| `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
-| `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
-| `REPORT_` | `reports` #9 | `REPORT_ALREADY_SUBMITTED`、`REPORT_STATE_INVALID`、`REPORT_DEADLINE_PASSED`、`REPORT_IMPORT_FAILED` |
-| `FILE_` | `files` #8 | `FILE_TOO_LARGE`、`FILE_TYPE_UNSUPPORTED`、`FILE_UPLOAD_EXPIRED` |
-| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED` |
+`AUTH_FORBIDDEN` 的 `details` 按拦截点不同分三类，前端只按 `code` 分支、需要提示时才读这里：
 
-#12 已实现的适配层错误码：
+| 拦截点 | `details` 示例 |
+|---|---|
+| 路由级角色守卫 `require_roles` | `{"role": "STUDENT", "required": ["ADMIN"]}` |
+| 名单范围（学生调 `GET /users`） | `{"required": ["TEACHER", "ADMIN"]}` |
+| 单人可见性 / 指定班级越界 | `{"user_id": 12}` / `{"class_ids": [7]}` |
+
+## 账号（`USER_`，#6 已实现，定义在 `app/modules/users/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `USER_DISABLED` | 403 | 凭证有效但账号已停用；登录、复用旧会话、给停用账号改角色都会被拦 | `null` |
+| `USER_IDENTIFIER_TAKEN` | 409 | 学号或邮箱已被占用（邮箱按小写口径比对） | `{"field": "student_no" \| "email"}` |
+| `USER_CANNOT_DISABLE_SELF` | 400 | 管理员停用自己的账号，会把自己关在门外 | `null` |
+
+停用是账号状态而不是凭证问题，所以 `USER_DISABLED` 用 403 而不是 401：前端据此区分"去登录"和"找管理员"。
+
+## AI 评阅任务（`AI_JOB_`，#10 已实现，定义在 `app/modules/ai_review/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `AI_JOB_NOT_FOUND` | 404 | 任务行不存在，或已被清理 | `{"job_id": 8891}` |
+| `AI_JOB_REPORTS_NOT_FOUND` | 404 | 报告不存在**或尚未提交**（含已撤回）；"你没资格看这份"是 403，混在一起会误导排障 | `{"report_ids": [18, 19]}` |
+| `AI_JOB_IDEMPOTENCY_CONFLICT` | 409 | 别人已经用过这个 `Idempotency-Key`（唯一索引是全局的，不能顶用） | `{"idempotency_key": "..."}` |
+| `AI_JOB_NOT_RESUMABLE` | 409 | 恢复入口找不到任何可重放的行，免得点了"恢复"却静悄悄 | `{"job_id": 8891, "status": "FAILED"}` |
+
+越出可见范围**不另立 403 码**，复用 `AUTH_FORBIDDEN`（#6 的口径：已认证但无权限），`details` 是
+`{"report_ids": [...]}`（发起时把不相干的报告摘出来，而不是悄悄少评几份）或 `{"job_id": ...}`（读别人的任务）。
+
+同一份文件里的 `FailureReason` 是另一类值：它们写进 `ai_review_jobs.error_code` /
+`ai_review_job_items.error_code` 列并随进度事件回给前端，描述"这一步为什么没成"，**不对应任何 HTTP 状态码**，
+也不参与前端的错误分支。
+
+| 值 | 含义 |
+|---|---|
+| `AI_JOB_STEP_UNWIRED` | 流水线一个阶段都没注册（#11/#12 接入前的现状） |
+| `AI_JOB_STEP_FAILED` | 阶段抛出了流水线没预料到的异常，堆栈进日志不进响应 |
+| `AI_JOB_RETRY_EXHAUSTED` | 行级瞬时重试次数用完，这一行判失败 |
+| 供应商侧码（`AI_PROVIDER_TIMEOUT` 等） | 由 #12 适配层抛出并原样入库，#10 不发明 |
+
+## AI 模型适配层（`AI_PROVIDER_*`、`AI_COST_*`，#12 已实现，定义在 `app/core/errors.py`）
 
 | code | HTTP | 含义 | `details` |
 |---|---:|---|---|
 | `AI_PROVIDER_UNAVAILABLE` | 503 | 默认与降级供应商均不可用 | `null` |
 | `AI_PROVIDER_TIMEOUT` | 503 | 供应商调用超时 | `null` |
 | `AI_COST_LIMIT_EXCEEDED` | 429 | 调用成本预算达到限制 | `null` |
+
+## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `FILE_NOT_FOUND` | 404 | `files` 里没有这一行 | `{"file_id": 4311}` |
+| `FILE_TOO_LARGE` | 413 | 超过类别上限与运维总闸的取小者；代理上传时按实际读到的字节数计 | `{"size_bytes": 20971521, "limit_bytes": 20971520}` |
+| `FILE_TYPE_NOT_ALLOWED` | 415 | `content_type` 不在该类别白名单内，发起时就被拒 | `{"content_type", "category", "allowed_content_types"}` |
+| `FILE_NOT_READY` | 409 | 元数据行还停在 `PENDING`，桶里可能根本没有对象 | `{"file_id": 4311, "status": "PENDING"}` |
+| `FILE_ALREADY_UPLOADED` | 409 | 同一行重复确认（代理传完又调 `complete`，或直传重试） | `{"file_id": 4311}` |
+| `FILE_OBJECT_MISSING` | 409 | 直传收尾时 `HEAD` 说没有这个键：签名地址过期，或 PUT 根本没发出去 | `{"file_id": 4311}` |
+| `FILE_SIZE_MISMATCH` | 409 | 桶里的实际字节数与初始化时声明的不符 | `{"file_id", "declared_bytes", "actual_bytes"}` |
+| `FILE_PREVIEW_UNSUPPORTED` | 415 | 浏览器不能内联渲染这种类型，请改用下载地址（`image/svg+xml` 就属于这里） | `{"content_type": "image/svg+xml"}` |
+
+定稿时改掉了下表原先预留的两个名字：
+
+- `FILE_TYPE_UNSUPPORTED` → `FILE_TYPE_NOT_ALLOWED`。"发起时不收"与"传上来了但没法内联预览"是两件事，
+  共用一个词根会让人以为前端可以重试。
+- 没有 `FILE_UPLOAD_EXPIRED`。签名地址过期不是服务端能观察到的事实——后端只知道 `HEAD` 里没有这个键，
+  至于是过期还是没发出去无从分辨，所以给 `FILE_OBJECT_MISSING`，`details` 也只有 `file_id`。
+
+跨角色越界（读别人的 `PRIVATE`、把课件贴到不相干的班）**不立 `FILE_` 码**，复用 `AUTH_FORBIDDEN`：
+与"没资格看这份报告"是同一类判定，前端只分支一次。`details` 读时是 `{"file_id", "visibility"}`、
+发起时是 `{"class_ids": [...]}`。对象存储不可达用 `COMMON_SERVICE_UNAVAILABLE` + 503，不伪装成 500。
+
+## 报告（`REPORT_`，#9 已实现，定义在 `app/modules/reports/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `REPORT_NOT_FOUND` | 404 | `reports` 里没有这一行 | `{"report_id": 18}` |
+| `REPORT_VERSION_NOT_FOUND` | 404 | 版本回放到一个没存在过的版本号；回滚与版本详情共用 | `{"report_id": 18, "version": 99}` |
+| `REPORT_ANOMALY_NOT_FOUND` | 404 | 异常行不存在（异常只标记不删除，所以不会出现"已被别人删掉"） | `{"report_anomaly_id": 4021}` |
+| `REPORT_IMPORT_BATCH_NOT_FOUND` | 404 | 批次不存在，或整批被拒过（被拒的请求不建批次行） | `{"batch_id": 77}` |
+| `REPORT_STATE_INVALID` | 409 | 当前状态不允许这个动作；`action` 用接口名，排障时一眼对得上 | `{"report_id": 18, "status": "SUBMITTED", "action": "confirm"}` |
+| `REPORT_ALREADY_SUBMITTED` | 409 | 重复提交。单独成码而不复用 `STATE_INVALID`：它是网络重试最常撞上的一种，前端要给的下一步动作也具体（先撤回再改） | `{"report_id", "status", "submitted_at"}` |
+| `REPORT_EXPERIMENT_NOT_OPEN` | 409 | 实验任务不在可提交阶段（未发布、已归档） | `{"experiment_id": 3, "status": "ARCHIVED"}` |
+| `REPORT_DEADLINE_PASSED` | 409 | 已过截止时间。教师退回之后的再交不算迟交，所以这条只拦在线提交那一次 | `{"experiment_id": 3, "due_at": "..."}` |
+| `REPORT_TEMPLATE_MISSING` | 409 | 实验任务没有已确认的模板：报告结构没有依据，开写与导入都不收 | `{"experiment_id": 3}` |
+| `REPORT_CONTENT_EMPTY` | 400 | 正文为空或没有任何文本，提交无内容可钉快照 | `{"report_id": 18}` |
+| `REPORT_IDEMPOTENCY_CONFLICT` | 409 | 同一个 `Idempotency-Key` 被**别人**用过（唯一索引是全局的，不能顶用） | `{"idempotency_key": "..."}` |
+| `REPORT_IMPORT_LIMIT_EXCEEDED` | 400 | 单次导入条数超 `REPORT_IMPORT_MAX_ITEMS`。整体拒绝而不是截断执行：少导几十份教师不会发现，只会当成学生没交 | `{"count": 300, "limit": 100}` |
+| `REPORT_IMPORT_FAILED` | 400 | 导入引用的文件不可用（不存在 / 还在 `PENDING` / 类别不是 `REPORT` / 不是发起人上传的），整批不收 | `{"files": [{"file_id": 4311, "reason": "..."}]}` |
+
+三条口径值得单独说：
+
+- **400 与 409 的分界沿用规范第 4 节**：状态机冲突用 409（改一改状态就能重放），
+  请求本身的参数逻辑不成立用 400（重试一百次也是那个结果）。
+- **越界不另立 `REPORT_` 码**，复用 `AUTH_FORBIDDEN`（#6/#8/#10 同一口径）：学生调教师动作是
+  `{"role": "STUDENT", "required": ["TEACHER", "ADMIN"]}`，看别人的报告是 `{"report_id": 18}`，
+  教师看一条已撤回的报告额外带 `{"status": "WITHDRAWN"}`——报告确实存在，说成 404 只会让人以为数据丢了。
+- **`REPORT_IMPORT_FAILED` 与逐条失败是两层**：能怪到具体某一条头上的（学号查不到人、不在名单、
+  同一批里重复、目标报告已定论）走 `200 + data.failed_items`，见[规范第 13.6 节](api-conventions.md)。
+
+下面两组值**不对应任何 HTTP 状态码**，与 #10 的 `FailureReason` 同类：它们落在
+`report_anomalies.error_code` 或 `report_import_items.error_code` 列里，描述"这一条/这一次为什么没成"。
+异常行要能被前端按码分支，所以库里只存码，不存供应商或解析器的原文。
+
+`ParseFailure`（`modules/reports/parsing.py` 与 `errors.py`）：
+
+| 值 | 含义 |
+|---|---|
+| `REPORT_PARSE_UNWIRED` | 该来源没登记解析器。#9 交付期只有 `ONLINE` 有实现，导入的报告因此带着它进待复核，#11 上线后点一次"重新解析"就补算 |
+| `REPORT_PARSE_INVALID_CONTENT` | 结构不完整：正文不是对象、章节容器形状不对、必填章节缺席、章节键长度非法 |
+| `REPORT_PARSE_FILE_UNREADABLE` | 原件读不出来（对象存储里没有这个键，或下载失败）。#9 只在契约里留出这个值，产生它的是 #11 |
+| `REPORT_PARSE_FAILED` | 解析器抛了没预料到的异常，堆栈进日志不进响应 |
+
+是否重投由解析器逐次标 `ParseOutcome.retryable`，**#9 内置的失败一律不重投**：结构问题要教师或学生
+先改，队列自己转圈只会烧预算。留给 #11 的正是另一类——版面还原撞上对象存储抖动值得退避重试，
+而"这份 PDF 根本不是报告"重试一百次也是那个结果。预算耗尽或不可重试的失败仍然让报告进
+`AWAITING_REVIEW` 并留下异常行，失败也因此看得见、处理得了。
+
+`ImportItemFailure`（逐条失败，随 `data.failed_items` 回给发起导入的教师）：
+
+| 值 | 含义 |
+|---|---|
+| `REPORT_IMPORT_STUDENT_NOT_FOUND` | 学号在 `users` 里查不到人 |
+| `REPORT_IMPORT_NOT_ENROLLED` | 这个人不在该实验任务的下发班级名单里 |
+| `REPORT_IMPORT_STATE_LOCKED` | 目标报告已 `CONFIRMED`/`PUBLISHED`：已定论的结论不能被一次导入顶掉 |
+| `REPORT_IMPORT_DUPLICATE` | 同一个批次里这个学号出现了两次 |
+
+## 模块命名空间（待对应任务定稿）
+
+| 前缀 | 归属模块 / 任务 | 预留示例 |
+|---|---|---|
+| `USER_` | `users` #31 | `USER_IMPORT_PARTIAL_FAILED`（#6 已定稿的三个码见上节） |
+| `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
+| `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
+| `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
+| `FILE_` | `files` #8 | 已定稿，见上节 |
+| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 与 #12 已定稿的适配层码见上节） |
 | `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
 | `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
 

@@ -17,7 +17,8 @@ from app.core.config import Settings
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = REPO_ROOT / "deploy"
 
-# 只服务编排、不进应用配置的变量；#8 落地后 S3_ 会进 Settings，#12 的 AI_ 同理。
+# 只服务编排、不进应用配置的变量；#12 的 AI_ 与 Redis/S3 的对外端口属于这一类，
+# 而 S3_ENDPOINT / S3_BUCKET / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY 自 #8 起由 Settings 读取。
 INFRA_KEYS = {
     "MYSQL_ROOT_PASSWORD",
     "MYSQL_DATABASE",
@@ -25,10 +26,6 @@ INFRA_KEYS = {
     "MYSQL_PASSWORD",
     "MYSQL_PORT",
     "REDIS_PORT",
-    "S3_ENDPOINT",
-    "S3_ACCESS_KEY_ID",
-    "S3_SECRET_ACCESS_KEY",
-    "S3_BUCKET",
     "S3_PORT",
     "NGINX_PORT",
     "API_PORT",
@@ -140,10 +137,14 @@ def test_service_urls_use_compose_hosts_not_localhost() -> None:
     assert environment["REDIS_URL"].startswith("redis://redis:")
     assert environment["CELERY_BROKER_URL"].startswith("redis://redis:")
     assert environment["S3_ENDPOINT"] == "http://storage:8333"
+    # 存储有两个端点：API 用 compose 服务名读写对象，签名地址必须用浏览器够得着的地址，
+    # 写反了的症状是"地址签出来了但浏览器一律 403"——签名把 host 算进去了。
+    assert "storage" not in environment["S3_PUBLIC_ENDPOINT"]
 
 
 def test_credentials_are_never_literals() -> None:
-    secret_suffixes = ("PASSWORD", "SECRET")
+    # ACCESS_KEY 收尾的是 S3_SECRET_ACCESS_KEY：SigV4 的私钥，和口令同级。
+    secret_suffixes = ("PASSWORD", "SECRET", "ACCESS_KEY")
     compose = _load(DEPLOY / "docker-compose.yml")
     for name, service in compose["services"].items():
         for key, value in (service.get("environment") or {}).items():

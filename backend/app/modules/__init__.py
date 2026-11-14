@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from app.modules import (
     ai_review,
+    auth,
     experiments,
+    files,
     grades,
     reports,
     review,
@@ -18,6 +20,7 @@ from app.modules import (
 from app.modules.registry import ModuleSpec
 
 MODULES: tuple[ModuleSpec, ...] = (
+    auth.MODULE,
     users.MODULE,
     teaching.MODULE,
     experiments.MODULE,
@@ -25,4 +28,7 @@ MODULES: tuple[ModuleSpec, ...] = (
     ai_review.MODULE,
     review.MODULE,
     grades.MODULE,
+    # 横切模块：其他模块引用它的 file_id，但它不反过来依赖任何模块。
+    # 注册顺序即 /api/v1/meta 的展示顺序，追加在业务模块之后。
+    files.MODULE,
 )

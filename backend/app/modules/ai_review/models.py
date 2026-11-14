@@ -19,7 +19,6 @@ from enum import StrEnum
 
 from sqlalchemy import (
     JSON,
-    BigInteger,
     Boolean,
     CheckConstraint,
     Enum,
@@ -340,7 +339,9 @@ class AiEvidence(IdMixin, CreatedAtMixin, Base):
     kind: Mapped[EvidenceKind] = mapped_column(Enum(EvidenceKind), nullable=False)
     report_version: Mapped[int | None] = mapped_column(SmallInteger)
     section_key: Mapped[str | None] = mapped_column(String(64))
-    file_id: Mapped[int | None] = mapped_column(BigInteger)
+    file_id: Mapped[int | None] = mapped_column(
+        ForeignKey("files.id", ondelete="RESTRICT", onupdate="RESTRICT"), index=True
+    )
     page: Mapped[int | None] = mapped_column(SmallInteger)
     start_offset: Mapped[int | None] = mapped_column(Integer)
     end_offset: Mapped[int | None] = mapped_column(Integer)

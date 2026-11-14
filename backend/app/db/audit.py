@@ -11,9 +11,12 @@
 
 from __future__ import annotations
 
-from sqlalchemy import JSON, BigInteger, Index, String
-from sqlalchemy.orm import Mapped, mapped_column
+from typing import Any
 
+from sqlalchemy import JSON, BigInteger, Index, String
+from sqlalchemy.orm import Mapped, Session, mapped_column
+
+from app.core.request_context import current_request_id
 from app.db.base import Base, CreatedAtMixin, IdMixin
 
 
@@ -37,3 +40,31 @@ class OperationLog(IdMixin, CreatedAtMixin, Base):
     target_id: Mapped[int | None] = mapped_column(BigInteger)
     request_id: Mapped[str | None] = mapped_column(String(32))
     detail: Mapped[dict[str, object] | None] = mapped_column(JSON)
+
+
+def record_operation(
+    db: Session,
+    *,
+    action: str,
+    target_type: str,
+    actor_id: int | None = None,
+    actor_role: str | None = None,
+    target_id: int | None = None,
+    detail: dict[str, Any] | None = None,
+) -> OperationLog:
+    """在当前事务里追加一条操作记录，不自己提交。
+
+    ``request_id`` 自动取当次请求的链路 ID，Celery 任务与脚本里跑则为 ``None``——
+    审计行因此能回答"哪个请求改的"，也不假装自己有请求上下文。
+    """
+    entry = OperationLog(
+        actor_user_id=actor_id,
+        actor_role=actor_role,
+        action=action,
+        target_type=target_type,
+        target_id=target_id,
+        request_id=current_request_id() or None,
+        detail=detail,
+    )
+    db.add(entry)
+    return entry

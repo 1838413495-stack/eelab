@@ -3,12 +3,16 @@
 **用途**：issue #4 交付的端点清单，让 #19 前端与 #12 AI 线在后端业务接口实现前就能并行搭建请求层与原型。
 **状态**：草案。每条端点由“定稿任务”负责最终确定字段与状态码，改动需回写本文档并遵循 [api-conventions.md](api-conventions.md) 的变更规则。
 
-已实现的只有三件基座接口，其余均为待实现清单：
+已实现的接口如下，其余均为待实现清单：
 
 | 接口 | 状态 |
 |---|---|
 | `GET /healthz`、`GET /readyz` | 已实现 |
 | `GET /api/v1/meta` | 已实现 |
+| `POST /auth/login`、`POST /auth/logout`、`GET /auth/me` | #6 已实现 |
+| `GET/POST /users`、`GET/PATCH /users/{user_id}`、`PATCH /users/{user_id}/role` | #6 已实现；批量导入归 #31 |
+| `POST /ai-reviews/jobs`、`GET /ai-reviews/jobs/{job_id}`、`GET /ai-reviews/jobs/{job_id}/events`、`POST /ai-reviews/jobs/{job_id}/resume` | #10 已实现（受理、快照、SSE 进度流、中断恢复）；评阅结果与量规归 #11–#15 |
+| `POST/PATCH/GET /reports*`、`POST /reports/import`、`GET /reports/anomalies`、`GET /reports/roster-gaps` | #9 已实现（编写、提交、版本、导入、异常与未提交名单）；解析原件归 #11，辅助检查归 #24 |
 | 其余全部 | 草案 |
 
 ---
@@ -17,12 +21,12 @@
 
 | 模块 | 前缀 | 定稿任务 |
 |---|---|---|
-| `auth`（待 #6 登记进注册表） | `/auth` | #6 |
+| `auth` | `/auth` | #6 |
 | `users` | `/users` | #6、#31 |
 | `teaching` | `/teaching` | #7、#31 |
 | `experiments` | `/experiments` | #7、#13 |
 | `reports` | `/reports` | #9 |
-| `files`（待 #8 登记进注册表） | `/files` | #8 |
+| `files` | `/files` | #8（横切模块，注册在业务模块之后） |
 | `ai_review` | `/ai-reviews` | #10–#15 |
 | `review` | `/reviews` | #16 |
 | `grades` | `/grades` | #17 |
@@ -35,7 +39,11 @@
 | `POST /api/v1/auth/logout` | 注销当前会话 | 204 |
 | `GET /api/v1/auth/me` | 当前用户身份、角色与可见教学范围 | 200 |
 
-`GET /auth/me` 响应 `data` 至少含：`user_id`、`name`、`role`（`STUDENT`/`TEACHER`/`ADMIN`）、`class_ids`、`course_ids`。#20 的登录页与路由守卫直接依赖该结构。
+`POST /auth/login` 请求体 `{"login", "password"}`，`login` 接受学号或邮箱；响应 `data` 为
+`{"token", "token_type": "Bearer", "expires_at", "user"}`。令牌是不透明随机串，**没有刷新接口**：
+过期或吊销后 `AUTH_SESSION_EXPIRED`，前端据此回到登录页。
+
+`GET /auth/me` 响应 `data` 至少含：`user_id`、`name`、`role`（`STUDENT`/`TEACHER`/`ADMIN`）、`class_ids`、`course_ids`。#20 的登录页与路由守卫直接依赖该结构；`ADMIN` 的两个数组为空，表示"不限范围"。字段以 `docs/api/openapi.json` 为准。
 
 ## 3. 用户与角色（#6、#31）
 
@@ -73,46 +81,81 @@
 | `POST /api/v1/experiments/{experiment_id}/template/confirm` | 教师确认模板 |
 | `POST /api/v1/experiments/{experiment_id}/publish` | 下发任务与学生可见范围 |
 
-## 6. 报告编写、提交与版本（#9）
+## 6. 报告编写、提交与版本（#9 已实现）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `GET /api/v1/reports?experiment_id=&status=&page=` | 教师端报告列表 |
-| `POST /api/v1/reports` | 学生按模板创建报告草稿 |
-| `GET /api/v1/reports/{report_id}` | 报告详情（含结构化内容） |
-| `PATCH /api/v1/reports/{report_id}/draft` | 保存草稿内容（自动保存高频，需限流） |
-| `POST /api/v1/reports/{report_id}/checks` | 格式与完整性辅助检查（#24） |
-| `POST /api/v1/reports/{report_id}/submit` | 提交，带 `Idempotency-Key` |
-| `GET /api/v1/reports/{report_id}/versions` | 版本历史 |
-| `POST /api/v1/reports/import` | 教师单份/批量导入已有报告 |
-| `GET /api/v1/reports/anomalies` | 未提交、重复提交、解析异常集中处理视图 |
+| 方法与路径 | 用途 | 成功码 |
+|---|---|---|
+| `POST /api/v1/reports` | 学生按实验任务开一份报告（一人一实验一份，重复调用返回同一行） | 201 |
+| `GET /api/v1/reports?experiment_id=&status=&source=&has_anomaly=&page=` | 报告列表（学生看自己、教师看下发范围、管理员看全部） | 200 |
+| `GET /api/v1/reports/{report_id}` | 报告详情：最新一版正文 + 未处理异常 | 200 |
+| `PATCH /api/v1/reports/{report_id}/draft` | 自动保存（两道闸：429 限流 + 草稿合并窗口） | 200 |
+| `POST /api/v1/reports/{report_id}/submit` | 提交，钉一个不可变快照并投递解析，可带 `Idempotency-Key` | 200 |
+| `POST /api/v1/reports/{report_id}/withdraw` | 学生撤回（只对未进管线的报告开放） | 200 |
+| `POST /api/v1/reports/{report_id}/rollback` | 回到某一版：复制成新版本，历史不删 | 200 |
+| `POST /api/v1/reports/{report_id}/return` | 教师退回学生修改 | 200 |
+| `POST /api/v1/reports/{report_id}/confirm` | 教师确认结论（只认 `AWAITING_REVIEW`） | 200 |
+| `POST /api/v1/reports/{report_id}/reparse` | 重新解析：送回队列并清零重试预算 | 202 |
+| `GET /api/v1/reports/{report_id}/versions` | 版本历史（只有元信息，不带正文） | 200 |
+| `GET /api/v1/reports/{report_id}/versions/{version}` | 某一版的正文（提交快照可回放） | 200 |
+| `GET /api/v1/reports/{report_id}/events` | 流转轨迹，投影自 `operation_logs` | 200 |
+| `POST /api/v1/reports/import` | 教师单份/批量导入与历史报告导入，可带 `Idempotency-Key` | **200** |
+| `GET /api/v1/reports/import/batches/{batch_id}` | 批次历史与逐条结果 | 200 |
+| `GET /api/v1/reports/anomalies?kind=&status=&experiment_id=&report_id=` | 异常集中视图（重复提交、解析失败两类） | 200 |
+| `POST /api/v1/reports/anomalies/{anomaly_id}/resolve` | 标记异常已处理（异常行不删） | 200 |
+| `GET /api/v1/reports/roster-gaps?experiment_id=` | 未提交名单：下发班级在册名单减有效提交 | 200 |
 
-报告状态机枚举由 #9 定稿后写入 `docs/api-conventions.md` 第 13 节。
+字段、状态机八值与全部边、幂等与导入的两层闸门、解析接缝口径见
+[api-conventions.md](api-conventions.md) 第 13 节；错误码见 [error-codes.md](error-codes.md)。
+本节只留三条最容易记错的：
+
+- `POST /reports/import` 用 **200** 而不是 201：响应体是这批的处理结果（含逐条失败原因），
+  部分失败不改变"这批我们收下了"这件事。
+- 草案里的 `POST /reports/{report_id}/checks`（格式与完整性辅助检查）**不属于 #9**，
+  仍归 #24；#9 交付的解析接缝（`modules/reports/parsing.py`）只做结构校验，不产生检查结论。
+- 报告的 `source` 只有 `ONLINE`/`IMPORTED` 两值，`import_batch_id` 只在导入来的报告上非空；
+  教师导入一份学生已开的 `DRAFT` 时 `source` 会跟着交付物变成 `IMPORTED`——真相在文件里。
 
 ## 7. 文件服务（#8）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `POST /api/v1/files/uploads` | 初始化上传，返回 `upload_id` 与直传地址或代理入口 |
-| `PUT /api/v1/files/uploads/{upload_id}` | 代理方式下上传二进制 |
-| `POST /api/v1/files/uploads/{upload_id}/complete` | 完成上传并落元数据，返回 `file_id` |
-| `GET /api/v1/files/{file_id}/download-url` | 签名下载地址 |
-| `GET /api/v1/files/{file_id}/preview-url` | 预览地址（PDF/图片） |
+| 方法与路径 | 用途 | 成功码 |
+|---|---|---|
+| `POST /api/v1/files/uploads` | 初始化上传：落一行 `PENDING` 元数据并返回上传计划 | 201 |
+| `PUT /api/v1/files/uploads/{upload_id}` | 代理方式下上传裸二进制，一次调用即完成 | 200 |
+| `POST /api/v1/files/uploads/{upload_id}/complete` | 直传收尾：`HEAD` 核对大小后转 `READY` | 200 |
+| `GET /api/v1/files/{file_id}/download-url` | 签名下载地址（`Content-Disposition: attachment`） | 200 |
+| `GET /api/v1/files/{file_id}/preview-url` | 签名预览地址（`inline`，仅 PDF 与浏览器可渲染的图片） | 200 |
+
+与草案的偏差，已回写规范第 10 节：
+
+- `upload_id` 就是 `file_id`：初始化即建元数据行，不再引入第二个只描述同一对象的 ID。草案里
+  "先拿 `upload_id`、`complete` 之后才出 `file_id`"的两段式没有保留。
+- 上传计划带 `mode`（`DIRECT`/`PROXY`）与必须照发的 `headers`：两种方式由服务端按大小判定，调用方不选。
+  代理上传因此不需要再调 `complete`。
+- 不提供 `GET /api/v1/files/{file_id}` 这类元数据查询接口。业务侧的文件由各归属模块在自己的响应里
+  内联 `file_id` 与展示字段（#7 课件、#11 导出、#29 证据），避免出现第二个"谁有权看这份文件"的判定入口；
+  跨模块要判读取范围时复用 `FileService.readable`。
+- `url` 与 `expires_at` 只出现在上传计划与两个 `-url` 接口里，不混进可缓存的元数据响应。
 
 ## 8. AI 评阅任务与结果（#10–#15）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `POST /api/v1/ai-reviews/jobs` | 发起单份或批量评阅（202 + `job_id`） |
-| `GET /api/v1/ai-reviews/jobs/{job_id}` | 任务状态与进度快照 |
-| `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流（格式见规范第 9 节） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评 |
-| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项 |
-| `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表与创建（#15） |
-| `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改 |
-| `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本（#15） |
-| `GET /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规历史版本 |
+| 方法与路径 | 用途 | 状态 |
+|---|---|---|
+| `POST /api/v1/ai-reviews/jobs` | 受理一批报告的评阅（202 + 任务快照） | #10 已实现 |
+| `GET /api/v1/ai-reviews/jobs/{job_id}` | 任务状态与进度快照 | #10 已实现 |
+| `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流（格式见规范第 9 节） | #10 已实现 |
+| `POST /api/v1/ai-reviews/jobs/{job_id}/resume` | 中断恢复：只重放确实没人管了的行 | #10 已实现 |
+| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评 | 草案（#13/#15） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置） | 草案（#14） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项 | 草案（#14） |
+| `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表与创建 | 草案（#15） |
+| `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改 | 草案（#15） |
+| `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本 | 草案（#15） |
+| `GET /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规历史版本 | 草案（#15） |
+
+与草案的两处偏差，已回写规范第 9 节：
+
+- 任务标识是 `data.id`（标准资源沿用 `ID` 约定），不是草案里的 `data.job_id`。
+- 请求体不带 `experiment_id`：实验任务由报告反推并要求全体一致，入参是 `report_ids`（1..500）+ 可选 `rubric_version_id`。
 
 ## 9. 教师复核与成绩确认（#16）
 
@@ -137,7 +180,7 @@
 
 ---
 
-## 11. 示例：一次完整的批量评阅交互
+## 11. 示例：一次完整的批量评阅交互（#10 已实现）
 
 ```http
 POST /api/v1/ai-reviews/jobs
@@ -145,7 +188,7 @@ Authorization: Bearer <teacher-token>
 Idempotency-Key: 7d2a1e9c-2f31-4b6a-9c11-0d5e7f1a3b22
 Content-Type: application/json
 
-{ "experiment_id": 12, "report_ids": [18, 19, 20], "rubric_id": 5 }
+{ "report_ids": [18, 19, 20], "rubric_version_id": 5 }
 ```
 
 ```http
@@ -154,11 +197,18 @@ X-Request-ID: 3c9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b
 
 {
   "code": "OK",
-  "message": "评阅任务已受理",
-  "data": { "job_id": "8891", "total": 3, "status": "QUEUED" },
+  "message": "success",
+  "data": {
+    "id": 8891, "status": "QUEUED", "stage": "QUEUED", "progress": 0,
+    "total": 3, "succeeded": 0, "failed": 0, "error_code": null,
+    "started_at": null, "finished_at": null, "updated_at": "2026-11-13T14:02:01.000Z"
+  },
   "request_id": "3c9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b"
 }
 ```
+
+同一个 `Idempotency-Key` 再点一次返回同一个 `data.id`，不会排第二遍队；换一份报告列表也一样——
+**键代表这次动作，不代表这批报告**。
 
 ```http
 GET /api/v1/ai-reviews/jobs/8891/events
@@ -168,10 +218,34 @@ Authorization: Bearer <teacher-token>
 
 ```text
 event: progress
-data: {"job_id":"8891","stage":"MODEL_CALL","progress":62,"message":"第 2/3 份正在生成维度评价","updated_at":"2026-11-13T14:02:11.000Z"}
+data: {"id":8891,"status":"RUNNING","stage":"MODEL_CALL","progress":62,"total":3,"succeeded":1,"failed":0,"error_code":null,"started_at":"2026-11-13T14:02:05.000Z","finished_at":null,"updated_at":"2026-11-13T14:02:11.000Z","message":"已完成 2/3 份，模型评阅"}
+
+: heartbeat
+
+event: done
+data: {"id":8891,"status":"COMPLETED","stage":"COMPLETED","progress":100,"total":3,"succeeded":3,"failed":0,"error_code":null,"started_at":"2026-11-13T14:02:05.000Z","finished_at":"2026-11-13T14:03:40.000Z","updated_at":"2026-11-13T14:03:40.000Z","message":"全部完成，共 3 份"}
+
 ```
 
-## 12. 示例：状态冲突错误
+连上第一帧就是当前状态，因此重连不需要先查一次快照；`done`/`failed` 之后服务端收线，客户端以事件名为停止条件。
+
+```http
+POST /api/v1/ai-reviews/jobs/8891/resume
+Authorization: Bearer <teacher-token>
+
+HTTP/1.1 202 Accepted
+{
+  "code": "OK",
+  "message": "success",
+  "data": { "job_id": 8891, "replayed": 2, "skipped_succeeded": 1, "skipped_in_flight": 0, "skipped_exhausted": 0, "status": "RUNNING" },
+  "request_id": "..."
+}
+```
+
+中断恢复的入口是给"批次跑到一半 Worker 挂了"准备的：正在算的行不动，只重排 `QUEUED`、预算内的 `FAILED`
+和超过 `CELERY_ITEM_STALE_AFTER_S` 判定为卡死的行。没有可重放的行时返回 `409 AI_JOB_NOT_RESUMABLE`。
+
+## 12. 示例：状态冲突错误（#9 已实现）
 
 ```http
 POST /api/v1/reports/18/submit
@@ -182,9 +256,14 @@ HTTP/1.1 409 Conflict
   "code": "REPORT_ALREADY_SUBMITTED",
   "message": "该报告已提交，如需修改请先撤回",
   "data": null,
-  "details": { "submitted_at": "2026-11-13T14:00:02.000Z" },
+  "details": {
+    "report_id": 18,
+    "status": "SUBMITTED",
+    "submitted_at": "2026-11-13T14:00:02.000Z"
+  },
   "request_id": "..."
 }
 ```
 
 `REPORT_ALREADY_SUBMITTED` 由 #9 在 `modules/reports/errors.py` 定义并登记到 [error-codes.md](error-codes.md)。
+文案与 `details` 的三个键都是契约的一部分：前端据此显示"先撤回"的按钮，并把上次提交时间原样报出来。
