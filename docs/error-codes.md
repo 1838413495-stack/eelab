@@ -105,6 +105,36 @@
   记 `AI_RUBRIC_VERSION_MISSING`；评分结构违约记 `AI_STRUCTURED_OUTPUT_INVALID`。
 - 量规归属越权复用核心 `AUTH_FORBIDDEN`，不另立码（与 `ai_review` 既有口径一致）。
 
+## 教师复核与发布（`REVIEW_` / `GRADE_PUBLICATION_`，#16 已实现，定义在 `app/modules/review/errors.py`、`app/modules/grades/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `REVIEW_NOT_FOUND` | 404 | 尚未开始复核会话，或要发布的报告不存在 | `{"report_id": ...}` 或 `{"report_ids": [...]}` |
+| `REVIEW_REPORT_NOT_REVIEWABLE` | 409 | 报告不在待复核状态 | `{"report_id": ..., "status": ...}` |
+| `REVIEW_AI_RESULT_NOT_FOUND` | 404 | 报告还没有可用的 AI 评阅结果 | `{"report_id": ...}` |
+| `REVIEW_AI_RESULT_STALE` | 409 | 会话绑定的 AI 结果已被新评阅取代或对不上当前提交版本 | `{"report_id": ...}` |
+| `REVIEW_RUBRIC_VERSION_STALE` | 409 | 会话所用量规版本已非生效版本（`SUPERSEDED`/缺失） | `{"report_id": ..., "rubric_version_id": ...}` |
+| `REVIEW_ALREADY_CONFIRMED` | 409 | 复核已确认（重复确认、并发抢先或确认后继续编辑） | `{"review_id": ...}` |
+| `REVIEW_NOT_CONFIRMABLE` | 409 | 确认闸门未过 | `{"reasons": [...], "missing_dimension_ids": [...], "unresolved_high_count": ...}` |
+| `REVIEW_DIMENSION_SCORE_INVALID` | 400 | 维度缺失/未知/超出满分 | 对应 id 列表或 `{dimension_id, max_score}` |
+| `REVIEW_SCORE_REASON_REQUIRED` | 400 | 覆盖 AI 建议分未写理由 | `{"dimension_id": ...}` |
+| `REVIEW_UNCERTAINTY_NOT_FOUND` | 404 | 不确定项不存在或不属于该报告 | `{"uncertainty_id": ..., "report_id": ...}` |
+| `REVIEW_UNCERTAINTY_ALREADY_RESOLVED` | 409 | 不确定项已被裁决 | `{"uncertainty_id": ..., "status": ...}` |
+| `GRADE_PUBLICATION_NOT_FOUND` | 404 | 发布批次不存在 | `{"publication_id": ...}` |
+| `GRADE_PUBLICATION_EMPTY` | 400 | 空批次（当前由 `report_ids` 最少一项的契约校验兜住） | `null` |
+| `GRADE_PUBLICATION_IDEMPOTENCY_CONFLICT` | 409 | `Idempotency-Key` 已被他人用过 | `{"idempotency_key": ...}` |
+| `GRADE_REVIEW_NOT_CONFIRMED` | 409 | 报告没有已确认的复核记录或缺少量规版本引用 | `{"report_ids": [...]}` |
+| `GRADE_PUBLICATION_NOT_READY` | 409 | 状态不符：报告未确认/不在班/草稿被撤回后再发布等 | `{"report_ids": [...], "publication_id": ...}` |
+| `GRADE_PUBLICATION_ALREADY_PUBLISHED` | 409 | 批次已发布（并发或重复提交） | `{"publication_id": ...}` |
+| `GRADE_PUBLICATION_REVOKED` | 409 | 批次已撤回，需新建草稿重发 | `{"publication_id": ...}` |
+
+- 报告状态机自身的拒绝仍走 `REPORT_STATE_INVALID` / `REPORT_ALREADY_SUBMITTED`（#9 的口径），
+  `REVIEW_*` 只描述复核业务规则的失败。
+- 越权与数据范围复用 `AUTH_FORBIDDEN`；发布对"报告不存在"复用 `REVIEW_NOT_FOUND` 语义族是刻意的：
+  调用方分支都是"这批 id 有问题"，不关心是哪个模块先查到的。
+- `REVIEW_SCORE_REASON_REQUIRED` 只在**覆盖 AI 建议分**（含 AI 判了 `NEEDS_HUMAN_REVIEW`、
+  教师首次给分）时触发；原样采纳不强制理由。
+
 ## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
 
 | code | HTTP | 含义 | `details` |
@@ -220,8 +250,8 @@
 | `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
 | `FILE_` | `files` #8 | 已定稿，见上节 |
 | `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_STRUCTURED_OUTPUT_INVALID`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`、`AI_REPORT_NOT_FOUND`、`AI_REPORT_VERSION_NOT_FOUND`、`AI_RUBRIC_VERSION_MISSING`（#10 已定稿的 `AI_JOB_*`、#12 已定稿的适配层码与 #15 已定稿的 `AI_RUBRIC_*` 八个码见上节） |
-| `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
-| `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
+| `REVIEW_` | `review` #16 | 已定稿的十一个码见上节 |
+| `GRADE_` | `grades` #16、#17 | #16 已定稿的 `GRADE_PUBLICATION_*` 与 `GRADE_REVIEW_NOT_CONFIRMED` 见上节；#17 预留 `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
 
 ## 特殊约定
 

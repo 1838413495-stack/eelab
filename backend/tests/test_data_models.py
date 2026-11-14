@@ -11,6 +11,7 @@ import importlib
 import re
 from pathlib import Path
 
+import pytest
 from sqlalchemy import JSON, BigInteger, CheckConstraint, Enum, Index, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase
 
@@ -162,16 +163,32 @@ def test_enum_values_are_upper_snake_case() -> None:
                 assert not bad, f"{table.name}.{column.name} 枚举值不合规: {bad}"
 
 
-def test_migration_enum_word_table_matches_the_model_order() -> None:
-    """MySQL 的 ENUM 按位置存取：#9 手写的词表与模型声明顺序差一项，历史行就静默读成另一个状态，
+# 手改枚举词表的迁移：位置漂移在 MySQL 上是静默的数据损坏，词表必须与模型逐位一致。
+ENUM_WORD_TABLES = [
+    (
+        "b7e91f4d2a6c_report_submission.py",
+        "STATUS_NEW",
+        ("reports", "status"),
+    ),
+    (
+        "2f6c48ab91d3_publication_draft_batches.py",
+        "PUBLICATION_NEW",
+        ("grade_publications", "status"),
+    ),
+]
+
+
+@pytest.mark.parametrize(("migration_file", "constant", "column_ref"), ENUM_WORD_TABLES)
+def test_migration_enum_word_table_matches_the_model_order(
+    migration_file: str, constant: str, column_ref: tuple[str, str]
+) -> None:
+    """MySQL 的 ENUM 按位置存取：手写的词表与模型声明顺序差一项，历史行就静默读成另一个状态，
     而测试用的 SQLite 把 ENUM 存成 VARCHAR，事后看不出错位。"""
-    source = (
-        BACKEND_ROOT / "alembic" / "versions" / "b7e91f4d2a6c_report_submission.py"
-    ).read_text(encoding="utf-8")
-    block = re.search(r"STATUS_NEW = \((.*?)\)", source, re.DOTALL)
-    assert block, "迁移里找不到 STATUS_NEW，词表若换了写法需同步这条检查"
+    source = (BACKEND_ROOT / "alembic" / "versions" / migration_file).read_text(encoding="utf-8")
+    block = re.search(rf"{constant} = \((.*?)\)", source, re.DOTALL)
+    assert block, f"迁移里找不到 {constant}，词表若换了写法需同步这条检查"
     declared = re.findall(r'"([A-Z][A-Z0-9_]*)"', block.group(1))
-    status_column = Base.metadata.tables["reports"].columns["status"]
+    status_column = Base.metadata.tables[column_ref[0]].columns[column_ref[1]]
     assert declared == list(status_column.type.enums), (
         f"迁移词表 {declared} 与模型 {list(status_column.type.enums)} 顺序不一致"
     )
@@ -270,7 +287,7 @@ def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
 def test_column_count_matches_migration_baseline() -> None:
     """表数或列总数变化说明基线迁移需要重新生成或补一次手写迁移。"""
     assert len(Base.metadata.tables) == 42
-    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 434
+    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 435
 
 
 def test_audit_table_carries_no_foreign_keys() -> None:
