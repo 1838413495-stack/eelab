@@ -244,14 +244,16 @@ def downgrade() -> None:
     op.drop_table("report_import_items")
     op.drop_table("report_anomalies")
 
-    # file_id 索引随列删除；不单独 DROP INDEX。
+    # file_id 索引属于既有表，先断开外键后显式删除，再删除列。
     op.drop_constraint("fk_report_versions_file_id_files", "report_versions", type_="foreignkey")
+    op.drop_index(op.f("ix_report_versions_file_id"), table_name="report_versions")
     op.drop_column("report_versions", "updated_at")
     op.drop_column("report_versions", "file_id")
 
     op.drop_constraint(
         "fk_reports_import_batch_id_report_import_batches", "reports", type_="foreignkey"
     )
+    op.drop_index(op.f("ix_reports_import_batch_id"), table_name="reports")
     op.drop_column("reports", "import_batch_id")
     op.drop_column("reports", "parse_attempts")
 
