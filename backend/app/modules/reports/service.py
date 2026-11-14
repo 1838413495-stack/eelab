@@ -886,6 +886,42 @@ class ReportService:
         self.db.commit()
         return report
 
+    def mark_published(self, *, actor: CurrentUser, report_ids: Sequence[int]) -> int:
+        """#16 发布动作：把 ``CONFIRMED`` 报告推进到 ``PUBLISHED``，已发布的幂等跳过。
+
+        **不自己 commit**——GradeService 要把批次状态与报告状态钉进同一个事务：
+        发布一半崩掉只能出现"批次仍未发布"，不能出现"批次发布了但报告还挂着待发布"。
+        撤销发布不回退报告状态（grades 基线口径："撤回发布只动 grade_publications.status"）。
+        """
+        if not report_ids:
+            return 0
+        rows = list(self.db.scalars(select(Report).where(Report.id.in_(list(report_ids)))).all())
+        found = {row.id for row in rows}
+        missing = sorted(set(report_ids) - found)
+        if missing:
+            raise report_not_found(missing[0])
+        changed = 0
+        for report in rows:
+            if report.status is ReportStatus.PUBLISHED:
+                continue
+            self._assert_reviewer(actor, report)
+            if ReportStatus.PUBLISHED not in TRANSITIONS[report.status]:
+                raise state_invalid(report.id, str(report.status), "publish")
+            report.status = ReportStatus.PUBLISHED
+            report.updated_by = actor.user_id
+            report.updated_at = utc_now()
+            record_operation(
+                self.db,
+                action="report.publish",
+                target_type=AUDIT_TARGET_TYPE,
+                actor_id=actor.user_id,
+                actor_role=actor.role,
+                target_id=report.id,
+                detail={"version": report.submitted_version},
+            )
+            changed += 1
+        return changed
+
     def reparse(self, *, actor: CurrentUser, report_id: int) -> Report:
         """重新解析：把已提交的报告重新排进解析队列。
 

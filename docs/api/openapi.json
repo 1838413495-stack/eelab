@@ -124,6 +124,36 @@
         "title": "ApiResponse[ClassStudentsSyncOut]",
         "type": "object"
       },
+      "ApiResponse_CommentRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommentRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[CommentRead]",
+        "type": "object"
+      },
       "ApiResponse_CourseOut_": {
         "properties": {
           "code": {
@@ -634,6 +664,36 @@
         "title": "ApiResponse[PageData[MaterialOut]]",
         "type": "object"
       },
+      "ApiResponse_PageData_QueueItemRead__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_QueueItemRead_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[QueueItemRead]]",
+        "type": "object"
+      },
       "ApiResponse_PageData_ReportAnomalyOut__": {
         "properties": {
           "code": {
@@ -904,6 +964,66 @@
         "title": "ApiResponse[PageData[UserOut]]",
         "type": "object"
       },
+      "ApiResponse_PublicationDetailRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicationDetailRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PublicationDetailRead]",
+        "type": "object"
+      },
+      "ApiResponse_PublicationRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicationRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PublicationRead]",
+        "type": "object"
+      },
       "ApiResponse_ReportAnomalyOut_": {
         "properties": {
           "code": {
@@ -1084,6 +1204,36 @@
         "title": "ApiResponse[ResumeReviewJobOut]",
         "type": "object"
       },
+      "ApiResponse_ReviewDetailRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDetailRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ReviewDetailRead]",
+        "type": "object"
+      },
       "ApiResponse_ReviewJobOut_": {
         "properties": {
           "code": {
@@ -1112,6 +1262,36 @@
           }
         },
         "title": "ApiResponse[ReviewJobOut]",
+        "type": "object"
+      },
+      "ApiResponse_ReviewSessionRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSessionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ReviewSessionRead]",
         "type": "object"
       },
       "ApiResponse_RoleChangeOut_": {
@@ -1322,6 +1502,36 @@
           }
         },
         "title": "ApiResponse[TeachingClassOut]",
+        "type": "object"
+      },
+      "ApiResponse_UncertaintyResolutionRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UncertaintyResolutionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[UncertaintyResolutionRead]",
         "type": "object"
       },
       "ApiResponse_UnderstandingJobRead_": {
@@ -1698,6 +1908,138 @@
         "title": "CodeLineRange",
         "type": "object"
       },
+      "CommentCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "dimension_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility",
+            "default": "STUDENT"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "CommentCreateRequest",
+        "type": "object"
+      },
+      "CommentRead": {
+        "properties": {
+          "author_id": {
+            "title": "Author Id",
+            "type": "integer"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "dimension_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "review_id": {
+            "title": "Review Id",
+            "type": "integer"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/CommentVisibility"
+          }
+        },
+        "required": [
+          "id",
+          "review_id",
+          "dimension_id",
+          "section_key",
+          "content",
+          "visibility",
+          "author_id",
+          "created_at"
+        ],
+        "title": "CommentRead",
+        "type": "object"
+      },
+      "CommentVisibility": {
+        "enum": [
+          "TEACHER_ONLY",
+          "STUDENT"
+        ],
+        "title": "CommentVisibility",
+        "type": "string"
+      },
+      "ConfirmReviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "ConfirmReviewRequest",
+        "type": "object"
+      },
       "ConfirmTaskDraftRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1979,6 +2321,56 @@
           "title"
         ],
         "title": "CreateMaterialRequest",
+        "type": "object"
+      },
+      "CreatePublicationRequest": {
+        "additionalProperties": false,
+        "description": "建发布草稿：一个实验任务（可限定教学班）内的一批已确认报告。",
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "experiment_id": {
+            "minimum": 1.0,
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "report_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Report Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment_id",
+          "report_ids"
+        ],
+        "title": "CreatePublicationRequest",
         "type": "object"
       },
       "CreateReportRequest": {
@@ -2286,6 +2678,48 @@
           "rationale"
         ],
         "title": "DimensionScoreRead",
+        "type": "object"
+      },
+      "DimensionScoreUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "dimension_id": {
+            "minimum": 1.0,
+            "title": "Dimension Id",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "dimension_id",
+          "score"
+        ],
+        "title": "DimensionScoreUpdate",
         "type": "object"
       },
       "DraftOut": {
@@ -4335,6 +4769,37 @@
         "title": "PageData[MaterialOut]",
         "type": "object"
       },
+      "PageData_QueueItemRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItemRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[QueueItemRead]",
+        "type": "object"
+      },
       "PageData_ReportAnomalyOut_": {
         "properties": {
           "items": {
@@ -5129,6 +5594,213 @@
         "title": "ParsedReportBlock",
         "type": "object"
       },
+      "PublicationDetailRead": {
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicationItemRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "publisher_id": {
+            "title": "Publisher Id",
+            "type": "integer"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_count": {
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_id",
+          "class_id",
+          "publisher_id",
+          "status",
+          "total_count",
+          "note",
+          "published_at",
+          "revoked_at",
+          "created_at"
+        ],
+        "title": "PublicationDetailRead",
+        "type": "object"
+      },
+      "PublicationItemRead": {
+        "properties": {
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "rubric_version_id": {
+            "title": "Rubric Version Id",
+            "type": "integer"
+          },
+          "student_id": {
+            "title": "Student Id",
+            "type": "integer"
+          },
+          "total_score": {
+            "title": "Total Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_id",
+          "student_id",
+          "rubric_version_id",
+          "total_score"
+        ],
+        "title": "PublicationItemRead",
+        "type": "object"
+      },
+      "PublicationRead": {
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "publisher_id": {
+            "title": "Publisher Id",
+            "type": "integer"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_count": {
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_id",
+          "class_id",
+          "publisher_id",
+          "status",
+          "total_count",
+          "note",
+          "published_at",
+          "revoked_at",
+          "created_at"
+        ],
+        "title": "PublicationRead",
+        "type": "object"
+      },
       "PublishExperimentRequest": {
         "properties": {
           "class_ids": {
@@ -5145,6 +5817,101 @@
           "class_ids"
         ],
         "title": "PublishExperimentRequest",
+        "type": "object"
+      },
+      "QueueItemRead": {
+        "description": "复核队列的一行：报告、发起会话情况与闸门计数，前端据此排优先级。",
+        "properties": {
+          "ai_result_id": {
+            "title": "Ai Result Id",
+            "type": "integer"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "needs_human_review_count": {
+            "title": "Needs Human Review Count",
+            "type": "integer"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "report_status": {
+            "title": "Report Status",
+            "type": "string"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          },
+          "review_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Status"
+          },
+          "student_id": {
+            "title": "Student Id",
+            "type": "integer"
+          },
+          "student_name": {
+            "title": "Student Name",
+            "type": "string"
+          },
+          "submitted_version": {
+            "title": "Submitted Version",
+            "type": "integer"
+          },
+          "suggested_total_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Total Score"
+          },
+          "unresolved_high_count": {
+            "title": "Unresolved High Count",
+            "type": "integer"
+          },
+          "unresolved_medium_count": {
+            "title": "Unresolved Medium Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "report_id",
+          "experiment_id",
+          "student_id",
+          "student_name",
+          "submitted_version",
+          "report_status",
+          "review_id",
+          "review_status",
+          "ai_result_id",
+          "suggested_total_score",
+          "needs_human_review_count",
+          "unresolved_high_count",
+          "unresolved_medium_count"
+        ],
+        "title": "QueueItemRead",
         "type": "object"
       },
       "ReportAnomalyKind": {
@@ -5548,6 +6315,57 @@
         "title": "ReportOut",
         "type": "object"
       },
+      "ReportReviewSnapshotRead": {
+        "description": "聚合视图里的报告头：只给工作台需要的最小集，正文由 #29 另走 reports 接口。",
+        "properties": {
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "title": "Student Id",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_version": {
+            "title": "Submitted Version",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_id",
+          "experiment_id",
+          "student_id",
+          "title",
+          "status",
+          "submitted_version",
+          "submitted_at"
+        ],
+        "title": "ReportReviewSnapshotRead",
+        "type": "object"
+      },
       "ReportSource": {
         "enum": [
           "ONLINE",
@@ -5826,6 +6644,34 @@
         "title": "ResolveAnomalyRequest",
         "type": "object"
       },
+      "ResolveUncertaintyRequest": {
+        "additionalProperties": false,
+        "description": "教师对不确定项的裁决。``UNRESOLVED`` 不许被写回——那是 AI 产出的初始态。",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "pattern": "^(ACCEPTED|OVERRIDDEN)$",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ResolveUncertaintyRequest",
+        "type": "object"
+      },
       "ResultStatus": {
         "enum": [
           "PENDING_REVIEW",
@@ -5891,6 +6737,93 @@
           }
         },
         "title": "ReturnRequest",
+        "type": "object"
+      },
+      "ReviewDetailRead": {
+        "properties": {
+          "ai_result": {
+            "$ref": "#/components/schemas/EvidenceAnalysisResultRead"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentRead"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/ReviewGateRead"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ReportReviewSnapshotRead"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSessionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacher_scores": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherDimensionScoreRead"
+            },
+            "title": "Teacher Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "report",
+          "review",
+          "ai_result",
+          "gate"
+        ],
+        "title": "ReviewDetailRead",
+        "type": "object"
+      },
+      "ReviewGateRead": {
+        "properties": {
+          "ai_result_stale": {
+            "default": false,
+            "title": "Ai Result Stale",
+            "type": "boolean"
+          },
+          "can_confirm": {
+            "title": "Can Confirm",
+            "type": "boolean"
+          },
+          "missing_dimension_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Missing Dimension Ids",
+            "type": "array"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "rubric_version_stale": {
+            "default": false,
+            "title": "Rubric Version Stale",
+            "type": "boolean"
+          },
+          "unresolved_high_count": {
+            "default": 0,
+            "title": "Unresolved High Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "can_confirm"
+        ],
+        "title": "ReviewGateRead",
         "type": "object"
       },
       "ReviewJobOut": {
@@ -5976,6 +6909,132 @@
           "updated_at"
         ],
         "title": "ReviewJobOut",
+        "type": "object"
+      },
+      "ReviewMode": {
+        "description": "逐项完整复核 / 重点疑点复核（契约 ``GET /reviews/queue?mode=``）。",
+        "enum": [
+          "FULL",
+          "FOCUS"
+        ],
+        "title": "ReviewMode",
+        "type": "string"
+      },
+      "ReviewSessionRead": {
+        "description": "响应里的会话形状。\n\n``started_at`` 可空是刻意的：Core 条件更新（防并发那次 ``UPDATE``）只写显式列，\nORM 的 ``onupdate`` 管不到它——若把 ``updated_at`` 定成必填，确认后的自校验会炸一个\n\"响应缺字段\"，把成功的确认变成 500。",
+        "properties": {
+          "ai_result_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Result Id"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ReviewMode"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "review_id": {
+            "title": "Review Id",
+            "type": "integer"
+          },
+          "reviewer_id": {
+            "title": "Reviewer Id",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Score"
+          }
+        },
+        "required": [
+          "review_id",
+          "report_id",
+          "experiment_id",
+          "reviewer_id",
+          "ai_result_id",
+          "mode",
+          "status",
+          "total_score",
+          "started_at",
+          "confirmed_at",
+          "note"
+        ],
+        "title": "ReviewSessionRead",
+        "type": "object"
+      },
+      "RevokePublicationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "RevokePublicationRequest",
         "type": "object"
       },
       "RoleChangeOut": {
@@ -6728,6 +7787,17 @@
         "title": "SignedUrlOut",
         "type": "object"
       },
+      "StartReviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/ReviewMode",
+            "default": "FULL"
+          }
+        },
+        "title": "StartReviewRequest",
+        "type": "object"
+      },
       "TableCellLocation": {
         "additionalProperties": false,
         "properties": {
@@ -6996,6 +8066,82 @@
         ],
         "title": "TaskFieldStatus",
         "type": "string"
+      },
+      "TeacherDimensionScoreRead": {
+        "properties": {
+          "ai_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Score"
+          },
+          "dimension_id": {
+            "title": "Dimension Id",
+            "type": "integer"
+          },
+          "is_overridden": {
+            "title": "Is Overridden",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "dimension_id",
+          "key",
+          "name",
+          "max_score",
+          "ai_score",
+          "score",
+          "is_overridden",
+          "verdict"
+        ],
+        "title": "TeacherDimensionScoreRead",
+        "type": "object"
       },
       "TeacherFieldUpdateInput": {
         "additionalProperties": false,
@@ -7473,6 +8619,48 @@
         "title": "UncertaintyRecordRead",
         "type": "object"
       },
+      "UncertaintyResolutionRead": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "resolved_by",
+          "resolved_at"
+        ],
+        "title": "UncertaintyResolutionRead",
+        "type": "object"
+      },
       "UncertaintySeverity": {
         "enum": [
           "LOW",
@@ -7746,6 +8934,26 @@
           }
         },
         "title": "UpdateCourseRequest",
+        "type": "object"
+      },
+      "UpdateDimensionScoresRequest": {
+        "additionalProperties": false,
+        "description": "全量提交本会话的维度分（PUT 语义）：漏一个维度就是缺一个 400，不做部分合并。",
+        "properties": {
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionScoreUpdate"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scores"
+        ],
+        "title": "UpdateDimensionScoresRequest",
         "type": "object"
       },
       "UpdateExperimentRequest": {
@@ -12696,6 +13904,777 @@
         "summary": "Withdraw Report",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/v1/reviews/batches": {
+      "post": {
+        "description": "建发布草稿：逐份校验最新复核已确认，并当场冻结分数快照。",
+        "operationId": "create_publication_batch_api_v1_reviews_batches_post",
+        "parameters": [
+          {
+            "description": "重复提交拿回同一草稿批次",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "重复提交拿回同一草稿批次",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PublicationDetailRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Publication Batch",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/batches/{batch_id}": {
+      "get": {
+        "operationId": "get_publication_batch_api_v1_reviews_batches__batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PublicationDetailRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Publication Batch",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/batches/{batch_id}/publish": {
+      "post": {
+        "description": "正式发布：批次转 ``PUBLISHED`` 并把报告推进到 ``PUBLISHED``（同一事务）。",
+        "operationId": "publish_batch_api_v1_reviews_batches__batch_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PublicationRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Batch",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/batches/{batch_id}/revoke": {
+      "post": {
+        "description": "撤回发布：只动批次状态，历史快照原样保留（重发=新批次，不改旧账）。",
+        "operationId": "revoke_batch_api_v1_reviews_batches__batch_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokePublicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PublicationRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Batch",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/queue": {
+      "get": {
+        "operationId": "list_queue_api_v1_reviews_queue_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Experiment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReviewMode",
+              "default": "FULL"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_QueueItemRead__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Queue",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/reports/{report_id}": {
+      "get": {
+        "description": "工作台聚合视图：报告头 + AI 结果（含 scores/evidences/uncertainties）+ 教师分 + 闸门。",
+        "operationId": "get_review_detail_api_v1_reviews_reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReviewDetailRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Review Detail",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/reports/{report_id}/comments": {
+      "post": {
+        "operationId": "add_comment_api_v1_reviews_reports__report_id__comments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CommentRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Comment",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/reports/{report_id}/confirm": {
+      "post": {
+        "description": "确认复核：闸门全绿 + 服务端重算总分 + 报告推进 ``CONFIRMED``。",
+        "operationId": "confirm_review_api_v1_reviews_reports__report_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReviewSessionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Review",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/reports/{report_id}/dimension-scores": {
+      "put": {
+        "description": "全量提交启用维度的教师分；每次真实改动落一行 ``score_changes``。",
+        "operationId": "update_dimension_scores_api_v1_reviews_reports__report_id__dimension_scores_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDimensionScoresRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReviewSessionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Dimension Scores",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/reports/{report_id}/start": {
+      "post": {
+        "description": "开始（或恢复）本人的复核会话；重复调用拿回同一条 ``IN_PROGRESS``。",
+        "operationId": "start_review_api_v1_reviews_reports__report_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReviewSessionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Review",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/reviews/reports/{report_id}/uncertainties/{uncertainty_id}/resolve": {
+      "post": {
+        "description": "不确定项裁决（evidence-schema 3.2）：只有教师能动，``HIGH`` 清零前确认接口拒绝。",
+        "operationId": "resolve_uncertainty_api_v1_reviews_reports__report_id__uncertainties__uncertainty_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "uncertainty_id",
+            "required": true,
+            "schema": {
+              "title": "Uncertainty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveUncertaintyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_UncertaintyResolutionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Uncertainty",
+        "tags": [
+          "review"
         ]
       }
     },

@@ -27,6 +27,9 @@ from app.db.types import UTCDateTime
 
 
 class PublicationStatus(StrEnum):
+    """#16：先 ``DRAFT`` 冻结快照并校验复核齐备，确认无误才转 ``PUBLISHED``。"""
+
+    DRAFT = "DRAFT"
     PUBLISHED = "PUBLISHED"
     REVOKED = "REVOKED"
 
@@ -49,6 +52,7 @@ class GradePublication(IdMixin, TimestampMixin, Base):
         Index(
             "ix_grade_publications_experiment_class_status", "experiment_id", "class_id", "status"
         ),
+        UniqueConstraint("idempotency_key", name="uq_grade_publications_idempotency_key"),
     )
 
     experiment_id: Mapped[int] = mapped_column(
@@ -62,11 +66,12 @@ class GradePublication(IdMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="RESTRICT", onupdate="RESTRICT"), index=True
     )
     status: Mapped[PublicationStatus] = mapped_column(
-        Enum(PublicationStatus), nullable=False, default=PublicationStatus.PUBLISHED
+        Enum(PublicationStatus), nullable=False, default=PublicationStatus.DRAFT
     )
     total_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     note: Mapped[str | None] = mapped_column(String(500))
-    published_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(64))
+    published_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 

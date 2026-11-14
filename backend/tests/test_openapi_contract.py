@@ -77,6 +77,18 @@ EXPECTED_PATHS = {
     "/api/v1/ai-reviews/rubrics/{rubric_id}/versions",
     "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}",
     "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}/confirm",
+    # #16：教师复核动线与发布批次（批阅工作台 #29 的后端）
+    "/api/v1/reviews/queue",
+    "/api/v1/reviews/reports/{report_id}",
+    "/api/v1/reviews/reports/{report_id}/start",
+    "/api/v1/reviews/reports/{report_id}/dimension-scores",
+    "/api/v1/reviews/reports/{report_id}/comments",
+    "/api/v1/reviews/reports/{report_id}/uncertainties/{uncertainty_id}/resolve",
+    "/api/v1/reviews/reports/{report_id}/confirm",
+    "/api/v1/reviews/batches",
+    "/api/v1/reviews/batches/{batch_id}",
+    "/api/v1/reviews/batches/{batch_id}/publish",
+    "/api/v1/reviews/batches/{batch_id}/revoke",
 }
 
 

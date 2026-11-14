@@ -170,14 +170,29 @@
 
 ## 9. 教师复核与成绩确认（#16）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `GET /api/v1/reviews/queue?experiment_id=&mode=` | 复核队列，`mode` 为 `FULL`/`FOCUS` |
-| `GET /api/v1/reviews/reports/{report_id}` | 报告 + AI 草案 + 证据聚合视图 |
-| `PUT /api/v1/reviews/reports/{report_id}/dimension-scores` | 调整维度分数 |
-| `POST /api/v1/reviews/reports/{report_id}/comments` | 补充批语 |
-| `POST /api/v1/reviews/reports/{report_id}/confirm` | 确认评价，写入修改记录 |
-| `POST /api/v1/reviews/batches/{batch_id}/publish` | 批量发布成绩 |
+| 方法与路径 | 用途 | 状态 |
+|---|---|---|
+| `POST /api/v1/reviews/reports/{report_id}/start` | 开始/恢复本人复核会话（`{"mode": "FULL" \| "FOCUS"}`） | #16 已实现 |
+| `GET /api/v1/reviews/queue?experiment_id=&mode=&page=&page_size=` | 复核队列，`FOCUS` 只列有 `HIGH`/`MEDIUM` 未决疑点或 `NEEDS_HUMAN_REVIEW` 维度的报告 | #16 已实现 |
+| `GET /api/v1/reviews/reports/{report_id}` | 聚合视图：报告头 + `ai_result`（字段不改名，内嵌 #15 第 5 节三份数据）+ 教师分 + 批语 + **确认闸门 `gate`** | #16 已实现 |
+| `PUT /api/v1/reviews/reports/{report_id}/dimension-scores` | 全量提交启用维度教师分（PUT 语义，缺维度 400）；覆盖 AI 分必须带 `reason` | #16 已实现 |
+| `POST /api/v1/reviews/reports/{report_id}/comments` | 补充批语（可挂维度/章节，`visibility` 默认 `STUDENT`） | #16 已实现 |
+| `POST /api/v1/reviews/reports/{report_id}/uncertainties/{uncertainty_id}/resolve` | 疑点裁决：`ACCEPTED`/`OVERRIDDEN`（evidence-schema 3.2，教师专属） | #16 已实现 |
+| `POST /api/v1/reviews/reports/{report_id}/confirm` | 确认评价：闸门全绿 + 服务端重算总分 + 报告推进 `CONFIRMED` | #16 已实现 |
+| `POST /api/v1/reviews/batches` | 建发布草稿：逐份校验最新复核已确认并**当场冻结分数快照**，可带 `Idempotency-Key` | #16 已实现 |
+| `GET /api/v1/reviews/batches/{batch_id}` | 批次详情与逐份快照 | #16 已实现 |
+| `POST /api/v1/reviews/batches/{batch_id}/publish` | 批量发布成绩：批次 `DRAFT → PUBLISHED`，报告推进 `CONFIRMED → PUBLISHED`（同一事务） | #16 已实现 |
+| `POST /api/v1/reviews/batches/{batch_id}/revoke` | 撤回发布：只动批次状态，历史快照原样保留 | #16 已实现 |
+
+与草案的三处补充（不是偏差，是草案没写完的动作）：
+
+- 会话入口 `start` 按教师幂等：重复调用拿回自己的 `IN_PROGRESS` 会话；不同教师各开各的，
+  先确认者赢（条件更新），后来者拿 `REVIEW_ALREADY_CONFIRMED`。
+- 确认前必查的闸门（`gate.reasons` 与 confirm 的 409 details 同源）：启用维度分齐全、
+  分数不超维度满分、`HIGH + UNRESOLVED` 疑点清零、AI 结果与量规版本都还新鲜。
+  总分由服务端按 `score/max_score × weight` 重算，客户端传什么都不采信。
+- 发布是两步走（草稿 → 发布），因为验收要点"未经教师确认不发布成绩"要有一个可检查、
+  可幂等重放的中间态；重发=新批次，不改旧快照。成绩读取/导出接口（`/grades/*`）归 #17。
 
 ## 10. 成绩与教学分析（#17）
 
