@@ -45,6 +45,7 @@ from app.modules.experiments.models import (
     TemplateStatus,
 )
 from app.modules.grades import models as _grades_models  # noqa: F401
+from app.modules.grades.service import GradeService
 from app.modules.reports.models import Report, ReportStatus, ReportVersion, VersionKind
 from app.modules.reports.service import ReportService
 from app.modules.review import models as _review_models  # noqa: F401
@@ -353,7 +354,7 @@ def sent_tasks(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object,
 
     单元测试不开 broker（CI 也只有 MySQL service 容器），这里只记录"投了哪个任务、
     带什么参数"，让受理与恢复的用例能断言投递本身。#9 的提交与导入同样会投递解析任务，
-    两个 service 一起换掉，用例才不会在 ``send_task`` 上撞连接超时。
+    #17 的成绩导出也走同一条接缝，三个 service 一起换掉，用例才不会在 ``send_task`` 上撞连接超时。
     """
     calls: list[tuple[str, tuple[object, ...]]] = []
 
@@ -362,6 +363,7 @@ def sent_tasks(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object,
 
     monkeypatch.setattr(AiReviewService, "_send", fake_send)
     monkeypatch.setattr(ReportService, "_send", fake_send)
+    monkeypatch.setattr(GradeService, "_send", fake_send)
     return calls
 
 

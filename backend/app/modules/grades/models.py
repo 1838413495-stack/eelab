@@ -12,11 +12,13 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
+    Boolean,
     Enum,
     ForeignKey,
     Index,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     UniqueConstraint,
 )
@@ -105,6 +107,12 @@ class GradePublicationItem(IdMixin, CreatedAtMixin, Base):
         index=True,
     )
     total_score: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
+    # #17：快照指向产生它的确认复核会话。维度分与批语都挂在复核那一侧，
+    # 没有这一列，"维度表现"只能按"当时最新确认"去猜——统计要可复核，引用必须落在行上。
+    review_id: Mapped[int | None] = mapped_column(
+        ForeignKey("teacher_reviews.id", ondelete="RESTRICT", onupdate="RESTRICT"),
+        index=True,
+    )
 
 
 class GradeExport(IdMixin, TimestampMixin, Base):
@@ -129,6 +137,9 @@ class GradeExport(IdMixin, TimestampMixin, Base):
     status: Mapped[ExportStatus] = mapped_column(
         Enum(ExportStatus), nullable=False, default=ExportStatus.QUEUED
     )
+    # 导出口径要活到 Worker 重启之后：请求参数与重试预算都是行上的事实，不是内存状态。
+    include_comments: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
     file_id: Mapped[int | None] = mapped_column(
         ForeignKey("files.id", ondelete="RESTRICT", onupdate="RESTRICT"), index=True
     )

@@ -145,7 +145,7 @@ POST /ai-reviews/jobs  →  写 ai_review_jobs + 每份报告一行 ai_review_jo
 
 | 位置 | 职责 |
 |---|---|
-| `worker.py` | Celery 引导、队列常量与 `task_routes`；**任务名从定义它的 `modules/<name>/service.py` 导入**（`ai_review` 两个、#9 的 `reports.process_submission` 一个），路由表与投递处不可能各写各的 |
+| `worker.py` | Celery 引导、队列常量与 `task_routes`；**任务名从定义它的 `modules/<name>/service.py` 导入**（`ai_review` 两个、#9 的 `reports.process_submission` 一个、#17 的 `grades.export_grades` 一个），路由表与投递处不可能各写各的。导出复用 `default` 队列：它是数据库往返 + 一次渲染，不是模型配额瓶颈，不值得为它开第三条队列与改 `-Q` |
 | `modules/ai_review/service.py` | 事务边界：受理（含幂等回放）、行抢占与收尾、批次聚合、快照、可见范围、恢复 |
 | `modules/ai_review/tasks.py` | 任务体：只做"取这一行 → 跑流水线 → 写回"，异常按瞬时/永久/未知三类分流 |
 | `modules/ai_review/steps.py` | 阶段注册表 `PIPELINE`（`MATERIAL_PARSE`→`EVIDENCE_EXTRACT`→`MODEL_CALL`→`SCORING`），#11/#12 在此挂实现 |

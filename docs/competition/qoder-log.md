@@ -250,3 +250,34 @@ Qoder 实际工作：
 - 备份 stash `eelab-34-pre-desktop-only-sync-20261114` 的删除被权限策略拦截（需用户确认），条目暂保留，不影响交付物；待用户确认后删除。
 
 Commit / PR：尚未提交，仍待用户统一确认（整套 UI 跑通后提交）。
+
+### 16. C→B 同步：#34 推送与 #19 简报（2026-11-14）
+
+用户决策：
+
+- 暂停 #35，先核对前端同步面。核对结果：#19 OPEN 零评论、无前端分支/目录；#21/#22/#24 被 #34 阻塞、#23 被 #35 阻塞，而 #34 交付物此前不在远程。
+- 用户确认：现在单独提交推送 #34；简报发 #19 评论；为 #34 创建 PR。
+
+Qoder 实际工作：
+
+- 新分支 `feat/student-editor-ia`，commit `2a7d774`（原型三件套、`docs/student-editor-ia.md`、qoder-log、4 张桌面截图），推送 origin；创建 [PR #67](https://github.com/1838413495-stack/eelab/pull/67)（base main）。
+- 简报全文经用户过目确认后发 [#19 评论](https://github.com/1838413495-stack/eelab/issues/19#issuecomment-6880713336)：#19 主题/请求层输入（tokens v1.2、api-conventions）、编辑器线契约、内容块线预告（KaTeX + CodeMirror 6 边界）、分工（登录页留 #44）。
+- #35 随后恢复。
+
+Commit / PR：#34 已推送并建 PR #67（用户确认）；合并仍待人工 review。
+
+### 17. 内容块交互与视觉规范（issue #35，2026-11-14）
+
+用户决策：
+
+- C→B 同步完成后按连跑顺序恢复 #35。
+
+Qoder 实际工作：
+
+- `state.js`：块模型迁入 `reports.exp05.sections`（四态字段、caption/file/src/lang/code/head/rows；aux 编号前缀改派生）；localStorage key 升 v2。
+- `student.html` 编写视图重写：插入菜单七值；四态状态机与逐类校验（公式白名单渲染 + 实时提示、代码括号配对、表头/表题、图片/附件格式与容量）；模拟上传弹窗（格式/容量失败 → 错误态）；图表编号按文档顺序派生、增删重排；SVG 模拟截图（空载正弦/负载削顶/共射电路）；附件卡片与下载模拟。
+- 一致性修复：上传成功后补校验（空图题落错误态、必要项校验通过才完成）；错误态补「预览」重试；最小字号修到 12（公式上下标 75%、SVG 标签 13px、file-icon 12px）。
+- 新增 `docs/content-blocks.md`：序列化契约（四态与编号不写入正文）、状态机与冻结文案、编号/格式规范、Tiptap 节点/命令映射（正式 KaTeX + CodeMirror 6）、验收对照。
+- 验证：CDP 真实点击全断言通过（四态转换、编号 1/2/3 重排与回退、门槛 4/4、提交闭环、1440 无溢出、最小字号 12、三端零异常）；9 张 issue-35 截图；issue-34 四张截图在最终代码重生成。
+
+Commit / PR：用户确认 #35 单独分支提交+推送+建 PR（同 #34 先例，解除 #23 阻塞）；提交 `d4ede52`（feat/content-blocks），PR #69（base main，叠在 #67 上）；备份 stash `eelab-34-pre-desktop-only-sync-20261114` 经确认删除。

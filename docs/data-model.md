@@ -79,9 +79,9 @@
 | review | `teacher_dimension_scores` | `(review_id, dimension_id)` 唯一；同时存 `ai_score` 与 `score` 并带 `is_overridden`，改分依据要能对比 |
 | review | `teacher_review_comments` | 批注可挂在维度、`section_key` 或整篇上，`visibility` 决定学生是否可见 |
 | review | `score_changes` | 改分流水：`before_score`/`after_score`/`reason`/`actor_id`，一次改一行，不覆盖 |
-| grades | `grade_publications` | 一次发布一个批次，`status` 支持 `REVOKED` 撤回 |
-| grades | `grade_publication_items` | 发布快照里冗余 `total_score` 与 `rubric_version_id`：成绩以发布时点为准，后续改分不能追溯改动已发布成绩 |
-| grades | `grade_exports` | 导出任务与文件（`file_id` 外键由 #8 补）、幂等键、错误码；导出是异步的，状态列与 `ai_review_jobs` 保持同一形状 |
+| grades | `grade_publications` | 一次发布一个批次，`status` 为 `DRAFT`/`PUBLISHED`/`REVOKED`（#16 两步走）；`published_at` 可空，幂等键唯一 |
+| grades | `grade_publication_items` | 发布快照里冗余 `total_score` 与 `rubric_version_id`：成绩以发布时点为准，后续改分不能追溯改动已发布成绩。#17 补 `review_id` 指向产生快照的那次确认复核，维度分与批语都从这一行取 |
+| grades | `grade_exports` | 导出任务与文件（`file_id` 外键由 #8 补）、幂等键、错误码；导出是异步的，状态列与 `ai_review_jobs` 保持同一形状。#17 补 `include_comments`（请求口径）与 `attempts`（领取预算，条件更新用） |
 | files | `files` | #8 的对象元数据：字节在网关里，库里只放"谁传的、给谁看、多大、什么类型、对象键是什么"。`storage_key` 唯一而不是 `name`——键是按 UUID 生成的随机路径，与原始文件名彻底解耦，因为签名地址会把键暴露在浏览器地址栏里，重名不冲突、同名不同人也不泄露身份；`name` 只用于展示与下载头。`owner_user_id` 与 `class_id` 是两条可见范围来源（后者可空：PRIVATE 文件没有班级，不该为了填列假装属于某个班），外键全 `RESTRICT`，被引用的文件不许被连带删掉 |
 | db | `operation_logs` | 统一操作记录表：谁、以什么角色、对什么对象、哪个 `request_id`、载荷 `detail` |
 
@@ -236,6 +236,7 @@ uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 | #11 文件解析 | 未新增表：导入版本以 `report_versions.file_id` 存原件、`content` 为 `{}`、`reports.source=IMPORTED`；解析器按来源登记在 `modules/reports/parsing.py` | 回填 `content` 之后才算"解析完成"；#9 积压的 `REPORT_PARSE_UNWIRED` 异常靠教师的"重新解析"入口补算，不需要数据回填脚本 |
 | #10 异步与进度 | 已交付，**未新增表也未加迁移**：`ai_review_jobs.status/stage/progress/total/succeeded/failed/celery_task_id` 承载批次聚合，`ai_review_job_items` 的 `(status, attempts, error_code)` 是行状态机，`report_version` 在受理时钉死提交版本（评阅中途重交不影响这一批） | 进度事件名与第 9 节 SSE 契约一致；重试看 `attempts`，不看 `updated_at`——恢复时会保留次数只退状态 |
 | #12 AI 适配层 | 供应商、模型、token 与成本目前不入库 | 落库时新增独立调用日志表，不塞进 `ai_results` |
-| #13/#17 评阅与确认 | `teacher_reviews`、`teacher_dimension_scores`、`score_changes` | 最终分只在 `CONFIRMED` 后写入 `total_score` |
+| #16 评阅与确认 | `teacher_reviews`、`teacher_dimension_scores`、`score_changes` | 最终分只在 `CONFIRMED` 后写入 `total_score` |
 | #14/#15 证据与不确定项 | 第 4 节字段；取值与出参见 [evidence-schema.md](evidence-schema.md) | 形态扩展需 #29 确认示例 |
-| #16 成绩发布与导出 | `grade_publication_items.total_score` 是发布快照 | 已发布成绩不随后续改分变化 |
+| #16 成绩发布 | `grade_publication_items.total_score` 是发布快照 | 已发布成绩不随后续改分变化 |
+| #17 成绩分析与导出 | 已交付（`6b39d1c7f4a2`）：`grade_publication_items.review_id`（→ `teacher_reviews`，RESTRICT，带索引）把快照钉到产生它的那次确认复核；`grade_exports.include_comments` / `attempts` 让请求口径与重试预算活到重启之后 | 维度分与批语一律经 `review_id` 取，不再按报告猜"最新一次复核"；历史行由迁移按"最新一次 `CONFIRMED`"回填，找不到留 `NULL`（不编）。统计与导出共用 `GradeService._effective_rows`：只取 `PUBLISHED` 批次、同报告取最新发布，口径定义在 `grades/stats.py` 并随响应回显 |

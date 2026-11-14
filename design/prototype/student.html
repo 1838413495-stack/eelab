@@ -62,7 +62,7 @@ function renderList() {
   const row5 = r5.status === "draft"
     ? `<div class="trow current" style="grid-template-columns:minmax(0,1fr) 150px 150px 170px">
         <div><div class="cell-main">实验 05 · 共射放大电路</div><div class="cell-sub">${r5.week}</div>
-          ${missing.length ? `<div style="margin-top:6px"><button class="link-btn" data-go="edit-exp05" data-focus="load"><span class="flag">还差 ${missing.length} 项：${missing[0].label.replace("截图", "截图")}</span> →</button></div>` : ""}
+          ${missing.length ? `<div style="margin-top:6px"><button class="link-btn" data-go="edit-exp05" data-focus="load"><span class="flag">还差 ${missing.length} 项：${missing[0].label}</span> →</button></div>` : ""}
         </div>
         <div>${statusTag("todo", "待完成")}<div class="cell-sub">尚未提交</div></div>
         ${dueCell(r5.dueShort, "23:59 · " + r5.rest)}
@@ -107,24 +107,40 @@ function renderList() {
     </div>`;
 }
 
-const SECTIONS = [
-  { key: "sec-aim", title: "一、实验目的与原理", blocks: [
-    { id: "blk-aim-text", kind: "text", text: "掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响。" },
-  ] },
-  { key: "sec-qpoint", title: "二、静态工作点测量", blocks: [
-    { id: "blk-qpoint-text", kind: "text", text: "UB=2.91V，UC=6.08V，UE=2.24V，UCE=3.84V，与理论估算基本一致。" },
-    { id: "blk-qpoint-table", kind: "table", caption: "表 1 静态工作点测量", head: ["测量点", "UB/V", "UC/V", "UE/V", "UCE"], rows: [["Q1", "2.91", "6.08", "2.24", "3.84"], ["Q2", "2.88", "6.12", "2.21", ""]] },
-  ] },
-  { key: "sec-wave", title: "三、仿真与波形", blocks: [
-    { id: "blk-wave-text", kind: "text", text: "空载输出波形见下图。" },
-    { id: "blk-wave-noload", kind: "image", label: "图 1 空载输出波形", checklistId: "noload" },
-    { id: "blk-wave-load", kind: "image", label: "图 2 负载输出波形", checklistId: "load" },
-  ] },
-  { key: "sec-conc", title: "四、数据分析与结论", blocks: [
-    { id: "blk-conc-text", kind: "text", text: "空载电压增益 Au≈-95，与理论值 -100 接近。" },
-  ] },
-];
-const CHECK_TARGET = { qpoint: "blk-qpoint-table", noload: "blk-wave-noload", load: "blk-wave-load", conclusion: "blk-conc-text" };
+/* ---------- #35 内容块模型 ---------- */
+const KIND_META = {
+  text: { name: "文本", desc: "段落文字" },
+  formula: { name: "公式", desc: "LaTeX 源码 · 正式 #23 用 KaTeX 渲染" },
+  table: { name: "数据表格", desc: "表头 + 数据行 · 表题自动编号" },
+  circuit: { name: "电路图", desc: "上传 png / jpg / svg" },
+  waveform: { name: "波形图", desc: "上传 png / jpg / svg" },
+  code: { name: "代码", desc: "语言 + 源码 · 正式 #23 用 CodeMirror 6" },
+  attachment: { name: "附件", desc: "csv / xlsx / pdf / zip" },
+};
+const STATE_TAG = {
+  empty: ["tag-neutral", "空"],
+  editing: ["tag-purple", "编辑中"],
+  error: ["tag-red", "错误"],
+  preview: ["tag-green", "预览"],
+};
+const UPLOAD_KINDS = ["circuit", "waveform", "attachment"];
+
+function numbering(r5) {
+  const nums = {};
+  let fig = 0, tab = 0;
+  r5.sections.forEach((sec) => sec.blocks.forEach((b) => {
+    if (b.kind === "circuit" || b.kind === "waveform") nums[b.id] = { n: ++fig, label: "图 " + fig, type: "figure" };
+    if (b.kind === "table") nums[b.id] = { n: ++tab, label: "表 " + tab, type: "table" };
+  }));
+  return nums;
+}
+function findBlock(r5, id) {
+  for (const sec of r5.sections) {
+    const b = sec.blocks.find((x) => x.id === id);
+    if (b) return b;
+  }
+  return null;
+}
 
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function nowHM() { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
@@ -147,6 +163,7 @@ function rerender() {
   const openIds = [...document.querySelectorAll(".overlay.open")].map((o) => o.id);
   renderEditor(null);
   openIds.forEach((id) => document.getElementById(id).classList.add("open"));
+  if (openIds.includes("upload-overlay") && uploadTarget) fillUploadModal();
   window.scrollTo(0, y);
 }
 function locate(id) {
@@ -160,6 +177,235 @@ function locate(id) {
   document.querySelectorAll(".outline-item").forEach((o) => o.classList.toggle("active", o.dataset.locate === secId));
 }
 
+/* 原型公式渲染：白名单子集；正式 #23 用 KaTeX，错误规则以 KaTeX 解析失败为准 */
+const TEX_GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", theta: "θ", mu: "μ", pi: "π", omega: "ω", Delta: "Δ", infty: "∞" };
+const TEX_SYM = { cdot: "·", times: "×", approx: "≈", le: "≤", ge: "≥", ne: "≠", parallel: "∥", pm: "±", rightarrow: "→" };
+function texRender(src) {
+  if (!src || !src.trim()) throw new Error("公式为空。");
+  let i = 0;
+  const n = src.length;
+  function skipSpace() { while (i < n && src[i] === " ") i++; }
+  function parseArg() {
+    skipSpace();
+    if (i >= n) throw new Error("命令缺少参数。");
+    if (src[i] === "{") { i++; return parseSeq(true); }
+    return esc(src[i++]);
+  }
+  function parseSeq(stop) {
+    let out = "";
+    while (i < n) {
+      const c = src[i];
+      if (c === "}") {
+        if (stop) { i++; return out; }
+        throw new Error("多余的 }。");
+      }
+      if (c === "{") { i++; out += parseSeq(true); continue; }
+      if (c === "\\") {
+        i++;
+        let cmd = "";
+        while (i < n && /[a-zA-Z]/.test(src[i])) cmd += src[i++];
+        if (!cmd) throw new Error("孤立的 \\。");
+        if (cmd === "frac") {
+          const a = parseArg(), b = parseArg();
+          out += '<span class="tex-frac"><span class="tex-num">' + a + '</span><span class="tex-den">' + b + "</span></span>";
+        } else if (cmd === "sqrt") {
+          out += '<span class="tex-sqrt">√<span class="tex-rad">' + parseArg() + "</span></span>";
+        } else if (TEX_GREEK[cmd]) out += TEX_GREEK[cmd];
+        else if (TEX_SYM[cmd]) out += TEX_SYM[cmd];
+        else throw new Error("未知命令 \\" + cmd + "（超出原型白名单）。");
+        continue;
+      }
+      if (c === "^" || c === "_") {
+        i++;
+        const a = parseArg();
+        out += c === "^" ? "<sup>" + a + "</sup>" : "<sub>" + a + "</sub>";
+        continue;
+      }
+      i++;
+      out += esc(c);
+    }
+    if (stop) throw new Error("未闭合的 {。");
+    return out;
+  }
+  return parseSeq(false);
+}
+
+function codeCheck(code) {
+  if (!code || !code.trim()) throw new Error("代码不能为空。");
+  const stripped = code.replace(/#.*$/gm, "").replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g, "");
+  const pairs = { ")": "(", "]": "[", "}": "{" };
+  const stack = [];
+  for (const ch of stripped) {
+    if (ch === "(" || ch === "[" || ch === "{") stack.push(ch);
+    else if (pairs[ch] && stack.pop() !== pairs[ch]) throw new Error("括号不配对：" + ch + "。");
+  }
+  if (stack.length) throw new Error("括号未闭合：" + stack[stack.length - 1] + "。");
+}
+function codeHtml(code) {
+  const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?(?:e-?\d+)?)\b|\b(import|from|def|return|for|in|if|elif|else|while|as|with|print|lambda|None|True|False|not|and|or)\b/gm;
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    const cls = m[1] ? "tok-com" : m[2] ? "tok-str" : m[3] ? "tok-num" : "tok-kw";
+    out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+    last = m.index + m[0].length;
+  }
+  return out + esc(code.slice(last));
+}
+
+function waveSvg(variant) {
+  const pts = [];
+  for (let x = 0; x <= 360; x += 4) {
+    let y = Math.sin((x / 360) * Math.PI * 4) * 44;
+    if (variant === "load") y = Math.max(-30, Math.min(30, y * 1.5));
+    pts.push((x + 20) + "," + (70 - y));
+  }
+  return '<svg viewBox="0 0 400 140" class="fig-svg" role="img" aria-label="波形截图（模拟）">' +
+    '<line x1="20" y1="70" x2="380" y2="70" class="fig-axis"/><line x1="20" y1="10" x2="20" y2="130" class="fig-axis"/>' +
+    '<polyline points="' + pts.join(" ") + '" class="fig-trace"/>' +
+    '<text x="372" y="86" class="fig-label">t</text><text x="8" y="16" class="fig-label">u</text></svg>';
+}
+function circuitSvg() {
+  return '<svg viewBox="0 0 420 200" class="fig-svg" role="img" aria-label="共射放大电路示意图（模拟）">' +
+    '<line x1="60" y1="20" x2="320" y2="20" class="fig-line"/><text x="326" y="24" class="fig-label">VCC</text>' +
+    '<line x1="200" y1="20" x2="200" y2="40" class="fig-line"/><rect x="194" y="40" width="12" height="34" class="fig-part"/><line x1="200" y1="74" x2="200" y2="92" class="fig-line"/><text x="210" y="60" class="fig-label">Rc</text>' +
+    '<circle cx="196" cy="110" r="18" class="fig-part"/><line x1="186" y1="98" x2="186" y2="122" class="fig-line"/>' +
+    '<line x1="140" y1="110" x2="186" y2="110" class="fig-line"/><line x1="186" y1="102" x2="200" y2="92" class="fig-line"/><line x1="186" y1="118" x2="200" y2="128" class="fig-line"/><line x1="200" y1="128" x2="200" y2="140" class="fig-line"/>' +
+    '<circle cx="60" cy="110" r="3" class="fig-node"/><line x1="63" y1="110" x2="84" y2="110" class="fig-line"/><rect x="84" y="104" width="34" height="12" class="fig-part"/><line x1="118" y1="110" x2="140" y2="110" class="fig-line"/><text x="92" y="96" class="fig-label">Rb</text><text x="48" y="128" class="fig-label">ui</text>' +
+    '<rect x="194" y="140" width="12" height="30" class="fig-part"/><line x1="200" y1="170" x2="200" y2="180" class="fig-line"/><line x1="186" y1="180" x2="214" y2="180" class="fig-line"/><text x="210" y="158" class="fig-label">Re</text>' +
+    '<line x1="200" y1="92" x2="240" y2="92" class="fig-line"/><line x1="240" y1="84" x2="240" y2="100" class="fig-line"/><line x1="246" y1="84" x2="246" y2="100" class="fig-line"/><line x1="246" y1="92" x2="280" y2="92" class="fig-line"/>' +
+    '<rect x="274" y="92" width="12" height="34" class="fig-part"/><line x1="280" y1="126" x2="280" y2="140" class="fig-line"/><line x1="266" y1="140" x2="294" y2="140" class="fig-line"/><text x="292" y="112" class="fig-label">RL</text>' +
+    '<line x1="280" y1="92" x2="297" y2="92" class="fig-line"/><circle cx="300" cy="92" r="3" class="fig-node"/><text x="306" y="96" class="fig-label">uo</text></svg>';
+}
+
+function validateBlock(b) {
+  if (b.kind === "text") {
+    if (!b.text || !b.text.trim()) throw new Error("内容不能为空，先写一点再预览。");
+    if (Array.from(b.text).length > 20000) throw new Error("单块文本超过 20000 字上限，请拆成多个块。");
+  }
+  if (b.kind === "formula") texRender(b.src);
+  if (b.kind === "code") codeCheck(b.code);
+  if (b.kind === "table") {
+    if (!b.caption || !b.caption.trim()) throw new Error("表题不能为空（格式规范：表 n + 表题）。");
+    const hi = b.head.findIndex((h) => !h.trim());
+    if (hi >= 0) throw new Error("表头第 " + (hi + 1) + " 列为空。");
+    const dup = b.head.find((h, idx) => b.head.indexOf(h) !== idx);
+    if (dup) throw new Error("表头列名重复：" + dup + "。");
+  }
+  if (b.kind === "circuit" || b.kind === "waveform") {
+    if (!b.file) throw new Error("请先上传图片。");
+    if (!b.caption || !b.caption.trim()) throw new Error("图题不能为空（格式规范：图 n + 图题）。");
+  }
+  if (b.kind === "attachment" && !b.file) throw new Error("请先上传附件。");
+}
+
+function uploadFilesFor(kind) {
+  if (kind === "attachment") return [
+    { name: "raw-data.csv", size: "18 KB", ok: true },
+    { name: "report-draft.pdf", size: "96 KB", ok: true },
+    { name: "setup.exe", size: "1.2 MB", ok: false, err: "不支持的格式 .exe（附件仅接受 csv / xlsx / pdf / zip）。" },
+    { name: "dataset-full.zip", size: "22 MB", ok: false, err: "文件 22 MB，超过 10 MiB 上限。" },
+  ];
+  return [
+    { name: kind === "circuit" ? "circuit-ce.png" : "scope-capture.png", size: "312 KB", ok: true },
+    { name: "scope-photo.jpg", size: "486 KB", ok: true },
+    { name: "setup.exe", size: "1.2 MB", ok: false, err: "不支持的格式 .exe（图片仅接受 png / jpg / svg）。" },
+    { name: "waveform-raw.tif", size: "12.4 MB", ok: false, err: "文件 12.4 MB，超过 10 MiB 上限。" },
+  ];
+}
+
+/* ---------- 块渲染 ---------- */
+function blockActions(b) {
+  const acts = [];
+  const isUp = UPLOAD_KINDS.includes(b.kind);
+  if (b.state === "empty") acts.push(isUp ? ["upload-open", "上传"] : ["block-start", b.kind === "table" ? "创建表格" : "开始填写"]);
+  if (b.state === "editing") {
+    if (isUp && b.file) acts.push(["upload-open", "重新上传"]);
+    acts.push(["block-preview", "预览"]);
+  }
+  if (b.state === "error") {
+    if (isUp) acts.push(["upload-open", "重新上传"]);
+    acts.push(["block-preview", "预览"]);
+    acts.push(["block-edit", "返回编辑"]);
+  }
+  if (b.state === "preview") acts.push(["block-edit", "编辑"]);
+  let html = acts.map(([a, label]) => `<button class="btn btn-ghost btn-sm" data-action="${a}" data-id="${b.id}">${label}</button>`).join("");
+  if (b.free) html += `<button class="link-btn" data-action="block-delete" data-id="${b.id}">删除</button>`;
+  return html;
+}
+function captionInput(b, nums) {
+  const num = nums[b.id];
+  return `<div class="field" style="margin:8px 0 0"><label>${num ? num.label : ""} 标题（编号自动派生，不写入正文）</label><input class="input" data-caption="${b.id}" value="${esc(b.caption || "")}" placeholder="填写图题/表题，如：空载输出波形"></div>`;
+}
+function tableEditHtml(b) {
+  return `<table class="block-table edit"><thead><tr>${b.head.map((h, i) => `<th><input data-cell="h:${i}" value="${esc(h)}" placeholder="表头"></th>`).join("")}</tr></thead><tbody>${b.rows.map((row, ri) => `<tr>${row.map((cell, ci) => `<td><input data-cell="r:${ri}:${ci}" value="${esc(cell)}" placeholder="（空）"></td>`).join("")}</tr>`).join("")}</tbody></table>
+  <div class="table-tools"><button class="btn btn-ghost btn-sm" data-action="table-add-row" data-id="${b.id}">+ 行</button><button class="btn btn-ghost btn-sm" data-action="table-add-col" data-id="${b.id}">+ 列</button></div>`;
+}
+function tablePreviewHtml(b, num) {
+  return `<div class="block-cap cap-top">${num.label} ${esc(b.caption)}</div><table class="block-table"><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((row) => `<tr>${row.map((cell) => cell === "" ? '<td class="empty">（空）</td>' : `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function blockBody(b, nums) {
+  const num = nums[b.id];
+  if (b.kind === "text") {
+    if (b.state === "preview") return `<p class="block-text">${esc(b.text)}</p>`;
+    if (b.state === "empty") return '<div class="block-empty">文本块为空。点击「开始填写」输入段落文字。</div>';
+    return `<textarea class="input" rows="2" data-edit="${b.id}">${esc(b.text || "")}</textarea>`;
+  }
+  if (b.kind === "formula") {
+    if (b.state === "preview") return `<div class="tex-preview">${texRender(b.src)}</div>`;
+    if (b.state === "empty") return '<div class="block-empty">公式块为空。点击「开始填写」输入 LaTeX 源码，预览态渲染。</div>';
+    let live;
+    try { live = texRender(b.src); } catch (e) { live = '<span class="hint">' + esc(e.message) + "</span>"; }
+    return `<textarea class="input mono" rows="2" data-src="${b.id}" placeholder="LaTeX 源码，如 A_u = -\\frac{\\beta R_c}{r_{be}}">${esc(b.src || "")}</textarea><div class="tex-live">${live}</div>`;
+  }
+  if (b.kind === "code") {
+    if (b.state === "preview") return `<pre class="code-pre"><code>${codeHtml(b.code)}</code></pre>`;
+    if (b.state === "empty") return '<div class="block-empty">代码块为空。点击「开始填写」选择语言并输入源码。</div>';
+    return `<div class="field" style="margin:0 0 8px"><label>语言</label><select class="input" style="width:160px" data-lang="${b.id}">${["python", "matlab", "c"].map((l) => `<option${l === b.lang ? " selected" : ""}>${l}</option>`).join("")}</select></div><textarea class="input mono" rows="6" data-code="${b.id}">${esc(b.code || "")}</textarea>`;
+  }
+  if (b.kind === "table") {
+    if (b.state === "preview") return tablePreviewHtml(b, num);
+    if (b.state === "empty") return '<div class="block-empty">表格块为空。点击「创建表格」生成表头与数据行。</div>';
+    return captionInput(b, nums) + tableEditHtml(b);
+  }
+  if (b.kind === "circuit" || b.kind === "waveform") {
+    if (b.state === "preview") {
+      const svg = b.kind === "circuit" ? circuitSvg() : waveSvg(b.variant || "load");
+      return `<div class="fig-wrap">${svg}</div><div class="block-cap">${num.label} ${esc(b.caption)} · ${esc(b.file.name)}</div>`;
+    }
+    if (b.state === "empty") return '<div class="block-empty">图片待补充。点击「上传」选择截图（模拟文件清单）。</div>' + captionInput(b, nums);
+    return (b.file ? `<div class="fig-wrap">${b.kind === "circuit" ? circuitSvg() : waveSvg(b.variant || "load")}</div>` : '<div class="block-empty">尚未上传有效图片。</div>') + captionInput(b, nums);
+  }
+  if (b.kind === "attachment") {
+    if (b.state === "preview" || (b.state === "editing" && b.file)) {
+      const ext = b.file.name.split(".").pop().toUpperCase();
+      return `<div class="file-card"><span class="file-icon">${esc(ext)}</span><span style="flex:1"><strong>${esc(b.file.name)}</strong><div class="cell-sub">${esc(b.file.size)}</div></span><button class="btn btn-ghost btn-sm" data-action="download" data-id="${b.id}">下载（模拟）</button></div>`;
+    }
+    if (b.state === "empty") return '<div class="block-empty">附件待补充。点击「上传」选择原始数据等文件（模拟文件清单）。</div>';
+    return '<div class="block-empty">尚未上传有效附件。</div>';
+  }
+  return "";
+}
+function blockHtml(b, r5, nums) {
+  const meta = KIND_META[b.kind];
+  const [stCls, stText] = STATE_TAG[b.state];
+  const num = nums[b.id];
+  return `<div class="block state-${b.state}" id="${b.id}">
+    <div class="block-head">
+      <span class="tag tag-neutral">${meta.name}</span>
+      ${b.free ? '<span class="tag tag-neutral">自由补充</span>' : ""}
+      <span class="tag ${stCls}">${stText}</span>
+      ${num ? `<span class="block-num">${num.label} · 编号自动</span>` : ""}
+      <span class="block-actions">${blockActions(b)}</span>
+    </div>
+    ${blockBody(b, nums)}
+    ${b.state === "error" ? `<div class="block-error"><span class="dot"></span>${esc(b.error || "")}</div>` : ""}
+  </div>`;
+}
+
+/* ---------- 章节 / 检查 ---------- */
+const CHECK_TARGET = { qpoint: "blk-qpoint-table", noload: "blk-wave-noload", load: "blk-wave-load", conclusion: "blk-conc-text" };
+
 function sectionStatus(sec, r5) {
   const missing = r5.checklist.filter((c) => !c.done && sec.blocks.some((b) => b.id === CHECK_TARGET[c.id])).length;
   const aux = r5.aux.filter((a) => a.status === "open" && a.sectionKey === sec.key).length;
@@ -168,7 +414,7 @@ function sectionStatus(sec, r5) {
   return { text: "已完成", cls: "done" };
 }
 function outlineHtml(r5) {
-  const items = SECTIONS.map((sec) => {
+  const items = r5.sections.map((sec) => {
     const st = sectionStatus(sec, r5);
     return `<button class="outline-item" data-locate="${sec.key}"><span>${sec.title}</span><span class="oi-status ${st.cls}">${st.text}</span></button>`;
   }).join("");
@@ -176,18 +422,8 @@ function outlineHtml(r5) {
   return `<p class="outline-title">章节大纲</p>${items}${free}
     <button class="btn btn-ghost btn-sm outline-add" data-action="add-free">+ 添加补充章节</button>`;
 }
-function blockHtml(b, r5) {
-  if (b.kind === "text") return `<div class="block" id="${b.id}"><textarea class="input" rows="2" data-edit="${b.id}">${esc(r5.edits[b.id] ?? b.text)}</textarea></div>`;
-  if (b.kind === "table") return `<div class="block" id="${b.id}"><table class="block-table"><thead><tr>${b.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${b.rows.map((row) => `<tr>${row.map((cell) => cell === "" ? '<td class="empty">（空）</td>' : `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="block-cap">${b.caption}</div></div>`;
-  const item = r5.checklist.find((c) => c.id === b.checklistId);
-  const uploaded = item && item.done;
-  return `<div class="block" id="${b.id}"><div class="gap-fig">${b.label} · <strong>${uploaded ? "已上传" : "待补充"}</strong>${uploaded ? "" : ` <button class="btn btn-soft btn-sm" data-upload="${b.checklistId}" style="margin-left:8px">上传（模拟）</button>`}</div></div>`;
-}
-function freeBlocksHtml(key, r5) {
-  return (r5.freeBlocks[key] || []).map((fb) => `<div class="block" id="${fb.id}"><div class="free-block-head"><span class="tag tag-neutral">自由补充</span><button class="link-btn" data-action="del-block" data-key="${key}" data-id="${fb.id}">删除</button></div><textarea class="input" rows="2" data-edit="${fb.id}">${esc(r5.edits[fb.id] ?? fb.text)}</textarea></div>`).join("");
-}
-function sectionHtml(sec, r5) {
-  return `<section class="card" id="${sec.key}"><div class="sec-head"><h3>${sec.title}</h3><span class="tag tag-neutral">模板章节</span><span class="lock-note">不可删除或排序</span></div>${sec.blocks.map((b) => blockHtml(b, r5)).join("")}${freeBlocksHtml(sec.key, r5)}<button class="link-btn" data-action="add-block" data-key="${sec.key}" style="margin-top:10px">+ 自由补充</button></section>`;
+function sectionHtml(sec, r5, nums) {
+  return `<section class="card" id="${sec.key}"><div class="sec-head"><h3>${sec.title}</h3><span class="tag tag-neutral">模板章节</span><span class="lock-note">不可删除或排序</span></div>${sec.blocks.map((b) => blockHtml(b, r5, nums)).join("")}<button class="link-btn" data-action="insert-open" data-key="${sec.key}" style="margin-top:10px">+ 插入内容块</button></section>`;
 }
 function freeSectionHtml(f) {
   return `<section class="card" id="${f.key}"><div class="sec-head"><input class="input" style="width:auto;flex:1;min-width:160px" value="${esc(f.title)}" data-free-title="${f.key}"><span class="tag tag-neutral">自由补充</span><button class="btn btn-ghost btn-sm" data-action="del-free" data-key="${f.key}">删除章节</button></div><textarea class="input" rows="3" data-free-text="${f.key}">${esc(f.text)}</textarea></section>`;
@@ -200,11 +436,16 @@ function checkItemHtml(c) {
     ${c.done ? "" : `<button class="btn btn-soft btn-sm" data-upload="${c.id}">上传（模拟）</button>`}
   </div>`;
 }
-function auxItemHtml(a) {
-  if (a.status === "ignored") return `<div class="aux-item"><div class="aux-head"><span class="tag tag-neutral">${a.kind}</span><span class="muted">${a.label}</span></div><div class="aux-ignored">已忽略 · ${a.ignoredAt} · 随提交记录</div><div class="aux-actions"><button class="btn btn-ghost btn-sm" data-action="restore" data-id="${a.id}">恢复</button></div></div>`;
-  return `<div class="aux-item"><div class="aux-head"><span class="tag tag-neutral">${a.kind}</span><span>${a.label}</span></div><div class="aux-actions"><button class="btn btn-ghost btn-sm" data-locate="${a.blockId}">定位</button><button class="btn btn-soft btn-sm" data-action="ignore" data-id="${a.id}">忽略</button></div></div>`;
+function auxLabel(a, nums) {
+  const num = nums[a.blockId];
+  const prefix = a.num === "table" && num ? "表 " + num.n : a.num === "figure" && num ? "图 " + num.n : "";
+  return (prefix ? prefix + " " : "") + a.label;
 }
-function checksHtml(r5) {
+function auxItemHtml(a, nums) {
+  if (a.status === "ignored") return `<div class="aux-item"><div class="aux-head"><span class="tag tag-neutral">${a.kind}</span><span class="muted">${auxLabel(a, nums)}</span></div><div class="aux-ignored">已忽略 · ${a.ignoredAt} · 随提交记录</div><div class="aux-actions"><button class="btn btn-ghost btn-sm" data-action="restore" data-id="${a.id}">恢复</button></div></div>`;
+  return `<div class="aux-item"><div class="aux-head"><span class="tag tag-neutral">${a.kind}</span><span>${auxLabel(a, nums)}</span></div><div class="aux-actions"><button class="btn btn-ghost btn-sm" data-locate="${a.blockId}">定位</button><button class="btn btn-soft btn-sm" data-action="ignore" data-id="${a.id}">忽略</button></div></div>`;
+}
+function checksHtml(r5, nums) {
   const done = r5.checklist.filter((c) => c.done).length;
   const open = r5.aux.filter((a) => a.status === "open");
   const ignored = r5.aux.filter((a) => a.status === "ignored");
@@ -217,14 +458,35 @@ function checksHtml(r5) {
     <div class="panel-card">
       <h4>辅助检查 · 建议 <span class="tag tag-neutral">${open.length} 条</span></h4>
       <p class="checks-sub">规范性建议，不拦截提交；忽略会留记录。</p>
-      ${open.map(auxItemHtml).join("")}
-      ${ignored.map(auxItemHtml).join("")}
+      ${open.map((a) => auxItemHtml(a, nums)).join("")}
+      ${ignored.map((a) => auxItemHtml(a, nums)).join("")}
     </div>`;
+}
+
+let insertTarget = null;
+let uploadTarget = null;
+
+function insertMenuHtml() {
+  return Object.entries(KIND_META).map(([kind, m]) => `<button class="insert-row" data-insert-kind="${kind}"><span class="k">${m.name}</span><span class="d">${m.desc}</span></button>`).join("");
+}
+function fillUploadModal() {
+  const b = findBlock(load().student.reports.exp05, uploadTarget.id);
+  if (!b) return;
+  const files = uploadFilesFor(b.kind);
+  document.getElementById("upload-body").innerHTML = `
+    <p class="muted" style="margin:0 0 10px;font-size:13px">${KIND_META[b.kind].name} · 模拟文件清单（正式工程为真实上传，规则相同）。</p>
+    ${files.map((f, i) => `<button class="upload-row${i === uploadTarget.pick ? " sel" : ""}${f.ok ? "" : " bad"}" data-pick="${i}"><span class="k">${f.name}</span><span class="d">${f.size}${f.ok ? "" : " · " + f.err}</span></button>`).join("")}`;
+}
+function openUpload(blockId) {
+  uploadTarget = { id: blockId, pick: 0 };
+  fillUploadModal();
+  document.getElementById("upload-overlay").classList.add("open");
 }
 
 function renderEditor(focusId) {
   const s = load();
   const r5 = s.student.reports.exp05;
+  const nums = numbering(r5);
   const done = r5.checklist.filter((c) => c.done).length;
   const all = r5.checklist.length;
   const open = r5.aux.filter((a) => a.status === "open");
@@ -238,10 +500,10 @@ function renderEditor(focusId) {
     <div class="editor-grid">
       <nav class="outline" aria-label="章节大纲">${outlineHtml(r5)}</nav>
       <div class="editor-body">
-        ${SECTIONS.map((sec) => sectionHtml(sec, r5)).join("")}
+        ${r5.sections.map((sec) => sectionHtml(sec, r5, nums)).join("")}
         ${r5.freeSections.map(freeSectionHtml).join("")}
       </div>
-      <aside class="checks-panel">${checksHtml(r5)}</aside>
+      <aside class="checks-panel">${checksHtml(r5, nums)}</aside>
     </div>
     <div class="submit-bar">
       <button class="btn btn-primary" id="btn-submit" ${done < all ? "disabled" : ""}>提交报告</button>
@@ -259,10 +521,25 @@ function renderEditor(focusId) {
         </div>
         <div class="modal-foot"><button class="btn btn-ghost" data-close="submit-overlay">再检查一下</button><button class="btn btn-primary" id="btn-confirm-submit">确认提交</button></div>
       </div>
+    </div>
+    <div class="overlay" id="insert-overlay">
+      <div class="modal">
+        <div class="modal-head"><h3>插入内容块</h3><button class="btn btn-ghost btn-sm" data-close="insert-overlay">关闭</button></div>
+        <div class="modal-body">
+          <p class="muted" style="margin:0 0 10px;font-size:13px">能力清单 = 模板 answer_type 七值；新块从「空」态开始，编号按文档顺序自动派生。</p>
+          ${insertMenuHtml()}
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="upload-overlay">
+      <div class="modal">
+        <div class="modal-head"><h3>上传（模拟）</h3><button class="btn btn-ghost btn-sm" data-close="upload-overlay">关闭</button></div>
+        <div class="modal-body" id="upload-body"></div>
+        <div class="modal-foot"><button class="btn btn-ghost" data-close="upload-overlay">取消</button><button class="btn btn-primary" id="btn-upload-confirm">确认上传</button></div>
+      </div>
     </div>`;
 
-  const openSubmit = () => document.getElementById("submit-overlay").classList.add("open");
-  document.getElementById("btn-submit").addEventListener("click", openSubmit);
+  document.getElementById("btn-submit").addEventListener("click", () => document.getElementById("submit-overlay").classList.add("open"));
   document.getElementById("btn-confirm-submit").addEventListener("click", () => {
     const st = load();
     const rp = st.student.reports.exp05;
@@ -270,6 +547,38 @@ function renderEditor(focusId) {
     rp.submittedAt = "11-14 " + nowHM();
     save(st);
     location.hash = "#success-exp05";
+  });
+  document.getElementById("btn-upload-confirm").addEventListener("click", () => {
+    const st = load();
+    const rp = st.student.reports.exp05;
+    const b = findBlock(rp, uploadTarget.id);
+    const f = uploadFilesFor(b.kind)[uploadTarget.pick];
+    if (f.ok) {
+      b.file = { name: f.name, size: f.size };
+      try {
+        validateBlock(b);
+        b.state = "preview";
+        b.error = null;
+        if (b.checklistId) {
+          const item = rp.checklist.find((c) => c.id === b.checklistId);
+          if (item) item.done = true;
+        }
+        toast("已上传 " + f.name + "（模拟）");
+      } catch (err) {
+        b.state = "error";
+        b.error = err.message;
+        toast("已上传，但块未通过校验：" + err.message);
+      }
+    } else {
+      b.file = null;
+      b.state = "error";
+      b.error = f.err;
+      toast("上传失败：" + f.err);
+    }
+    save(st); touch();
+    document.getElementById("upload-overlay").classList.remove("open");
+    rerender();
+    locate(b.id);
   });
   if (focusId) {
     const item = document.querySelector(`.check-item[data-id="${focusId}"]`);
@@ -345,11 +654,42 @@ function route() {
   renderList();
 }
 
+function newBlock(kind) {
+  const b = { id: "blk-" + Date.now(), kind, state: "empty", free: true, error: null };
+  if (kind === "text") b.text = "";
+  if (kind === "formula") b.src = "";
+  if (kind === "code") { b.lang = "python"; b.code = ""; }
+  if (kind === "table") { b.caption = ""; b.head = []; b.rows = []; }
+  if (kind === "circuit" || kind === "waveform") { b.caption = ""; b.file = null; b.variant = kind === "circuit" ? "ce" : "noload"; }
+  if (kind === "attachment") b.file = null;
+  return b;
+}
+
 document.addEventListener("click", (e) => {
   const close = e.target.closest("[data-close]");
   if (close) { document.getElementById(close.dataset.close).classList.remove("open"); return; }
   const loc = e.target.closest("[data-locate]");
   if (loc) { locate(loc.dataset.locate); return; }
+  const pick = e.target.closest("[data-pick]");
+  if (pick && uploadTarget) {
+    uploadTarget.pick = Number(pick.dataset.pick);
+    fillUploadModal();
+    return;
+  }
+  const ins = e.target.closest("[data-insert-kind]");
+  if (ins && insertTarget) {
+    const s = load();
+    const r5 = s.student.reports.exp05;
+    const sec = r5.sections.find((x) => x.key === insertTarget);
+    const b = newBlock(ins.dataset.insertKind);
+    sec.blocks.push(b);
+    save(s); touch();
+    document.getElementById("insert-overlay").classList.remove("open");
+    rerender();
+    locate(b.id);
+    toast("已插入「" + KIND_META[b.kind].name + "」块（空态）");
+    return;
+  }
   const act = e.target.closest("[data-action]");
   if (act) {
     const d = act.dataset;
@@ -375,27 +715,47 @@ document.addEventListener("click", (e) => {
       toast("已删除自由补充章节");
       return;
     }
-    if (d.action === "add-block") {
-      (r5.freeBlocks[d.key] = r5.freeBlocks[d.key] || []).push({ id: "fb-" + Date.now(), text: "" });
-      save(s); touch(); rerender();
+    if (d.action === "insert-open") {
+      insertTarget = d.key;
+      document.getElementById("insert-overlay").classList.add("open");
       return;
     }
-    if (d.action === "del-block") {
-      r5.freeBlocks[d.key] = (r5.freeBlocks[d.key] || []).filter((b) => b.id !== d.id);
-      save(s); touch(); rerender();
+    if (d.action === "upload-open") { openUpload(d.id); return; }
+    if (d.action === "download") { toast("下载已开始（模拟）"); return; }
+    const b = findBlock(r5, d.id);
+    if (!b) return;
+    if (d.action === "block-start") {
+      if (b.kind === "table" && !b.head.length) { b.head = ["列 1", "列 2", "列 3"]; b.rows = [["", "", ""], ["", "", ""]]; }
+      b.state = "editing"; b.error = null;
+      save(s); touch(); rerender(); locate(b.id);
       return;
     }
+    if (d.action === "block-edit") { b.state = "editing"; b.error = null; save(s); touch(); rerender(); locate(b.id); return; }
+    if (d.action === "block-preview") {
+      try {
+        validateBlock(b);
+        b.state = "preview";
+        b.error = null;
+        if (b.checklistId) {
+          const item = r5.checklist.find((c) => c.id === b.checklistId);
+          if (item) item.done = true;
+        }
+      } catch (err) { b.state = "error"; b.error = err.message; }
+      save(s); touch(); rerender(); locate(b.id);
+      return;
+    }
+    if (d.action === "block-delete") {
+      const sec = r5.sections.find((x) => x.blocks.some((x2) => x2.id === b.id));
+      sec.blocks = sec.blocks.filter((x) => x.id !== b.id);
+      save(s); touch(); rerender();
+      toast("已删除块，图表编号按文档顺序重排");
+      return;
+    }
+    if (d.action === "table-add-row") { b.rows.push(b.head.map(() => "")); save(s); touch(); rerender(); return; }
+    if (d.action === "table-add-col") { b.head.push("列 " + (b.head.length + 1)); b.rows.forEach((row) => row.push("")); save(s); touch(); rerender(); return; }
   }
   const up = e.target.closest("[data-upload]");
-  if (up) {
-    const st = load();
-    const item = st.student.reports.exp05.checklist.find((c) => c.id === up.dataset.upload);
-    if (item) item.done = true;
-    save(st); touch(); rerender();
-    if (CHECK_TARGET[up.dataset.upload]) locate(CHECK_TARGET[up.dataset.upload]);
-    toast("截图已上传（模拟）");
-    return;
-  }
+  if (up) { openUpload(CHECK_TARGET[up.dataset.upload]); return; }
   const go = e.target.closest("[data-go]");
   if (go) {
     const target = go.dataset.go;
@@ -408,7 +768,32 @@ document.addEventListener("input", (e) => {
   const s = load();
   const r5 = s.student.reports.exp05;
   const ed = e.target.closest("[data-edit]");
-  if (ed) { r5.edits[ed.dataset.edit] = ed.value; save(s); debounceTouch(); return; }
+  if (ed) { const b = findBlock(r5, ed.dataset.edit); if (b) b.text = ed.value; save(s); debounceTouch(); return; }
+  const src = e.target.closest("[data-src]");
+  if (src) {
+    const b = findBlock(r5, src.dataset.src);
+    if (b) b.src = src.value;
+    save(s); debounceTouch();
+    const live = document.getElementById(b.id).querySelector(".tex-live");
+    if (live) {
+      try { live.innerHTML = texRender(b.src); } catch (err) { live.innerHTML = '<span class="hint">' + esc(err.message) + "</span>"; }
+    }
+    return;
+  }
+  const cd = e.target.closest("[data-code]");
+  if (cd) { const b = findBlock(r5, cd.dataset.code); if (b) b.code = cd.value; save(s); debounceTouch(); return; }
+  const lg = e.target.closest("[data-lang]");
+  if (lg) { const b = findBlock(r5, lg.dataset.lang); if (b) b.lang = lg.value; save(s); debounceTouch(); return; }
+  const cap = e.target.closest("[data-caption]");
+  if (cap) { const b = findBlock(r5, cap.dataset.caption); if (b) b.caption = cap.value; save(s); debounceTouch(); return; }
+  const cell = e.target.closest("[data-cell]");
+  if (cell) {
+    const b = findBlock(r5, cell.closest(".block").id);
+    const [t, i, j] = cell.dataset.cell.split(":");
+    if (b) { if (t === "h") b.head[Number(i)] = cell.value; else b.rows[Number(i)][Number(j)] = cell.value; }
+    save(s); debounceTouch();
+    return;
+  }
   const ft = e.target.closest("[data-free-title]");
   if (ft) { const f = r5.freeSections.find((x) => x.key === ft.dataset.freeTitle); if (f) f.title = ft.value; save(s); debounceTouch(); return; }
   const fx = e.target.closest("[data-free-text]");
