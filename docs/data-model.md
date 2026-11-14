@@ -55,8 +55,12 @@
 | experiments | `experiments` | `(course_id, title)` 唯一；`due_at + status` 复合索引服务"待截止"轮询 |
 | experiments | `experiment_class_targets` | 发布到哪些班；`(experiment_id, class_id)` 唯一，撤回不删行 |
 | experiments | `experiment_materials` | `file_id` 已由 #8 补上外键（`235951d8cbb9`）；一份材料指向一个对象，字节不进这张表 |
-| experiments | `report_templates` | 模板按 `version` 成行，`(experiment_id, version)` 唯一；历史报告永远指向它当时用的模板 |
+| experiments | `report_templates` | 模板按 `version` 成行，`(experiment_id, version)` 唯一；历史报告永远指向它当时用的模板；`task_understanding_job_id` 关联 #13 任务理解作业 |
 | experiments | `report_template_sections` | `(template_id, key)` 唯一；`key` 是前端字段名与证据定位的锚点，改名即破坏历史数据 |
+| experiments | `task_understanding_jobs` | #13 任务理解与模板草案生成作业；`idempotency_key` 唯一防重复执行 |
+| experiments | `experiment_task_drafts` | #13 任务理解草案版本行（`(experiment_id, version)` 唯一），确认前为 `DRAFT`、确认后为 `CONFIRMED` |
+| experiments | `experiment_task_draft_fields` | 六大核心任务字段（目的/原理/操作/参数/数据记录/报告规范）及 `PRESENT`/`MISSING`/`UNCERTAIN` 状态 |
+| experiments | `experiment_task_field_evidences` | 任务草案字段来源证据定位（`block_id`/`page`/`section_path`/偏移/`bbox`） |
 | reports | `reports` | `(experiment_id, student_id)` 唯一：一个学生一份报告，重交只加版本；`latest_version`/`submitted_version` 分开存，退回与撤回才能各自判断。`status` 八值由 #9 定稿（`b7e91f4d2a6c`，去掉基线预留的 `AI_REVIEWED`/`TEACHER_REVIEWED`，见规范第 13 节）；`parse_attempts` 是解析重试预算——放行上而不塞进 Celery 消息，Worker 重启后它还在库里 |
 | reports | `report_versions` | 历史版本表：`content` 是 JSON，`kind` 区分草稿/提交/导入/回滚，`content_hash` 供去重与差异比较。`updated_at` 是草稿合并窗口的锚点（窗口内的自动保存原地更新这一行，见第 13.3 节）；`file_id` 只在 `source=IMPORTED` 的版本上有值，指向 #8 的原件——#11 回填 `content` 之前那是该版本唯一的实体 |
 | reports | `report_submissions` | 提交幂等记录：`idempotency_key` 唯一，重复提交返回首个结果而不是第二个版本行 |
@@ -154,6 +158,9 @@ users ──┬── teaching_classes ── courses ──┐（class_students
 约定：`start_offset`/`end_offset` 只在 `source=REPORT` 且 `kind` 为文本族时有意义；
 `locator` 的键由 `kind` 决定，新增形态必须同时给 #29 一份示例，不能只改后端。
 
+`locator` 键表、偏移计算口径与 `ai_uncertainties.code` 的取值已冻结在 [evidence-schema.md](evidence-schema.md)；
+图片框 `bbox` 用 0–1 归一化坐标，不用像素。
+
 ## 5. JSON 字段白名单
 
 issue #5 的约束是"JSON 字段仅用于报告内容与动态量规；关键关系、状态与评分结果规范化存储"。全库 4 处 JSON：
@@ -230,5 +237,5 @@ uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 | #10 异步与进度 | 已交付，**未新增表也未加迁移**：`ai_review_jobs.status/stage/progress/total/succeeded/failed/celery_task_id` 承载批次聚合，`ai_review_job_items` 的 `(status, attempts, error_code)` 是行状态机，`report_version` 在受理时钉死提交版本（评阅中途重交不影响这一批） | 进度事件名与第 9 节 SSE 契约一致；重试看 `attempts`，不看 `updated_at`——恢复时会保留次数只退状态 |
 | #12 AI 适配层 | 供应商、模型、token 与成本目前不入库 | 落库时新增独立调用日志表，不塞进 `ai_results` |
 | #13/#17 评阅与确认 | `teacher_reviews`、`teacher_dimension_scores`、`score_changes` | 最终分只在 `CONFIRMED` 后写入 `total_score` |
-| #14/#15 证据与不确定项 | 第 4 节字段 | 形态扩展需 #29 确认示例 |
+| #14/#15 证据与不确定项 | 第 4 节字段；取值与出参见 [evidence-schema.md](evidence-schema.md) | 形态扩展需 #29 确认示例 |
 | #16 成绩发布与导出 | `grade_publication_items.total_score` 是发布快照 | 已发布成绩不随后续改分变化 |

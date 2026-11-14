@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, status
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import require_roles
@@ -20,7 +20,15 @@ from app.core.config import get_settings
 from app.core.response import ApiResponse, ok
 from app.core.security import ROLE_ADMIN, ROLE_TEACHER, CurrentUser
 from app.db.session import session_scope
-from app.modules.ai_review.deps import get_ai_review_service
+from app.modules.ai_review.deps import get_ai_review_service, get_evidence_analysis_service
+from app.modules.ai_review.evidence_schemas import (
+    AnalyzeReportEvidenceRequest,
+    EvidenceAnalysisJobRead,
+    EvidenceAnalysisResultRead,
+    EvidenceRecordRead,
+    UncertaintyRecordRead,
+)
+from app.modules.ai_review.evidence_service import EvidenceAnalysisService
 from app.modules.ai_review.progress import stream_progress
 from app.modules.ai_review.schemas import (
     CreateReviewJobRequest,
@@ -32,6 +40,7 @@ from app.modules.ai_review.service import AiReviewService
 router = APIRouter()
 
 AiReviewServiceDep = Annotated[AiReviewService, Depends(get_ai_review_service)]
+EvidenceSvc = Annotated[EvidenceAnalysisService, Depends(get_evidence_analysis_service)]
 ReviewerDep = Annotated[CurrentUser, Depends(require_roles(ROLE_TEACHER, ROLE_ADMIN))]
 SSE_HEADERS = {
     "Cache-Control": "no-cache",
@@ -167,3 +176,74 @@ def resume_review_job(
             status=outcome.status,
         )
     )
+
+
+@router.post(
+    "/reports/{report_id}/evidence-jobs",
+    response_model=ApiResponse[EvidenceAnalysisJobRead],
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="发起固定版本报告的多模态证据分析与数值核验任务",
+)
+def create_evidence_analysis_job(
+    report_id: int,
+    payload: AnalyzeReportEvidenceRequest,
+    background_tasks: BackgroundTasks,
+    service: EvidenceSvc,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> ApiResponse[EvidenceAnalysisJobRead]:
+    effective_payload = (
+        payload
+        if payload.idempotency_key is not None or idempotency_key is None
+        else payload.model_copy(update={"idempotency_key": idempotency_key})
+    )
+    job, created = service.create_or_get_job(report_id, effective_payload)
+    if created:
+        from app.modules.ai_review.tasks import execute_evidence_analysis_job
+
+        gateway = service.gateway
+        background_tasks.add_task(
+            execute_evidence_analysis_job,
+            job.job_id,
+            report_id,
+            effective_payload.model_dump(mode="json"),
+            gateway_factory=(lambda _session: gateway) if gateway is not None else None,
+        )
+    return ok(job, message="证据分析任务已受理")
+
+
+@router.get(
+    "/reports/{report_id}/result",
+    response_model=ApiResponse[EvidenceAnalysisResultRead],
+    summary="获取报告最新的 AI 证据分析结果摘要",
+)
+def get_report_evidence_result(
+    report_id: int,
+    service: EvidenceSvc,
+) -> ApiResponse[EvidenceAnalysisResultRead]:
+    return ok(service.get_latest_report_result(report_id))
+
+
+@router.get(
+    "/reports/{report_id}/evidence",
+    response_model=ApiResponse[list[EvidenceRecordRead]],
+    summary="获取报告关联的可核查证据列表",
+)
+def list_report_evidence(
+    report_id: int,
+    service: EvidenceSvc,
+    report_version: int | None = Query(default=None, ge=1),
+) -> ApiResponse[list[EvidenceRecordRead]]:
+    return ok(service.list_report_evidences(report_id, report_version=report_version))
+
+
+@router.get(
+    "/reports/{report_id}/uncertainties",
+    response_model=ApiResponse[list[UncertaintyRecordRead]],
+    summary="获取报告人工复核不确定项列表",
+)
+def list_report_uncertainties(
+    report_id: int,
+    service: EvidenceSvc,
+    report_version: int | None = Query(default=None, ge=1),
+) -> ApiResponse[list[UncertaintyRecordRead]]:
+    return ok(service.list_report_uncertainties(report_id, report_version=report_version))

@@ -1,0 +1,52 @@
+name: qoder-trail
+
+# 留痕包（规范、条目流、会话骨架、导出与校验脚本）自包含在仓库根的 qoder-trail/。
+# 按路径触发以免干扰后端线与 UI 线的 PR；校验器零依赖、只用标准库，所以这里不引入 uv/node。
+on:
+  push:
+    paths:
+      - "qoder-trail/**"
+      - "scripts/qoder_session_export.py"
+      - "scripts/qoder_trail_check.py"
+      - "frontend/**"
+      - ".github/workflows/qoder-trail.yml"
+  pull_request:
+    paths:
+      - "qoder-trail/**"
+      - "scripts/qoder_session_export.py"
+      - "scripts/qoder_trail_check.py"
+      - "frontend/**"
+      - ".github/workflows/qoder-trail.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 规则6 要逐条读 commit trailer，默认浅克隆取不到 base 之后的历史
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 链指纹只对**已提交**的骨架重算。原始转录留在开发机，runner 上没有也不该有，
+      # 因此本步骤证明的是"条目与其引用的导出快照同源"，不是"这台机器跑过那次会话"。
+      - name: 校验留痕条目
+        env:
+          TRAIL_SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TRAIL_UNTIL: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python qoder-trail/qoder_trail_check.py --root . --since "$TRAIL_SINCE" --until "$TRAIL_UNTIL"
+
+      - name: 确认导出产物未夹带正文预览与凭据
+        run: |
+          if grep -rlE '"preview"[[:space:]]*:' qoder-trail/sessions/ 2>/dev/null; then
+            echo "--preview 产物不得提交" >&2
+            exit 1
+          fi
+          if git ls-files --error-unmatch .env frontend/.env >/dev/null 2>&1; then
+            echo ".env 不应入库" >&2
+            exit 1
+          fi

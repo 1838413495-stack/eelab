@@ -79,10 +79,14 @@
 | `POST /api/v1/experiments/{experiment_id}/materials` | 登记课件与指导材料（配合 #8 上传） |
 | `GET /api/v1/experiments/{experiment_id}/materials` | 材料清单 |
 | `DELETE /api/v1/experiments/{experiment_id}/materials/{material_id}` | 移除材料登记 |
-| `POST /api/v1/experiments/{experiment_id}/template-drafts` | 触发 AI 生成模板草案（#13，异步 202） |
-| `GET /api/v1/experiments/{experiment_id}/template` | 当前模板 |
-| `PUT /api/v1/experiments/{experiment_id}/template` | 教师修改模板 |
-| `POST /api/v1/experiments/{experiment_id}/template/confirm` | 教师确认模板 |
+| `POST /api/v1/experiments/{experiment_id}/template-drafts` | 触发 AI 生成任务理解与模板草案（#13，异步 202，见 [task-understanding-contract.md](task-understanding-contract.md)） |
+| `GET /api/v1/experiments/{experiment_id}/template-drafts/jobs/{job_id}` | 查询任务理解作业状态（#13） |
+| `GET /api/v1/experiments/{experiment_id}/template-drafts` | 获取任务理解与模板草案（#13） |
+| `PUT /api/v1/experiments/{experiment_id}/template-drafts` | 教师修改并保存任务理解草案（#13） |
+| `POST /api/v1/experiments/{experiment_id}/template-drafts/confirm` | 教师确认任务理解草案与模板（#13） |
+| `GET /api/v1/experiments/{experiment_id}/template` | 当前模板（#13） |
+| `PUT /api/v1/experiments/{experiment_id}/template` | 教师修改模板（#13） |
+| `POST /api/v1/experiments/{experiment_id}/template/confirm` | 教师确认模板（#13） |
 | `POST /api/v1/experiments/{experiment_id}/publish` | 下发任务与学生可见范围 |
 
 ## 6. 报告编写、提交与版本（#9 已实现）
@@ -145,12 +149,13 @@
 | 方法与路径 | 用途 | 状态 |
 |---|---|---|
 | `POST /api/v1/ai-reviews/jobs` | 受理一批报告的评阅（202 + 任务快照） | #10 已实现 |
+| `POST /api/v1/ai-reviews/reports/{report_id}/evidence-jobs` | 发起固定报告版本的多模态证据分析与数值核验（202 + 任务快照） | #14 已实现 |
 | `GET /api/v1/ai-reviews/jobs/{job_id}` | 任务状态与进度快照 | #10 已实现 |
 | `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流（格式见规范第 9 节） | #10 已实现 |
 | `POST /api/v1/ai-reviews/jobs/{job_id}/resume` | 中断恢复：只重放确实没人管了的行 | #10 已实现 |
-| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评 | 草案（#13/#15） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置） | 草案（#14） |
-| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项 | 草案（#14） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评，并返回证据分析摘要 | #14 已实现；评分字段由 #15 扩展；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置，支持 `report_version`） | #14 已实现；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项（支持 `report_version`） | #14 已实现；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
 | `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表与创建 | 草案（#15） |
 | `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改 | 草案（#15） |
 | `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本 | 草案（#15） |

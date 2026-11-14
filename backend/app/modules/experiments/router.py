@@ -1,19 +1,30 @@
-"""experiments 模块路由表（issue #7）。
+"""experiments 模块路由表（issue #7、#13）。
 
-路由级用 ``require_roles`` 拦截学生写操作，数据级可见性与下发范围由 ``ExperimentService`` 判定。
+路由级用 ``require_roles`` 拦截学生写操作，数据级可见性与下发范围由 ``ExperimentService`` 判定；
+AI 任务理解与模板草案相关端点委派给 ``TaskUnderstandingService``。
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Response, status
 
 from app.api.deps import CurrentUserDep, require_roles
 from app.core.errors import VALIDATION_STATUS, AppError, ErrorCode
 from app.core.response import ApiResponse, PageData, PageParams, get_page_params, ok, page_of
 from app.core.security import ROLE_ADMIN, ROLE_TEACHER, CurrentUser
-from app.modules.experiments.deps import get_experiment_service
+from app.modules.ai_review.task_schemas import (
+    ConfirmTaskDraftRequest,
+    GenerateDraftRequest,
+    ReportTemplateRead,
+    TaskDraftRead,
+    UnderstandingJobRead,
+    UpdateTaskDraftRequest,
+    UpdateTemplateRequest,
+)
+from app.modules.ai_review.task_service import TaskUnderstandingService
+from app.modules.experiments.deps import get_experiment_service, get_task_understanding_service
 from app.modules.experiments.models import ExperimentStatus
 from app.modules.experiments.schemas import (
     CreateExperimentRequest,
@@ -21,22 +32,20 @@ from app.modules.experiments.schemas import (
     ExperimentOut,
     MaterialOut,
     PublishExperimentRequest,
-    PutTemplateRequest,
-    ReportTemplateOut,
-    TemplateSectionOut,
     UpdateExperimentRequest,
 )
 from app.modules.experiments.service import (
     ExperimentDetail,
     ExperimentService,
     MaterialDetail,
-    TemplateDetail,
 )
 
 router = APIRouter()
 
 ExperimentServiceDep = Annotated[ExperimentService, Depends(get_experiment_service)]
+TaskUnderstandingSvc = Annotated[TaskUnderstandingService, Depends(get_task_understanding_service)]
 TeacherOrAdminDep = Annotated[CurrentUser, Depends(require_roles(ROLE_TEACHER, ROLE_ADMIN))]
+TeacherOrAdmin = Depends(require_roles(ROLE_TEACHER, ROLE_ADMIN))
 
 
 def _exp_out(detail: ExperimentDetail) -> ExperimentOut:
@@ -77,36 +86,6 @@ def _material_out(detail: MaterialDetail) -> MaterialOut:
     )
 
 
-def _template_out(detail: TemplateDetail) -> ReportTemplateOut:
-    tpl = detail.template
-    return ReportTemplateOut(
-        id=tpl.id,
-        experiment_id=tpl.experiment_id,
-        version=tpl.version,
-        status=tpl.status.value,
-        source=tpl.source.value,
-        name=tpl.name,
-        instructions=tpl.instructions,
-        generated_by_job_id=tpl.generated_by_job_id,
-        confirmed_by=tpl.confirmed_by,
-        confirmed_at=tpl.confirmed_at,
-        created_at=tpl.created_at,
-        updated_at=tpl.updated_at,
-        sections=[
-            TemplateSectionOut(
-                id=sec.id,
-                key=sec.key,
-                title=sec.title,
-                guidance=sec.guidance,
-                answer_type=sec.answer_type.value,
-                required=sec.required,
-                sort_order=sec.sort_order,
-            )
-            for sec in detail.sections
-        ],
-    )
-
-
 def _reject_null_non_nullable(fields: dict[str, object], non_nullable: set[str]) -> None:
     bad = [key for key in non_nullable if key in fields and fields[key] is None]
     if bad:
@@ -120,7 +99,7 @@ def _reject_null_non_nullable(fields: dict[str, object], non_nullable: set[str])
         )
 
 
-# ------------------------------------------------------------------ 实验任务 CRUD
+# ------------------------------------------------------------------ 实验任务 CRUD（#7）
 
 
 @router.get("", response_model=ApiResponse[PageData[ExperimentOut]])
@@ -188,7 +167,7 @@ def delete_experiment(
     return Response(status_code=204)
 
 
-# ------------------------------------------------------------------ 课件与指导材料
+# ------------------------------------------------------------------ 课件与指导材料（#7）
 
 
 @router.post("/{experiment_id}/materials", response_model=ApiResponse[MaterialOut], status_code=201)
@@ -231,46 +210,6 @@ def delete_material(
     return Response(status_code=204)
 
 
-# ------------------------------------------------------------------ 模板与下发
-
-
-@router.get("/{experiment_id}/template", response_model=ApiResponse[ReportTemplateOut])
-def get_template(
-    experiment_id: int,
-    service: ExperimentServiceDep,
-    actor: CurrentUserDep,
-) -> ApiResponse[ReportTemplateOut]:
-    detail = service.get_template(actor=actor, experiment_id=experiment_id)
-    return ok(_template_out(detail))
-
-
-@router.put("/{experiment_id}/template", response_model=ApiResponse[ReportTemplateOut])
-def put_template(
-    experiment_id: int,
-    payload: PutTemplateRequest,
-    service: ExperimentServiceDep,
-    actor: TeacherOrAdminDep,
-) -> ApiResponse[ReportTemplateOut]:
-    detail = service.put_template(
-        actor=actor,
-        experiment_id=experiment_id,
-        name=payload.name,
-        instructions=payload.instructions,
-        sections=payload.sections,
-    )
-    return ok(_template_out(detail))
-
-
-@router.post("/{experiment_id}/template/confirm", response_model=ApiResponse[ReportTemplateOut])
-def confirm_template(
-    experiment_id: int,
-    service: ExperimentServiceDep,
-    actor: TeacherOrAdminDep,
-) -> ApiResponse[ReportTemplateOut]:
-    detail = service.confirm_template(actor=actor, experiment_id=experiment_id)
-    return ok(_template_out(detail))
-
-
 @router.post("/{experiment_id}/publish", response_model=ApiResponse[ExperimentOut])
 def publish_experiment(
     experiment_id: int,
@@ -282,3 +221,166 @@ def publish_experiment(
         actor=actor, experiment_id=experiment_id, class_ids=payload.class_ids
     )
     return ok(_exp_out(detail))
+
+
+# ------------------------------------------------------------------ 任务理解与模板（#13）
+
+
+@router.post(
+    "/{experiment_id}/template-drafts",
+    response_model=ApiResponse[UnderstandingJobRead],
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[TeacherOrAdmin],
+    summary="触发 AI 任务理解与报告模板草案生成",
+)
+def create_template_draft_job(
+    experiment_id: int,
+    payload: GenerateDraftRequest,
+    background_tasks: BackgroundTasks,
+    service: TaskUnderstandingSvc,
+    user: CurrentUserDep,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> ApiResponse[UnderstandingJobRead]:
+    effective_payload = (
+        payload
+        if payload.idempotency_key is not None or idempotency_key is None
+        else payload.model_copy(update={"idempotency_key": idempotency_key})
+    )
+    job, created = service.create_or_get_job(
+        experiment_id,
+        effective_payload,
+        actor_user_id=user.user_id,
+    )
+    if created:
+        from app.modules.ai_review.tasks import execute_task_understanding_job
+
+        background_tasks.add_task(
+            execute_task_understanding_job,
+            job.job_id,
+            [doc.model_dump(mode="json") for doc in effective_payload.materials],
+            model=effective_payload.model,
+            actor_user_id=user.user_id,
+        )
+    return ok(job, message="任务理解作业已受理")
+
+
+@router.get(
+    "/{experiment_id}/template-drafts/jobs/{job_id}",
+    response_model=ApiResponse[UnderstandingJobRead],
+    dependencies=[TeacherOrAdmin],
+    summary="查询任务理解作业状态",
+)
+def get_template_draft_job(
+    experiment_id: int,
+    job_id: int,
+    service: TaskUnderstandingSvc,
+) -> ApiResponse[UnderstandingJobRead]:
+    return ok(service.get_job(experiment_id, job_id))
+
+
+@router.get(
+    "/{experiment_id}/template-drafts",
+    response_model=ApiResponse[TaskDraftRead],
+    dependencies=[TeacherOrAdmin],
+    summary="获取实验任务理解与模板草案",
+)
+def get_task_draft(
+    experiment_id: int,
+    service: TaskUnderstandingSvc,
+    draft_id: int | None = Query(default=None),
+) -> ApiResponse[TaskDraftRead]:
+    return ok(service.get_draft(experiment_id, draft_id=draft_id))
+
+
+@router.put(
+    "/{experiment_id}/template-drafts",
+    response_model=ApiResponse[TaskDraftRead],
+    dependencies=[TeacherOrAdmin],
+    summary="教师编辑并保存任务理解草案",
+)
+def update_task_draft(
+    experiment_id: int,
+    payload: UpdateTaskDraftRequest,
+    service: TaskUnderstandingSvc,
+    user: CurrentUserDep,
+    draft_id: int | None = Query(default=None),
+) -> ApiResponse[TaskDraftRead]:
+    return ok(
+        service.update_draft(
+            experiment_id,
+            payload,
+            draft_id=draft_id,
+            actor_user_id=user.user_id,
+        )
+    )
+
+
+@router.post(
+    "/{experiment_id}/template-drafts/confirm",
+    response_model=ApiResponse[TaskDraftRead],
+    dependencies=[TeacherOrAdmin],
+    summary="教师确认任务理解草案并固化关联报告模板",
+)
+def confirm_task_draft(
+    experiment_id: int,
+    service: TaskUnderstandingSvc,
+    user: CurrentUserDep,
+    payload: ConfirmTaskDraftRequest | None = None,
+    draft_id: int | None = Query(default=None),
+) -> ApiResponse[TaskDraftRead]:
+    return ok(
+        service.confirm_draft(
+            experiment_id,
+            payload,
+            draft_id=draft_id,
+            actor_user_id=user.user_id,
+        )
+    )
+
+
+@router.get(
+    "/{experiment_id}/template",
+    response_model=ApiResponse[ReportTemplateRead],
+    summary="获取当前实验报告模板",
+)
+def get_experiment_template(
+    experiment_id: int,
+    service: TaskUnderstandingSvc,
+) -> ApiResponse[ReportTemplateRead]:
+    return ok(service.get_current_template(experiment_id))
+
+
+@router.put(
+    "/{experiment_id}/template",
+    response_model=ApiResponse[ReportTemplateRead],
+    dependencies=[TeacherOrAdmin],
+    summary="教师修改实验报告模板草案",
+)
+def update_experiment_template(
+    experiment_id: int,
+    payload: UpdateTemplateRequest,
+    service: TaskUnderstandingSvc,
+    user: CurrentUserDep,
+) -> ApiResponse[ReportTemplateRead]:
+    return ok(service.update_template(experiment_id, payload, actor_user_id=user.user_id))
+
+
+@router.post(
+    "/{experiment_id}/template/confirm",
+    response_model=ApiResponse[ReportTemplateRead],
+    dependencies=[TeacherOrAdmin],
+    summary="教师确认实验报告模板",
+)
+def confirm_experiment_template(
+    experiment_id: int,
+    service: TaskUnderstandingSvc,
+    user: CurrentUserDep,
+    template_id: int | None = Query(default=None),
+) -> ApiResponse[ReportTemplateRead]:
+    return ok(
+        service.confirm_template(
+            experiment_id,
+            template_id=template_id,
+            actor_user_id=user.user_id,
+        )
+    )

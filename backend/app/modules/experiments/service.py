@@ -36,9 +36,11 @@ from app.modules.experiments.models import (
     ExperimentClassTarget,
     ExperimentMaterial,
     ExperimentStatus,
+    ExperimentTaskDraft,
     MaterialKind,
     ReportTemplate,
     ReportTemplateSection,
+    TaskDraftStatus,
     TemplateSource,
     TemplateStatus,
 )
@@ -572,6 +574,21 @@ class ExperimentService:
         )
         if confirmed_id is None:
             raise template_unconfirmed(experiment_id, "请先确认报告模板后再下发实验任务")
+
+        any_draft = self.db.scalar(
+            select(func.count(ExperimentTaskDraft.id)).where(
+                ExperimentTaskDraft.experiment_id == experiment_id
+            )
+        )
+        if any_draft:
+            confirmed_draft = self.db.scalar(
+                select(ExperimentTaskDraft.id).where(
+                    ExperimentTaskDraft.experiment_id == experiment_id,
+                    ExperimentTaskDraft.status == TaskDraftStatus.CONFIRMED,
+                )
+            )
+            if confirmed_draft is None:
+                raise template_unconfirmed(experiment_id, "任务理解草案尚未确认，禁止下发实验任务")
 
         existing_targets = {
             row.class_id: row
