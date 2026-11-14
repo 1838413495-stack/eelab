@@ -21,10 +21,10 @@ from sqlalchemy import create_engine, inspect, make_url
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_TEST_URL = os.environ.get("MIGRATION_TEST_URL", "")
 
-EXPECTED_TABLES = 32
+EXPECTED_TABLES = 33
 EXPECTED_FOREIGN_KEYS = 74
-EXPECTED_DECLARED_INDEXES = 60  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
-HEAD_REVISION = "429fe21c8dba"
+EXPECTED_DECLARED_INDEXES = 62  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
+HEAD_REVISION = "8c1f2b6a4e91"
 
 pytestmark = pytest.mark.skipif(
     not MIGRATION_TEST_URL,

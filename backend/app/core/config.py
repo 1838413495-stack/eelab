@@ -11,7 +11,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnv = Literal["dev", "test", "prod"]
@@ -47,7 +47,20 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://127.0.0.1:6379/1"
     celery_result_backend: str = "redis://127.0.0.1:6379/2"
 
-    @field_validator("cors_origins", mode="before")
+    ai_default_provider: str = "openai"
+    ai_default_model: str = "gpt-4o-mini"
+    ai_fallback_providers: Annotated[list[str], NoDecode] = []
+    ai_timeout_s: float = 60.0
+    ai_max_retries: int = 2
+    ai_retry_backoff_s: float = 1.0
+    ai_openai_base_url: str = "https://api.openai.com/v1"
+    ai_openai_api_key: SecretStr | None = None
+    ai_anthropic_base_url: str = "https://api.anthropic.com/v1"
+    ai_anthropic_api_key: SecretStr | None = None
+    ai_input_cost_per_million_tokens: float = 0.0
+    ai_output_cost_per_million_tokens: float = 0.0
+
+    @field_validator("cors_origins", "ai_fallback_providers", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):
