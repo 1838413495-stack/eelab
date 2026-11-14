@@ -154,6 +154,9 @@ users ──┬── teaching_classes ── courses ──┐（class_students
 约定：`start_offset`/`end_offset` 只在 `source=REPORT` 且 `kind` 为文本族时有意义；
 `locator` 的键由 `kind` 决定，新增形态必须同时给 #29 一份示例，不能只改后端。
 
+`locator` 键表、偏移计算口径与 `ai_uncertainties.code` 的取值已冻结在 [evidence-schema.md](evidence-schema.md)；
+图片框 `bbox` 用 0–1 归一化坐标，不用像素。
+
 ## 5. JSON 字段白名单
 
 issue #5 的约束是"JSON 字段仅用于报告内容与动态量规；关键关系、状态与评分结果规范化存储"。全库 4 处 JSON：
@@ -230,5 +233,5 @@ uv run alembic upgrade base:head --sql   # 给 DBA 出评审脚本
 | #10 异步与进度 | 已交付，**未新增表也未加迁移**：`ai_review_jobs.status/stage/progress/total/succeeded/failed/celery_task_id` 承载批次聚合，`ai_review_job_items` 的 `(status, attempts, error_code)` 是行状态机，`report_version` 在受理时钉死提交版本（评阅中途重交不影响这一批） | 进度事件名与第 9 节 SSE 契约一致；重试看 `attempts`，不看 `updated_at`——恢复时会保留次数只退状态 |
 | #12 AI 适配层 | 供应商、模型、token 与成本目前不入库 | 落库时新增独立调用日志表，不塞进 `ai_results` |
 | #13/#17 评阅与确认 | `teacher_reviews`、`teacher_dimension_scores`、`score_changes` | 最终分只在 `CONFIRMED` 后写入 `total_score` |
-| #14/#15 证据与不确定项 | 第 4 节字段 | 形态扩展需 #29 确认示例 |
+| #14/#15 证据与不确定项 | 第 4 节字段；取值与出参见 [evidence-schema.md](evidence-schema.md) | 形态扩展需 #29 确认示例 |
 | #16 成绩发布与导出 | `grade_publication_items.total_score` 是发布快照 | 已发布成绩不随后续改分变化 |
