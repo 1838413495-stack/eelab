@@ -1,6 +1,91 @@
 {
   "components": {
     "schemas": {
+      "AnalyzeReportEvidenceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact": {
+            "$ref": "#/components/schemas/ParsedReportArtifact"
+          },
+          "dimension_map": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Dimension Map",
+            "type": "object"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "low_confidence_threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.70",
+            "title": "Low Confidence Threshold"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "report_version": {
+            "minimum": 1.0,
+            "title": "Report Version",
+            "type": "integer"
+          },
+          "rubric_version_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rubric Version Id"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TheoreticalTargetSpec"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "report_version",
+          "artifact"
+        ],
+        "title": "AnalyzeReportEvidenceRequest",
+        "type": "object"
+      },
       "AnomalyStatus": {
         "enum": [
           "OPEN",
@@ -37,6 +122,66 @@
           }
         },
         "title": "ApiResponse[DraftOut]",
+        "type": "object"
+      },
+      "ApiResponse_EvidenceAnalysisJobRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceAnalysisJobRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[EvidenceAnalysisJobRead]",
+        "type": "object"
+      },
+      "ApiResponse_EvidenceAnalysisResultRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceAnalysisResultRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[EvidenceAnalysisResultRead]",
         "type": "object"
       },
       "ApiResponse_FileOut_": {
@@ -789,6 +934,88 @@
         "title": "ApiResponse[UserOut]",
         "type": "object"
       },
+      "ApiResponse_list_EvidenceRecordRead__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EvidenceRecordRead"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[list[EvidenceRecordRead]]",
+        "type": "object"
+      },
+      "ApiResponse_list_UncertaintyRecordRead__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/UncertaintyRecordRead"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[list[UncertaintyRecordRead]]",
+        "type": "object"
+      },
+      "ArtifactMediaKind": {
+        "enum": [
+          "TEXT",
+          "TABLE",
+          "FORMULA",
+          "CODE",
+          "CIRCUIT_IMAGE",
+          "MULTISIM_IMAGE",
+          "OSCILLOSCOPE_IMAGE",
+          "IMAGE"
+        ],
+        "title": "ArtifactMediaKind",
+        "type": "string"
+      },
       "ChangeRoleRequest": {
         "properties": {
           "reason": {
@@ -817,6 +1044,27 @@
           "role"
         ],
         "title": "ChangeRoleRequest",
+        "type": "object"
+      },
+      "CodeLineRange": {
+        "additionalProperties": false,
+        "properties": {
+          "line_from": {
+            "minimum": 1.0,
+            "title": "Line From",
+            "type": "integer"
+          },
+          "line_to": {
+            "minimum": 1.0,
+            "title": "Line To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line_from",
+          "line_to"
+        ],
+        "title": "CodeLineRange",
         "type": "object"
       },
       "ConfirmTaskDraftRequest": {
@@ -1045,6 +1293,548 @@
           "saved_at"
         ],
         "title": "DraftOut",
+        "type": "object"
+      },
+      "EvidenceAnalysisJobRead": {
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "report_version": {
+            "title": "Report Version",
+            "type": "integer"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/JobStage"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          }
+        },
+        "required": [
+          "job_id",
+          "report_id",
+          "report_version",
+          "result_id",
+          "status",
+          "stage",
+          "progress",
+          "error_code",
+          "idempotency_key",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "EvidenceAnalysisJobRead",
+        "type": "object"
+      },
+      "EvidenceAnalysisResultRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidences": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRecordRead"
+            },
+            "title": "Evidences",
+            "type": "array"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "overall_confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Confidence"
+          },
+          "partial_failures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Partial Failures",
+            "type": "array"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "report_version": {
+            "title": "Report Version",
+            "type": "integer"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "integer"
+          },
+          "rubric_version_id": {
+            "title": "Rubric Version Id",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultStatus"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "uncertainties": {
+            "items": {
+              "$ref": "#/components/schemas/UncertaintyRecordRead"
+            },
+            "title": "Uncertainties",
+            "type": "array"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumericVerificationSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "result_id",
+          "job_id",
+          "report_id",
+          "report_version",
+          "rubric_version_id",
+          "status",
+          "overall_confidence",
+          "summary",
+          "evidences",
+          "uncertainties",
+          "created_at"
+        ],
+        "title": "EvidenceAnalysisResultRead",
+        "type": "object"
+      },
+      "EvidenceAnchor": {
+        "additionalProperties": false,
+        "properties": {
+          "bbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageBBox-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "block_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Block Id",
+            "type": "string"
+          },
+          "code_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodeLineRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end_offset": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Offset"
+          },
+          "excerpt": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          },
+          "source": {
+            "$ref": "#/components/schemas/EvidenceSource"
+          },
+          "start_offset": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Offset"
+          },
+          "table_cell": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableCellLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "block_id",
+          "source",
+          "kind",
+          "excerpt"
+        ],
+        "title": "EvidenceAnchor",
+        "type": "object"
+      },
+      "EvidenceKind": {
+        "enum": [
+          "TEXT",
+          "FORMULA",
+          "TABLE",
+          "CODE",
+          "IMAGE"
+        ],
+        "title": "EvidenceKind",
+        "type": "string"
+      },
+      "EvidenceRecordRead": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dimension_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "end_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Offset"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locator"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "report_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Version"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "integer"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          },
+          "source": {
+            "$ref": "#/components/schemas/EvidenceSource"
+          },
+          "start_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Offset"
+          }
+        },
+        "required": [
+          "id",
+          "result_id",
+          "dimension_id",
+          "source",
+          "kind",
+          "report_version",
+          "section_key",
+          "file_id",
+          "page",
+          "start_offset",
+          "end_offset",
+          "locator",
+          "excerpt",
+          "confidence",
+          "created_at"
+        ],
+        "title": "EvidenceRecordRead",
+        "type": "object"
+      },
+      "EvidenceSource": {
+        "enum": [
+          "REPORT",
+          "MATERIAL"
+        ],
+        "title": "EvidenceSource",
+        "type": "string"
+      },
+      "ExtractedUncertaintySignal": {
+        "additionalProperties": false,
+        "properties": {
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAnchor"
+            },
+            "title": "Anchors",
+            "type": "array"
+          },
+          "block_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Id"
+          },
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "dimension_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Key"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/UncertaintySeverity",
+            "default": "MEDIUM"
+          }
+        },
+        "required": [
+          "code",
+          "reason"
+        ],
+        "title": "ExtractedUncertaintySignal",
         "type": "object"
       },
       "FieldEvidenceRead": {
@@ -1521,6 +2311,100 @@
         "title": "Identity",
         "type": "object"
       },
+      "ImageBBox-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "h": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "H"
+          },
+          "w": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "W"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "ImageBBox",
+        "type": "object"
+      },
+      "ImageBBox-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "h": {
+            "title": "H",
+            "type": "string"
+          },
+          "w": {
+            "title": "W",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "string"
+          },
+          "y": {
+            "title": "Y",
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "ImageBBox",
+        "type": "object"
+      },
       "ImportBatchOut": {
         "description": "批次历史。``replayed`` 不在这里——它是\"这次请求\"的属性，不是批次的。",
         "properties": {
@@ -1803,6 +2687,33 @@
         "title": "ImportRequest",
         "type": "object"
       },
+      "JobStage": {
+        "description": "SSE 进度阶段（接口规范第 9 节）；#10 若新增阶段需同步扩列取值。",
+        "enum": [
+          "QUEUED",
+          "MATERIAL_PARSE",
+          "EVIDENCE_EXTRACT",
+          "MODEL_CALL",
+          "SCORING",
+          "AGGREGATING",
+          "COMPLETED",
+          "FAILED"
+        ],
+        "title": "JobStage",
+        "type": "string"
+      },
+      "JobStatus": {
+        "enum": [
+          "QUEUED",
+          "RUNNING",
+          "COMPLETED",
+          "PARTIAL_FAILED",
+          "FAILED",
+          "CANCELLED"
+        ],
+        "title": "JobStatus",
+        "type": "string"
+      },
       "LoginData": {
         "properties": {
           "expires_at": {
@@ -1916,6 +2827,52 @@
           "description"
         ],
         "title": "ModuleInfo",
+        "type": "object"
+      },
+      "NumericVerificationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "contradiction_count": {
+            "default": 0,
+            "title": "Contradiction Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationItemResult"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "matched_count": {
+            "default": 0,
+            "title": "Matched Count",
+            "type": "integer"
+          },
+          "needs_review_count": {
+            "default": 0,
+            "title": "Needs Review Count",
+            "type": "integer"
+          },
+          "out_of_tolerance_count": {
+            "default": 0,
+            "title": "Out Of Tolerance Count",
+            "type": "integer"
+          },
+          "uncertainties": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractedUncertaintySignal"
+            },
+            "title": "Uncertainties",
+            "type": "array"
+          },
+          "within_tolerance_count": {
+            "default": 0,
+            "title": "Within Tolerance Count",
+            "type": "integer"
+          }
+        },
+        "title": "NumericVerificationSummary",
         "type": "object"
       },
       "PageData_ReportAnomalyOut_": {
@@ -2378,6 +3335,245 @@
           "blocks"
         ],
         "title": "ParsedMaterialDocument",
+        "type": "object"
+      },
+      "ParsedReportArtifact": {
+        "additionalProperties": false,
+        "description": "#11 交付的固定报告版本解析产物。",
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/ParsedReportBlock"
+            },
+            "minItems": 1,
+            "title": "Blocks",
+            "type": "array"
+          },
+          "parser_version": {
+            "default": "v1",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Parser Version",
+            "type": "string"
+          },
+          "report_id": {
+            "minimum": 1.0,
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "report_version": {
+            "minimum": 1.0,
+            "title": "Report Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "report_id",
+          "report_version",
+          "blocks"
+        ],
+        "title": "ParsedReportArtifact",
+        "type": "object"
+      },
+      "ParsedReportBlock": {
+        "additionalProperties": false,
+        "description": "#11 文档解析/OCR 对报告或实验材料生成的标准化结构块。",
+        "properties": {
+          "bbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageBBox-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "block_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Block Id",
+            "type": "string"
+          },
+          "code_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodeLineRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end_offset": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Offset"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "formula_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Latex"
+          },
+          "image_mime_type": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Mime Type"
+          },
+          "image_ref": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Ref"
+          },
+          "media_kind": {
+            "$ref": "#/components/schemas/ArtifactMediaKind",
+            "default": "TEXT"
+          },
+          "ocr_confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Confidence"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          },
+          "source": {
+            "$ref": "#/components/schemas/EvidenceSource",
+            "default": "REPORT"
+          },
+          "start_offset": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Offset"
+          },
+          "table_headers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Table Headers",
+            "type": "array"
+          },
+          "table_rows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Table Rows",
+            "type": "array"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "unreadable": {
+            "default": false,
+            "title": "Unreadable",
+            "type": "boolean"
+          },
+          "unreadable_reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unreadable Reason"
+          }
+        },
+        "required": [
+          "block_id"
+        ],
+        "title": "ParsedReportBlock",
         "type": "object"
       },
       "ReportAnomalyKind": {
@@ -3059,6 +4255,15 @@
         "title": "ResolveAnomalyRequest",
         "type": "object"
       },
+      "ResultStatus": {
+        "enum": [
+          "PENDING_REVIEW",
+          "REVIEWED",
+          "SUPERSEDED"
+        ],
+        "title": "ResultStatus",
+        "type": "string"
+      },
       "ResumeReviewJobOut": {
         "description": "恢复结果：重放了多少行、跳过了多少行，让调用方能判断\"恢复\"到底做了什么。",
         "properties": {
@@ -3400,6 +4605,39 @@
           "purpose"
         ],
         "title": "SignedUrlOut",
+        "type": "object"
+      },
+      "TableCellLocation": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "minimum": 0.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "row": {
+            "minimum": 0.0,
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "column"
+        ],
+        "title": "TableCellLocation",
         "type": "object"
       },
       "TaskDraftFieldRead": {
@@ -3853,6 +5091,228 @@
           "SUPERSEDED"
         ],
         "title": "TemplateStatus",
+        "type": "string"
+      },
+      "TheoreticalTargetSpec": {
+        "additionalProperties": false,
+        "description": "实验任务与教师确认的理论公式/参数/容差约束。",
+        "properties": {
+          "absolute_tolerance": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absolute Tolerance"
+          },
+          "allowed_topologies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Topologies",
+            "type": "array"
+          },
+          "dimension_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Key"
+          },
+          "expected_unit": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Expected Unit",
+            "type": "string"
+          },
+          "expected_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Value"
+          },
+          "formula_expression": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Expression"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "quantity_name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Quantity Name",
+            "type": "string"
+          },
+          "required_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Conditions",
+            "type": "array"
+          },
+          "target_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Target Key",
+            "type": "string"
+          },
+          "tolerance_percent": {
+            "default": 5.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Tolerance Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "target_key",
+          "quantity_name",
+          "expected_unit"
+        ],
+        "title": "TheoreticalTargetSpec",
+        "type": "object"
+      },
+      "UncertaintyRecordRead": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dimension_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "integer"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/UncertaintySeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UncertaintyStatus"
+          }
+        },
+        "required": [
+          "id",
+          "result_id",
+          "dimension_id",
+          "evidence_id",
+          "code",
+          "reason",
+          "severity",
+          "status",
+          "resolved_by",
+          "resolved_at",
+          "created_at"
+        ],
+        "title": "UncertaintyRecordRead",
+        "type": "object"
+      },
+      "UncertaintySeverity": {
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ],
+        "title": "UncertaintySeverity",
+        "type": "string"
+      },
+      "UncertaintyStatus": {
+        "enum": [
+          "UNRESOLVED",
+          "ACCEPTED",
+          "OVERRIDDEN"
+        ],
+        "title": "UncertaintyStatus",
         "type": "string"
       },
       "UnderstandingJobRead": {
@@ -4314,6 +5774,146 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VerificationItemResult": {
+        "additionalProperties": false,
+        "properties": {
+          "absolute_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absolute Error"
+          },
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAnchor"
+            },
+            "title": "Anchors",
+            "type": "array"
+          },
+          "measured_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Unit"
+          },
+          "measured_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Value"
+          },
+          "measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measurement Key"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "relative_error_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Error Percent"
+          },
+          "target_key": {
+            "title": "Target Key",
+            "type": "string"
+          },
+          "theoretical_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theoretical Unit"
+          },
+          "theoretical_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theoretical Value"
+          },
+          "tolerance_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerance Percent"
+          },
+          "topology_used": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topology Used"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/VerificationVerdict"
+          }
+        },
+        "required": [
+          "target_key",
+          "verdict",
+          "message"
+        ],
+        "title": "VerificationItemResult",
+        "type": "object"
+      },
+      "VerificationVerdict": {
+        "enum": [
+          "MATCH",
+          "WITHIN_TOLERANCE",
+          "OUT_OF_TOLERANCE",
+          "CONTRADICTION",
+          "NEEDS_HUMAN_REVIEW"
+        ],
+        "title": "VerificationVerdict",
+        "type": "string"
+      },
       "VersionKind": {
         "description": "版本快照的产生原因，历史可解释而不只是内容堆栈。",
         "enum": [
@@ -4583,6 +6183,298 @@
           }
         },
         "summary": "Resume Review Job",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/reports/{report_id}/evidence": {
+      "get": {
+        "operationId": "list_report_evidence_api_v1_ai_reviews_reports__report_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Report Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_EvidenceRecordRead__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "获取报告关联的可核查证据列表",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/reports/{report_id}/evidence-jobs": {
+      "post": {
+        "operationId": "create_evidence_analysis_job_api_v1_ai_reviews_reports__report_id__evidence_jobs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeReportEvidenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EvidenceAnalysisJobRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "发起固定版本报告的多模态证据分析与数值核验任务",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/reports/{report_id}/result": {
+      "get": {
+        "operationId": "get_report_evidence_result_api_v1_ai_reviews_reports__report_id__result_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EvidenceAnalysisResultRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "获取报告最新的 AI 证据分析结果摘要",
+        "tags": [
+          "ai_review"
+        ]
+      }
+    },
+    "/api/v1/ai-reviews/reports/{report_id}/uncertainties": {
+      "get": {
+        "operationId": "list_report_uncertainties_api_v1_ai_reviews_reports__report_id__uncertainties_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Report Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_UncertaintyRecordRead__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "获取报告人工复核不确定项列表",
         "tags": [
           "ai_review"
         ]

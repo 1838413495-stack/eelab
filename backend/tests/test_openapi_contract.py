@@ -54,6 +54,11 @@ EXPECTED_PATHS = {
     "/api/v1/experiments/{experiment_id}/template-drafts/confirm",
     "/api/v1/experiments/{experiment_id}/template",
     "/api/v1/experiments/{experiment_id}/template/confirm",
+    # #14：固定报告版本的多模态证据分析与数值核验
+    "/api/v1/ai-reviews/reports/{report_id}/evidence-jobs",
+    "/api/v1/ai-reviews/reports/{report_id}/result",
+    "/api/v1/ai-reviews/reports/{report_id}/evidence",
+    "/api/v1/ai-reviews/reports/{report_id}/uncertainties",
 }
 
 
