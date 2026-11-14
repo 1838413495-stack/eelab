@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EELab · 登录</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  html, body { height: 100%; }
+  body { background: var(--eelab-color-neutral-bg-layout); }
+
+  .login-page { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* 顶栏：极简品牌条 */
+  .login-header {
+    height: var(--eelab-layout-header-height);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 var(--eelab-space-6);
+    border-bottom: 1px solid var(--eelab-color-neutral-border-subtle);
+  }
+  .login-header .brand { font-size: var(--eelab-typography-font-size-md); }
+  .login-header .help { color: var(--eelab-color-neutral-text-secondary); font-size: var(--eelab-typography-font-size-sm); }
+
+  /* 主体：居中登录卡 */
+  .login-main { flex: 1; display: grid; place-items: center; padding: var(--eelab-space-8) var(--eelab-space-4); }
+  .login-card {
+    width: 400px; max-width: 100%;
+    background: var(--eelab-color-neutral-bg-container);
+    border: 1px solid var(--eelab-color-neutral-border-subtle);
+    border-radius: var(--eelab-radius-lg);
+    padding: 28px 28px 24px;
+  }
+
+  .lc-mark { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+  .lc-mark .scope-mini { color: var(--eelab-color-brand-primary); }
+  .lc-title { font-size: var(--eelab-typography-font-size-xl); font-weight: var(--eelab-typography-weight-semibold); margin: 0; }
+  .lc-sub { margin: 6px 0 22px; color: var(--eelab-color-neutral-text-secondary); font-size: var(--eelab-typography-font-size-sm); }
+
+  /* 角色入口：线性图标 + 选中态角色色描边 */
+  .role-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+  .role-opt {
+    position: relative; text-align: left; cursor: pointer; font-family: inherit;
+    padding: 12px 10px 11px; border-radius: var(--eelab-radius-md);
+    border: 1px solid var(--eelab-color-neutral-border-subtle);
+    background: var(--eelab-color-neutral-bg-container);
+    transition: border-color var(--eelab-motion-duration-fast) var(--eelab-motion-easing), background var(--eelab-motion-duration-fast) var(--eelab-motion-easing);
+  }
+  .role-opt:hover { border-color: var(--eelab-color-neutral-border-control); }
+  .role-opt .r-ic { display: block; margin-bottom: 8px; color: var(--eelab-color-neutral-text-secondary); }
+  .role-opt .r-name { font-size: var(--eelab-typography-font-size-base); font-weight: var(--eelab-typography-weight-medium); color: var(--eelab-color-neutral-text-primary); }
+  .role-opt .r-desc { display: block; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); margin-top: 2px; }
+  .role-opt .r-check { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%; display: none; place-items: center; color: #fff; }
+  .role-opt .r-check svg { width: 10px; height: 10px; }
+  .role-opt[aria-checked="true"] .r-check { display: grid; }
+  .role-opt[data-role="student"][aria-checked="true"] { border-color: var(--eelab-color-role-student-border); background: var(--eelab-color-role-student-bg); }
+  .role-opt[data-role="student"][aria-checked="true"] .r-ic,
+  .role-opt[data-role="student"][aria-checked="true"] .r-name { color: var(--eelab-color-role-student-fg); }
+  .role-opt[data-role="student"][aria-checked="true"] .r-check { background: var(--eelab-color-role-student-fg); }
+  .role-opt[data-role="teacher"][aria-checked="true"] { border-color: var(--eelab-color-role-teacher-border); background: var(--eelab-color-role-teacher-bg); }
+  .role-opt[data-role="teacher"][aria-checked="true"] .r-ic,
+  .role-opt[data-role="teacher"][aria-checked="true"] .r-name { color: var(--eelab-color-role-teacher-fg); }
+  .role-opt[data-role="teacher"][aria-checked="true"] .r-check { background: var(--eelab-color-role-teacher-fg); }
+  .role-opt[data-role="admin"][aria-checked="true"] { border-color: var(--eelab-color-role-admin-border); background: var(--eelab-color-role-admin-bg); }
+  .role-opt[data-role="admin"][aria-checked="true"] .r-ic,
+  .role-opt[data-role="admin"][aria-checked="true"] .r-name { color: var(--eelab-color-role-admin-fg); }
+  .role-opt[data-role="admin"][aria-checked="true"] .r-check { background: var(--eelab-color-role-admin-fg); }
+
+  /* 表单 */
+  .field { margin-bottom: var(--eelab-space-4); }
+  .field label { display: flex; align-items: center; gap: 4px; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); margin-bottom: 6px; }
+  .field .req { color: var(--eelab-color-error-base); }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap .lead-ic { position: absolute; left: 12px; color: var(--eelab-color-neutral-text-tertiary); display: grid; place-items: center; pointer-events: none; }
+  .input-wrap .input { height: 40px; padding-left: 38px; }
+  .input-wrap .input.has-toggle { padding-right: 40px; }
+  .pw-toggle { position: absolute; right: 6px; width: 30px; height: 30px; border: none; background: none; border-radius: var(--eelab-radius-sm);
+    cursor: pointer; color: var(--eelab-color-neutral-text-tertiary); display: grid; place-items: center; }
+  .pw-toggle:hover { background: var(--eelab-color-neutral-bg-hover); color: var(--eelab-color-neutral-text-secondary); }
+  .field.invalid .input { border-color: var(--eelab-color-error-base); box-shadow: var(--eelab-shadow-error-focus); }
+  .field-err { display: none; margin-top: 6px; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-error-soft-text); }
+  .field.invalid .field-err { display: block; }
+  .caps-hint { display: none; margin-top: 6px; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-warning-soft-text); }
+  .caps-hint.show { display: block; }
+
+  .row-between { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 18px; }
+  .remember { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); user-select: none; }
+  .remember input { width: 16px; height: 16px; accent-color: var(--eelab-color-brand-primary); cursor: pointer; }
+
+  .alert { display: none; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--eelab-radius-md); margin-bottom: 16px;
+    background: var(--eelab-color-error-soft); border: 1px solid var(--eelab-color-error-border); color: var(--eelab-color-error-soft-text); font-size: var(--eelab-typography-font-size-sm); line-height: 1.6; }
+  .alert.show { display: flex; }
+  .alert .a-ic { flex: none; margin-top: 2px; }
+
+  .btn-login { width: 100%; height: 40px; font-size: var(--eelab-typography-font-size-md); font-weight: var(--eelab-typography-weight-medium); }
+  .btn-login .spin { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.45); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 演示账号：折叠 */
+  .demo-toggle { margin-top: 18px; text-align: center; }
+  .demo-panel { display: none; margin-top: 12px; border: 1px solid var(--eelab-color-neutral-border-subtle); border-radius: var(--eelab-radius-md); background: var(--eelab-color-neutral-bg-subtle); padding: 12px 14px; }
+  .demo-panel.open { display: block; }
+  .demo-panel .db-head { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); margin-bottom: 8px; }
+  .demo-panel .db-head b { color: var(--eelab-color-neutral-text-secondary); font-weight: var(--eelab-typography-weight-medium); }
+  .demo-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: var(--eelab-typography-font-size-sm); border-top: 1px solid var(--eelab-color-neutral-border-subtle); }
+  .demo-row:first-of-type { border-top: none; }
+  .demo-row .dr-name { color: var(--eelab-color-neutral-text-secondary); }
+  .demo-row .dr-acct { font-variant-numeric: tabular-nums; color: var(--eelab-color-neutral-text-primary); }
+
+  .lc-foot { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--eelab-color-neutral-border-subtle);
+    font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); text-align: center; line-height: 1.8; }
+
+  .fp-steps { margin: 0; padding-left: 18px; color: var(--eelab-color-neutral-text-secondary); font-size: var(--eelab-typography-font-size-sm); line-height: 2; }
+</style>
+</head>
+<body>
+<div class="login-page">
+  <header class="login-header">
+    <span class="brand"><span class="brand-mark">E</span>EELab</span>
+    <a href="#" class="help" id="help-link">使用帮助</a>
+  </header>
+
+  <main class="login-main">
+    <form class="login-card" id="login-form" novalidate>
+      <div class="lc-mark" aria-hidden="true">
+        <svg class="scope-mini" width="72" height="18" viewBox="0 0 72 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1 9h8c1.5 0 2-6 3.5-6s2 12 3.5 12 2-9 3.5-9 2 6 3.5 6 2-4 3.5-4 2 3 3.5 3 2-2 3.5-2 2 1 3.5 1 2 0 3.5 0H71" />
+        </svg>
+      </div>
+      <h1 class="lc-title">登录</h1>
+      <p class="lc-sub">使用学校统一身份账号登录。</p>
+
+      <div class="role-group" role="radiogroup" aria-label="选择登录身份" id="role-group">
+        <button type="button" class="role-opt" data-role="student" role="radio" aria-checked="true" tabindex="0">
+          <span class="r-check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6l2.5 2.5L10 3"/></svg></span>
+          <span class="r-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2 9l10 5 10-5-10-5Z"/><path d="M6 11v4c0 1 2.7 2.5 6 2.5s6-1.5 6-2.5v-4"/></svg></span>
+          <span class="r-name">学生</span><span class="r-desc">编写与提交</span>
+        </button>
+        <button type="button" class="role-opt" data-role="teacher" role="radio" aria-checked="false" tabindex="-1">
+          <span class="r-check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6l2.5 2.5L10 3"/></svg></span>
+          <span class="r-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.3 3.3-5 6.5-5s5.9 1.7 6.5 5"/></svg></span>
+          <span class="r-name">教师</span><span class="r-desc">配置与批阅</span>
+        </button>
+        <button type="button" class="role-opt" data-role="admin" role="radio" aria-checked="false" tabindex="-1">
+          <span class="r-check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6l2.5 2.5L10 3"/></svg></span>
+          <span class="r-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M3 12h2.2M18.8 12H21M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></span>
+          <span class="r-name">管理员</span><span class="r-desc">账号与组织</span>
+        </button>
+      </div>
+
+      <div class="alert" id="form-alert" role="alert">
+        <span class="a-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/><path d="M10.3 3.9 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></span>
+        <span id="alert-text"></span>
+      </div>
+
+      <div class="field" id="field-account">
+        <label for="account"><span id="account-label">学号</span><span class="req" aria-hidden="true">*</span></label>
+        <div class="input-wrap">
+          <span class="lead-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.3 3.3-5 6.5-5s5.9 1.7 6.5 5"/></svg></span>
+          <input class="input" id="account" name="account" type="text" autocomplete="username" placeholder="请输入学号" aria-required="true" aria-describedby="account-err">
+        </div>
+        <div class="field-err" id="account-err">请输入学号。</div>
+      </div>
+
+      <div class="field" id="field-password">
+        <label for="password">密码<span class="req" aria-hidden="true">*</span></label>
+        <div class="input-wrap">
+          <span class="lead-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+          <input class="input has-toggle" id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" aria-required="true" aria-describedby="password-err">
+          <button type="button" class="pw-toggle" id="pw-toggle" aria-label="显示密码" aria-pressed="false">
+            <svg id="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg id="eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.3 4.1M6.3 8.1A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          </button>
+        </div>
+        <div class="field-err" id="password-err">请输入密码。</div>
+        <div class="caps-hint" id="caps-hint">大写锁定已开启</div>
+      </div>
+
+      <div class="row-between">
+        <label class="remember"><input type="checkbox" id="remember">记住账号</label>
+        <button type="button" class="link-btn" id="forgot-link" style="font-size:13px">忘记密码？</button>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-login" id="submit-btn"><span id="submit-label">登录</span></button>
+
+      <div class="demo-toggle"><button type="button" class="link-btn" id="demo-link" style="font-size:12px" aria-expanded="false">使用演示账号</button></div>
+      <div class="demo-panel" id="demo-panel">
+        <div class="db-head">演示账号，密码均为 <b>eelab2026</b>，点击对应行可自动填充。</div>
+        <div class="demo-row" data-role="student"><span class="dr-name">学生 · 林晓</span><span class="dr-acct">2023010101</span></div>
+        <div class="demo-row" data-role="teacher"><span class="dr-name">教师 · 陈老师</span><span class="dr-acct">T2019001</span></div>
+        <div class="demo-row" data-role="admin"><span class="dr-name">管理员</span><span class="dr-acct">admin</span></div>
+      </div>
+
+      <p class="lc-foot">登录即代表同意《使用条款》与《隐私说明》<br>© 学校电子信息工程实验中心 · 桌面端 v1.2</p>
+    </form>
+  </main>
+</div>
+
+<!-- 忘记密码 -->
+<div class="overlay" id="fp-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fp-title">
+    <div class="modal-head"><h3 id="fp-title">找回密码</h3><button class="link-btn" data-close aria-label="关闭">关闭</button></div>
+    <div class="modal-body">
+      <p class="secondary" style="margin-top:0">EELab 使用学校统一身份认证，密码重置请走学校流程：</p>
+      <ol class="fp-steps">
+        <li>访问学校「统一身份认证」自助服务页。</li>
+        <li>选择「忘记密码」，通过绑定手机或邮箱验证。</li>
+        <li>重置后返回本页，用新密码登录。</li>
+      </ol>
+      <p class="dim-note" style="margin-bottom:0">仍无法登录？联系课程教师或平台管理员核对账号状态。</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" data-close>我知道了</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var ROLES = {
+    student: { label: "学号", placeholder: "请输入学号", account: "2023010101", name: "林晓", page: "student.html" },
+    teacher: { label: "工号", placeholder: "请输入工号", account: "T2019001", name: "陈老师", page: "teacher.html" },
+    admin:   { label: "管理员账号", placeholder: "请输入管理员账号", account: "admin", name: "平台管理员", page: "admin.html" }
+  };
+  var PASSWORD = "eelab2026";
+  var role = "student";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("login-form"), account = $("account"), password = $("password");
+  var alertBox = $("form-alert"), alertText = $("alert-text");
+  var submitBtn = $("submit-btn"), submitLabel = $("submit-label");
+  var capsHint = $("caps-hint");
+
+  /* 角色选择 */
+  var opts = Array.prototype.slice.call(document.querySelectorAll(".role-opt"));
+  function setRole(next, focus) {
+    role = next;
+    opts.forEach(function (o) {
+      var on = o.dataset.role === next;
+      o.setAttribute("aria-checked", on ? "true" : "false");
+      o.tabIndex = on ? 0 : -1;
+      if (on && focus) o.focus();
+    });
+    var cfg = ROLES[next];
+    $("account-label").textContent = cfg.label;
+    account.placeholder = cfg.placeholder;
+    $("account-err").textContent = "请输入" + cfg.label + "。";
+    account.value = "";
+    clearInvalid("field-account");
+    hideAlert();
+  }
+  opts.forEach(function (o) {
+    o.addEventListener("click", function () { setRole(o.dataset.role, false); });
+    o.addEventListener("keydown", function (e) {
+      var i = opts.indexOf(o), n = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") n = (i + 1) % opts.length;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") n = (i - 1 + opts.length) % opts.length;
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); setRole(o.dataset.role, false); return; }
+      if (n !== null) { e.preventDefault(); setRole(opts[n].dataset.role, true); }
+    });
+  });
+
+  /* 校验 */
+  function markInvalid(id, msg) { var f = $(id); f.classList.add("invalid"); if (msg) f.querySelector(".field-err").textContent = msg; }
+  function clearInvalid(id) { $(id).classList.remove("invalid"); }
+  function showAlert(msg) { alertText.textContent = msg; alertBox.classList.add("show"); }
+  function hideAlert() { alertBox.classList.remove("show"); }
+  account.addEventListener("input", function () { clearInvalid("field-account"); hideAlert(); });
+  password.addEventListener("input", function () { clearInvalid("field-password"); hideAlert(); });
+
+  /* 密码可见 */
+  var pwToggle = $("pw-toggle");
+  pwToggle.addEventListener("click", function () {
+    var show = password.type === "password";
+    password.type = show ? "text" : "password";
+    pwToggle.setAttribute("aria-pressed", show ? "true" : "false");
+    pwToggle.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+    $("eye-open").style.display = show ? "none" : "";
+    $("eye-off").style.display = show ? "" : "none";
+    password.focus();
+  });
+
+  /* 大写锁定 */
+  function capsCheck(e) { capsHint.classList.toggle("show", !!(e.getModifierState && e.getModifierState("CapsLock"))); }
+  password.addEventListener("keydown", capsCheck);
+  password.addEventListener("keyup", capsCheck);
+  password.addEventListener("blur", function () { capsHint.classList.remove("show"); });
+
+  /* 记住账号 */
+  var KEY = "eelab-login-remember";
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && ROLES[saved.role]) { setRole(saved.role, false); account.value = saved.account || ""; $("remember").checked = true; }
+  } catch (e) {}
+
+  /* 演示账号折叠 */
+  var demoPanel = $("demo-panel"), demoLink = $("demo-link");
+  demoLink.addEventListener("click", function () {
+    var open = demoPanel.classList.toggle("open");
+    demoLink.setAttribute("aria-expanded", open ? "true" : "false");
+    demoLink.textContent = open ? "收起演示账号" : "使用演示账号";
+  });
+  document.querySelectorAll(".demo-row").forEach(function (row) {
+    row.addEventListener("click", function () {
+      var k = row.dataset.role, cfg = ROLES[k];
+      setRole(k, false);
+      account.value = cfg.account; password.value = PASSWORD;
+      clearInvalid("field-account"); clearInvalid("field-password"); hideAlert();
+      toast("已填充「" + cfg.name + "」的演示账号");
+      password.focus();
+    });
+  });
+
+  /* 提交（模拟认证） */
+  var busy = false;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (busy) return;
+    hideAlert();
+    var ok = true;
+    if (!account.value.trim()) { markInvalid("field-account"); ok = false; }
+    if (!password.value) { markInvalid("field-password"); ok = false; }
+    if (!ok) { (account.value.trim() ? password : account).focus(); return; }
+
+    busy = true; submitBtn.disabled = true;
+    submitLabel.innerHTML = '<span class="spin" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span>正在登录…';
+
+    setTimeout(function () {
+      var cfg = ROLES[role];
+      var valid = account.value.trim() === cfg.account && password.value === PASSWORD;
+      if (!valid) {
+        busy = false; submitBtn.disabled = false; submitLabel.textContent = "登录";
+        showAlert("账号或密码不正确。可点击下方「使用演示账号」快速体验。");
+        markInvalid("field-password", " "); password.focus(); password.select();
+        return;
+      }
+      try {
+        if ($("remember").checked) localStorage.setItem(KEY, JSON.stringify({ role: role, account: account.value.trim() }));
+        else localStorage.removeItem(KEY);
+      } catch (e2) {}
+      submitLabel.textContent = "登录成功，正在进入…";
+      toast("欢迎，" + cfg.name);
+      setTimeout(function () { window.location.href = cfg.page; }, 650);
+    }, 750);
+  });
+
+  /* 弹窗 / 链接 */
+  function openModal(id) { $(id).classList.add("open"); var c = $(id).querySelector("[data-close]"); if (c) c.focus(); }
+  function closeModal(el) { el.classList.remove("open"); }
+  $("forgot-link").addEventListener("click", function () { openModal("fp-overlay"); });
+  document.querySelectorAll("#fp-overlay [data-close]").forEach(function (b) {
+    b.addEventListener("click", function () { closeModal($("fp-overlay")); $("forgot-link").focus(); });
+  });
+  $("fp-overlay").addEventListener("click", function (e) { if (e.target === this) closeModal(this); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var ov = document.querySelector(".overlay.open"); if (ov) closeModal(ov); } });
+  $("help-link").addEventListener("click", function (e) { e.preventDefault(); toast("原型演示：帮助页将在正式前端（#19/#20）中接入。"); });
+
+  /* toast */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+  }
+
+  account.focus();
+})();
+</script>
+</body>
+</html>
