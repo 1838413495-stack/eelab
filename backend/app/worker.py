@@ -30,6 +30,7 @@ from celery import Celery
 from app.core.config import get_settings
 from app.modules import MODULES
 from app.modules.ai_review.service import TASK_REVIEW_ITEM, TASK_RUN_JOB
+from app.modules.grades.service import TASK_EXPORT
 from app.modules.reports.service import TASK_PROCESS_SUBMISSION
 
 settings = get_settings()
@@ -44,6 +45,9 @@ TASK_QUEUES: dict[str, str] = {
     # #9 自带的解析只做正文结构校验，毫秒级，不值得为它单开队列。#11 把文件版面还原接进来之后
     # 若变成秒级到分钟级，就在这里换新队列，并同步改 compose 的 ``-Q`` 与 ``CONSUMED_QUEUES``。
     TASK_PROCESS_SUBMISSION: QUEUE_DEFAULT,
+    # #17 成绩导出：瓶颈是把行渲染成文件并写一次桶，CPU/IO 而非模型配额，搭 default 队列，
+    # 不开新队列也就不用动 compose 的 -Q（路由改动只在这张表和 compose 两处同步）。
+    TASK_EXPORT: QUEUE_DEFAULT,
 }
 
 #: compose / 命令行 ``-Q`` 应当消费的队列，与 ``TASK_QUEUES`` 的取值同源。

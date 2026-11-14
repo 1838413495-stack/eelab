@@ -127,6 +127,7 @@
 | `GRADE_PUBLICATION_NOT_READY` | 409 | 状态不符：报告未确认/不在班/草稿被撤回后再发布等 | `{"report_ids": [...], "publication_id": ...}` |
 | `GRADE_PUBLICATION_ALREADY_PUBLISHED` | 409 | 批次已发布（并发或重复提交） | `{"publication_id": ...}` |
 | `GRADE_PUBLICATION_REVOKED` | 409 | 批次已撤回，需新建草稿重发 | `{"publication_id": ...}` |
+| `GRADE_PUBLICATION_REPORT_CONFLICT` | 409 | 报告已在其他生效批次中（#17 起：每报告至多一个生效批次，先撤回再发） | `{"publication_id": ..., "report_ids": [...]}` |
 
 - 报告状态机自身的拒绝仍走 `REPORT_STATE_INVALID` / `REPORT_ALREADY_SUBMITTED`（#9 的口径），
   `REVIEW_*` 只描述复核业务规则的失败。
@@ -134,6 +135,23 @@
   调用方分支都是"这批 id 有问题"，不关心是哪个模块先查到的。
 - `REVIEW_SCORE_REASON_REQUIRED` 只在**覆盖 AI 建议分**（含 AI 判了 `NEEDS_HUMAN_REVIEW`、
   教师首次给分）时触发；原样采纳不强制理由。
+
+## 成绩导出（`GRADE_EXPORT_` / `GRADE_NOT_PUBLISHED`，#17 已实现，定义在 `app/modules/grades/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `GRADE_NOT_PUBLISHED` | 409 | 导出范围内没有生效发布的成绩（草稿与已撤回批次不算） | `{"experiment_id": ..., "class_id": ...}` |
+| `GRADE_EXPORT_NOT_FOUND` | 404 | 导出任务不存在 | `{"export_id": ...}` |
+| `GRADE_EXPORT_IDEMPOTENCY_CONFLICT` | 409 | `Idempotency-Key` 已属于另一个人的导出任务 | `{"idempotency_key": ...}` |
+| `GRADE_EXPORT_LIMIT_EXCEEDED` | 400 | 超过单次导出行数上限（20000），需分班导出 | `{"rows": ..., "limit": 20000}` |
+| `GRADE_EXPORT_FAILED` | —（终态码） | 渲染/落库失败后写在导出行 `error_code` 上；查询该任务仍是 200 + `status=FAILED` | `null` |
+
+- 成绩读取与三个分析接口没有私有码：范围越界是 `AUTH_FORBIDDEN`，实验不存在是核心 `NOT_FOUND`，
+  `pass_ratio` 越界是 `VALIDATION_ERROR`（422）。空总体不是错误，返回 `count=0` + 统计量 `null`。
+- 导出失败**不自动重试**：Worker 把行落到 `FAILED` + `error_code`，恢复动作是教师换个幂等键重发。
+  存储不可达时 `error_code` 是核心的 `COMMON_SERVICE_UNAVAILABLE`（503 语义），不是 `GRADE_EXPORT_FAILED`。
+- `GRADE_EXPORT_NOT_READY`（#5 期预留）作废：提前取下载地址不是错误分支，
+  200 + `status` 字段即可表达，`download_url` 只在 `SUCCEEDED` 时非空。
 
 ## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
 
@@ -251,7 +269,7 @@
 | `FILE_` | `files` #8 | 已定稿，见上节 |
 | `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_STRUCTURED_OUTPUT_INVALID`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`、`AI_REPORT_NOT_FOUND`、`AI_REPORT_VERSION_NOT_FOUND`、`AI_RUBRIC_VERSION_MISSING`（#10 已定稿的 `AI_JOB_*`、#12 已定稿的适配层码与 #15 已定稿的 `AI_RUBRIC_*` 八个码见上节） |
 | `REVIEW_` | `review` #16 | 已定稿的十一个码见上节 |
-| `GRADE_` | `grades` #16、#17 | #16 已定稿的 `GRADE_PUBLICATION_*` 与 `GRADE_REVIEW_NOT_CONFIRMED` 见上节；#17 预留 `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
+| `GRADE_` | `grades` #16、#17 | #16 的 `GRADE_PUBLICATION_*`（含 #17 补的 `GRADE_PUBLICATION_REPORT_CONFLICT`）与 `GRADE_REVIEW_NOT_CONFIRMED` 见复核节；#17 的 `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_*` 见导出节 |
 
 ## 特殊约定
 

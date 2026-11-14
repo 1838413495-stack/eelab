@@ -192,17 +192,100 @@
   分数不超维度满分、`HIGH + UNRESOLVED` 疑点清零、AI 结果与量规版本都还新鲜。
   总分由服务端按 `score/max_score × weight` 重算，客户端传什么都不采信。
 - 发布是两步走（草稿 → 发布），因为验收要点"未经教师确认不发布成绩"要有一个可检查、
-  可幂等重放的中间态；重发=新批次，不改旧快照。成绩读取/导出接口（`/grades/*`）归 #17。
+  可幂等重放的中间态；重发=新批次，不改旧快照。成绩读取/导出接口（`/grades/*`）见第 10 节。
+- #17 落地后补的两处口径（发布动作本身不变，边界更紧）：快照行新增 `review_id`，钉住产生它的
+  那次确认复核（维度分与批语都从这一行取，历史行由迁移按"最新一次 `CONFIRMED`"回填）；
+  `publish` 拒绝与**其他生效批次**重叠的报告（`GRADE_PUBLICATION_REPORT_CONFLICT`），
+  因为"每份报告至多一个生效批次"是统计不重复计数的前提。草稿仍可并存，撤回旧批次后即可发新的。
 
-## 10. 成绩与教学分析（#17）
+## 10. 成绩与教学分析（#17 已实现）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `GET /api/v1/grades/me` | 学生本人成绩与反馈 |
-| `GET /api/v1/grades/experiments/{experiment_id}/summary` | 班级成绩汇总与维度表现 |
-| `GET /api/v1/grades/experiments/{experiment_id}/distribution` | 分布数据（#30 图表） |
-| `POST /api/v1/grades/exports` | 创建导出任务（202 + 文件下载入口） |
-| `GET /api/v1/grades/exports/{export_id}` | 导出状态与下载地址 |
+| 方法与路径 | 用途 | 状态 |
+|---|---|---|
+| `GET /api/v1/grades/me?page=&page_size=` | 学生本人成绩与反馈（`PageData`） | #17 已实现 |
+| `GET /api/v1/grades/experiments/{experiment_id}/summary?class_id=&pass_ratio=` | 覆盖率 + 总分统计 + 维度表现 + 口径说明 | #17 已实现 |
+| `GET /api/v1/grades/experiments/{experiment_id}/distribution?class_id=&pass_ratio=` | 分布数据（#30 图表）：固定 10 档 + 四分位 | #17 已实现 |
+| `GET /api/v1/grades/experiments/{experiment_id}/common-issues?class_id=&pass_ratio=` | 共性问题归纳（确定性统计，不由模型生成结论） | #17 已实现 |
+| `POST /api/v1/grades/exports` | 受理导出任务：202 + `QUEUED`，可带 `Idempotency-Key` | #17 已实现 |
+| `GET /api/v1/grades/exports/{export_id}` | 导出状态；`SUCCEEDED` 时同框返回签名下载地址与有效期 | #17 已实现 |
+
+教师端三个分析接口要 `TEACHER`/`ADMIN` 且实验在可见范围内；`/grades/me` 只认 `STUDENT`。
+越界一律 `AUTH_FORBIDDEN`（403），与 #6/#8/#16 同一口径。
+
+### 10.1 统计口径（唯一实现点 `backend/app/modules/grades/stats.py`）
+
+口径随响应回显在 `definitions` 里，前端展示"这个数怎么算的"时直接引用，不要各自转述；
+改口径必须同时改 `stats.DEFINITIONS` 与本节。
+
+- **总体**：每份报告取当前**生效发布批次**（`PUBLISHED`）的快照行；同报告多批次时取最新一次发布。
+  草稿与已撤回批次不计入。统计与导出共用同一条取数函数，两边看到的"生效成绩"必然一致。
+- **比例**：跨量规版本一律比 `score / 满分`。总分满分取 `rubric_versions.total_score`；
+  维度满分取 `rubric_dimensions.max_score`，缺省按权重推导（`total_score × weight_percent / 100`）。
+  满分为 0 的快照不参与统计（不是除零错误）。
+- **均值/标准差**：算术平均；标准差是**总体标准差**（`pstdev`，一个班就是总体，不是抽样）。
+- **中位数与四分位**：`statistics.quantiles(method="inclusive")` 的第 2/1/3 分位；
+  只有一个个体时三者都等于它自己。
+- **及格**：`ratio >= pass_ratio`。`pass_ratio` 是查询参数，默认 `0.6`，取值 `[0, 1]`（越界 422），
+  原样回显在响应里；`common-issues` 的弱项判定用同一条线。
+- **分档**：固定 10 档（步长 10%），**含下不含上**，100% 落最后一档；无样本时 10 个 0 档照发。
+- **维度分组**：按（量规版本, 维度）分组，跨版本不合并——同名 `key` 在不同版本里可能不同义。
+  `low_share` = 比例低于及格线的份额；`override_share` = 教师改分（`is_overridden`）的份额。
+- **数值出口**：统计量四舍五入到 4 位小数输出 `float`（图表用）；逐生分数保持两位小数原值。
+  空总体返回 `count=0` + 统计量全 `null`，不是错误。
+
+### 10.2 响应字段
+
+`summary`：`experiment_id`、`class_id`、`pass_ratio`、`definitions`、
+`coverage{roster_count, submitted_count, confirmed_count, published_count}`、
+`totals{count, mean, median, std_dev, min_score, max_score, q1, q3, pass_count, pass_rate}`、
+`dimensions[]{rubric_version_id, rubric_version_number, dimension_id, dimension_key, dimension_name,
+weight_percent, count, mean_ratio, low_share, override_share}`。
+覆盖率的分母是**下发班级的在册学生**（`class_id` 给了就只算那个班），`confirmed_count` 含 `PUBLISHED`。
+
+`distribution`：`bins[]{lower_percent, upper_percent, count}`（恒 10 项）+ 同结构 `totals`。
+
+`common-issues`：`low_dimensions[]`（`mean_ratio < pass_ratio`，按比例升序取前 5）、
+`frequent_uncertainties[]{code, count, share, sample_reason}`（`count` 去重到报告，`code` 取自
+evidence-schema 3.1 的封闭集合，按热度降序）、`recent_comments[]{student_name, dimension_key,
+section_key, content, created_at}`（最近 20 条，**只含 `STUDENT` 可见批语**）。
+
+`/grades/me` 每项：`publication_id`、`experiment_id`、`experiment_title`、`course_id`、`report_id`、
+`report_title`、`total_score`、`rubric_total_score`、`published_at`、
+`dimensions[]{key, name, score, max_score, weight_percent}`、`comments[]{section_key, content}`。
+维度分是**教师确认分**；AI 建议分、置信度、疑点与 `TEACHER_ONLY` 批语都不出现在学生视图里。
+未发布、已撤回的报告一律不可见（列表为空，不是 403）。
+
+### 10.3 异步导出
+
+`POST /grades/exports` 请求体：`{experiment_id, class_id?, format?: "XLSX"|"CSV"（默认 XLSX）,
+include_comments?: bool（默认 false）}`。范围就是 10.1 的生效发布快照，**不提供导出未确认草稿**。
+
+- 受理即返回 202 + `QUEUED`，任务投递到既有 `default` 队列（不新增队列，`-Q` 不用改）。
+  响应里没有下载地址：签名地址只出现在 `SUCCEEDED` 后的取用响应里（api-conventions 第 10 节）。
+- `Idempotency-Key` 与发布批次同款：同键同人拿回同一个任务且不重复投递；同键他人 409。
+- 行数上限 20000（超出 400，提示分班导出）；范围内没有生效成绩 409 `GRADE_NOT_PUBLISHED`。
+- Worker 领取是条件更新（`QUEUED`，或 `RUNNING` 但 `started_at` 超过 stale 窗口），
+  `attempts` 记在行上，重复投递不会渲染第二份产物。
+- 失败落**终态** `FAILED` + `error_code`（存储不可达带 `COMMON_SERVICE_UNAVAILABLE`，
+  其他渲染异常带 `GRADE_EXPORT_FAILED`），不在 Worker 里自动重试；恢复动作是教师换个幂等键重发。
+- 产物经 `FileService.store_generated` 落库：`category=EXPORT`、`visibility=PRIVATE`、
+  归属人=申请人，桶写失败则整行不落库。CSV 带 UTF-8 BOM，字符串单元格与表头统一做公式注入中和
+  （`= + - @ \t \r` 前缀加 `'`）；XLSX 第二页「统计口径」随文件带走口径说明。
+- `GET /grades/exports/{export_id}` 只有申请人或 `ADMIN` 可读；`SUCCEEDED` 时返回
+  `download_url` + `expires_at`，其余状态两者为 `null`。
+
+### 10.4 本节新增错误码
+
+| code | HTTP | 触发 |
+|---|---|---|
+| `GRADE_PUBLICATION_REPORT_CONFLICT` | 409 | 发布的报告已在其他生效批次中（先撤回再发） |
+| `GRADE_NOT_PUBLISHED` | 409 | 导出范围内没有生效发布的成绩 |
+| `GRADE_EXPORT_NOT_FOUND` | 404 | 导出任务不存在 |
+| `GRADE_EXPORT_IDEMPOTENCY_CONFLICT` | 409 | 幂等键已属于另一个人的导出任务 |
+| `GRADE_EXPORT_LIMIT_EXCEEDED` | 400 | 超过单次导出行数上限 |
+| `GRADE_EXPORT_FAILED` | —（终态码） | 导出渲染失败后写在导出行 `error_code` 上；查任务仍是 200 + `status=FAILED` |
+
+`GRADE_EXPORT_NOT_READY`（#5 期预留）作废：提前取下载地址不是错误分支，200 + 状态字段即可表达。
 
 ---
 
