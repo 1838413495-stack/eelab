@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.modules.ai_review import parsing_steps as _parsing_steps  # noqa: F401
 from app.modules.ai_review.router import router
 from app.modules.registry import ModuleSpec
 

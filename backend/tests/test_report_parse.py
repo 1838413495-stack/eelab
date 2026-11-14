@@ -96,13 +96,14 @@ def _ctx(
 # ---------------------------------------------------------------------- 接缝
 
 
-def test_online_is_the_only_wired_source_at_delivery() -> None:
-    """#9 交付期的现状一句话就能说完：在线有实现，导入等 #11。"""
-    assert parsing.wired_sources() == (ReportSource.ONLINE,)
-    assert parsing.parser_for(ReportSource.IMPORTED) is None
+def test_online_and_imported_are_both_wired() -> None:
+    """#11 接入后在线校验器与导入解析器均已登记在案。"""
+    assert parsing.wired_sources() == (ReportSource.ONLINE, ReportSource.IMPORTED)
+    assert parsing.parser_for(ReportSource.IMPORTED) is not None
 
 
 def test_an_unwired_source_is_named_instead_of_guessing_a_default() -> None:
+    parsing.clear_parsers()
     outcome = parsing.parse(_ctx(source=ReportSource.IMPORTED, content={}, file_id=41))
 
     assert outcome.ok is False
@@ -120,7 +121,7 @@ def test_double_registration_fails_at_import_time() -> None:
 
     with pytest.raises(RuntimeError, match="validate_online"):
         parsing.register(ReportSource.ONLINE)(another)
-    assert parsing.wired_sources() == (ReportSource.ONLINE,)
+    assert parsing.wired_sources() == (ReportSource.ONLINE, ReportSource.IMPORTED)
 
 
 def test_the_parser_gets_the_sections_pinned_at_submission() -> None:
@@ -131,6 +132,7 @@ def test_the_parser_gets_the_sections_pinned_at_submission() -> None:
         seen.append(ctx)
         return ParseOutcome(ok=True)
 
+    parsing.clear_parsers()
     parsing.register(ReportSource.IMPORTED)(extract)
     outcome = parsing.parse(_ctx(source=ReportSource.IMPORTED, content={}, file_id=41))
 
@@ -331,6 +333,7 @@ def test_a_wired_parse_moves_the_report_into_review(scene) -> None:
 
 def test_imported_reports_wait_for_the_parser_without_blocking_review(scene) -> None:
     """未接通也要进待复核并留下异常：报告看得见，#11 上线后一次"重新解析"就补算完。"""
+    parsing.clear_parsers()
     service = scene.service
     _requeue(scene, source=ReportSource.IMPORTED)
     claim = service.claim_parse(report_id=scene.report.id, max_attempts=3)
@@ -350,6 +353,7 @@ def test_imported_reports_wait_for_the_parser_without_blocking_review(scene) -> 
 
 def test_reparse_after_the_parser_lands_closes_the_anomaly(scene, sent_tasks) -> None:
     """异常的整个生命周期：未接通建异常 → 登记解析器 → 重新解析自动关掉它。"""
+    parsing.clear_parsers()
     service = scene.service
     _requeue(scene, source=ReportSource.IMPORTED)
     claim = service.claim_parse(report_id=scene.report.id, max_attempts=3)

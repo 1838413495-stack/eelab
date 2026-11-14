@@ -14,7 +14,10 @@ from pathlib import Path
 from sqlalchemy import JSON, BigInteger, CheckConstraint, Enum, Index, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase
 
-from app.db import audit  # noqa: F401  审计表在 app.db 层，不挂在业务模块下
+from app.db import (
+    ai_audit,  # noqa: F401  模型调用流水在 app.db 层，不挂在业务模块下
+    audit,  # noqa: F401  审计表在 app.db 层，不挂在业务模块下
+)
 from app.db.base import Base
 from app.db.types import UTCDateTime
 
@@ -88,8 +91,8 @@ def test_metadata_covers_every_module_model() -> None:
     assert not missing_imports, f"alembic/env.py 未导入这些模块的 models: {missing_imports}"
 
     mapped = {table for tables in TABLES_BY_MODULE.values() for table in tables}
-    # operation_logs 属于 app.db 这一层，不挂在任何业务模块下。
-    assert set(Base.metadata.tables) == mapped | {"operation_logs"}
+    # 公共审计表属于 app.db 层，不挂在任何业务模块下。
+    assert set(Base.metadata.tables) == mapped | {"operation_logs", "ai_model_call_logs"}
 
 
 def test_no_module_table_is_owned_twice() -> None:
@@ -266,8 +269,8 @@ def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
 
 def test_column_count_matches_migration_baseline() -> None:
     """表数或列总数变化说明基线迁移需要重新生成或补一次手写迁移。"""
-    assert len(Base.metadata.tables) == 37
-    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 360
+    assert len(Base.metadata.tables) == 42
+    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 434
 
 
 def test_audit_table_carries_no_foreign_keys() -> None:

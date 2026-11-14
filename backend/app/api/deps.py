@@ -10,9 +10,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
 
+from app.core.ai_gateway import ModelGateway
 from app.core.security import CurrentUser, ensure_role, parse_bearer_token
 from app.db.session import get_db
 
@@ -48,3 +49,10 @@ def require_roles(*roles: str) -> Callable[[CurrentUser], CurrentUser]:
         return ensure_role(user, roles)
 
     return guard
+
+
+def get_ai_gateway(request: Request, db: DbSession) -> ModelGateway:
+    return ModelGateway(request.app.state.settings, audit_session=db)
+
+
+AiGateway = Annotated[ModelGateway, Depends(get_ai_gateway)]

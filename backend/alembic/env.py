@@ -21,6 +21,7 @@ from app.db.types import UTCDateTime  # noqa: E402
 # 表模型只在迁移运行面内聚：只有被导入的模型才参与 autogenerate。
 # 新增业务模块的 models.py 时必须在这里补一行导入，否则迁移会静默漏表，
 # tests/test_data_models.py::test_metadata_covers_every_module_model 会拦住这种遗漏。
+from app.db import ai_audit  # noqa: E402, F401
 from app.db import audit  # noqa: E402, F401
 from app.modules.ai_review import models as _ai_review_models  # noqa: E402, F401
 from app.modules.auth import models as _auth_models  # noqa: E402, F401
