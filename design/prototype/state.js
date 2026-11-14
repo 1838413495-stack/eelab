@@ -16,6 +16,18 @@
               { id: "load", label: "负载输出波形截图", done: false },
               { id: "conclusion", label: "数据分析与结论", done: true },
             ],
+            templateVersion: 2,
+            lastSavedAt: "15:02",
+            edits: {},
+            aux: [
+              { id: "aux-unit", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "数据单位", label: "表 1 的 UCE 列未标注单位（V）", status: "open", ignoredAt: null },
+              { id: "aux-empty", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "表格完整性", label: "表 1 存在空单元格（Q2 · UCE）", status: "open", ignoredAt: null },
+              { id: "aux-caption", sectionKey: "sec-wave", blockId: "blk-wave-noload", kind: "格式", label: "图 1 图注未注明仿真条件（空载/负载）", status: "open", ignoredAt: null },
+            ],
+            freeSections: [
+              { key: "free-err", title: "五、误差讨论", text: "电阻温漂与仪表读数误差是主要来源，后续可用温度补偿方案验证。" },
+            ],
+            freeBlocks: {},
           },
           exp04: {
             title: "实验 04 · 差分放大电路", week: "第 9 周 · 11-12 退回",
