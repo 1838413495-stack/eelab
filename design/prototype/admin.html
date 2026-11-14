@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EELab · 管理员端原型</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .admin-wrap { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+  .sider { background: var(--eelab-color-neutral-bg-container); border: 1px solid var(--eelab-color-neutral-border-subtle); border-radius: var(--eelab-radius-lg); padding: 12px 8px; height: fit-content; position: sticky; top: 80px; }
+  .sider .group { font-size: 12px; color: var(--eelab-color-neutral-text-tertiary); padding: 10px 12px 4px; }
+  .sider a { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--eelab-radius-md); color: var(--eelab-color-neutral-text-secondary); font-size: 14px; }
+  .sider a.active { background: var(--eelab-color-brand-primary-soft); color: var(--eelab-color-brand-primary-soft-text); font-weight: 500; }
+  .sider .badge { margin-left: auto; background: var(--eelab-color-brand-primary); color: #fff; border-radius: 999px; font-size: 11px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 5px; }
+  .toolbar { display: flex; gap: 12px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--eelab-color-neutral-border-subtle); flex-wrap: wrap; }
+  .toolbar .input, .toolbar select.input { width: auto; min-width: 200px; }
+  .radio-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--eelab-color-neutral-border-subtle); border-radius: var(--eelab-radius-md); margin-bottom: 8px; cursor: pointer; }
+  .radio-row:hover { background: var(--eelab-color-neutral-bg-hover); }
+  .radio-row.sel { border-color: var(--eelab-color-brand-primary); background: var(--eelab-color-brand-primary-soft); }
+  .radio-row input { accent-color: var(--eelab-color-brand-primary); }
+  @media (max-width: 900px) {
+    .admin-wrap { grid-template-columns: 1fr; padding: 16px 16px 32px; gap: 16px; }
+    .sider { position: static; display: flex; overflow-x: auto; gap: 4px; padding: 8px; }
+    .sider .group { display: none; }
+    .sider a { white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="admin.html"><span class="brand-mark">E</span>EELab · 管理平台</a>
+  <nav class="role-nav">
+    <a href="student.html">学生</a>
+    <a href="teacher.html">教师</a>
+    <a href="admin.html" class="active">管理员</a>
+  </nav>
+  <span class="topbar-right">平台运行正常</span>
+</header>
+
+<div class="admin-wrap">
+  <aside class="sider">
+    <div class="group">教学组织</div>
+    <a href="#" class="active">▣ 课程管理</a>
+    <a href="#">▦ 班级与成员 <span class="badge" id="badge-pending">3</span></a>
+    <div class="group">系统</div>
+    <a href="#">◷ 用户与角色</a>
+    <a href="#">≡ 操作日志</a>
+  </aside>
+  <main id="app"></main>
+</div>
+
+<script src="state.js"></script>
+<script>
+const { load, save, toast } = window.EELab;
+const app = document.getElementById("app");
+
+function counts() {
+  const cs = load().admin.courses;
+  return {
+    total: cs.length,
+    risk: cs.filter((c) => c.issue && c.issue.level === "risk" && !c.issue.resolved).length,
+    tip: cs.filter((c) => c.issue && c.issue.level === "tip" && !c.issue.resolved).length,
+  };
+}
+
+function issueCell(c) {
+  if (!c.issue) return '<span class="muted">无异常</span>';
+  const it = c.issue;
+  if (it.resolved) return `<span class="tag tag-green"><span class="dot"></span>已处理 · ${it.text}</span><div class="cell-sub">${c.id === "ee305" ? "已可正常运行" : "异常已清除"}</div>`;
+  if (it.level === "risk") return `<span class="flag" style="color:var(--eelab-color-error-base)">● ${it.text}</span><div class="cell-sub" style="color:var(--eelab-color-neutral-text-secondary)">影响：${it.impact}</div>`;
+  return `<span class="flag">○ ${it.text}</span><div class="cell-sub">影响：${it.impact}</div>`;
+}
+
+function render() {
+  const cs = load().admin.courses;
+  const n = counts();
+  document.getElementById("badge-pending").textContent = n.risk + n.tip;
+  app.innerHTML = `
+    <div class="page-head">
+      <h1>课程管理</h1>
+      <span class="sub">共 ${n.total} 门课程${n.risk ? ' · <strong style="color:var(--eelab-color-error-base)">' + n.risk + " 项风险</strong>" : ""}${n.tip ? ' · <strong style="color:var(--eelab-color-neutral-text-primary)">' + n.tip + " 条待处理</strong>" : ""}</span>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <input class="input" placeholder="搜索课程、班级或教师" aria-label="搜索">
+        <select class="input" aria-label="学期"><option>学期：2026 秋</option></select>
+        <select class="input" aria-label="状态"><option>状态：全部</option></select>
+        <span style="flex:1"></span>
+        <button class="btn btn-primary" onclick="toast('原型示意：新建课程流程在正式版提供')">+ 新建课程</button>
+      </div>
+      <div class="thead" style="grid-template-columns:minmax(0,1.1fr) 150px 110px 60px minmax(0,220px) 90px 190px"><span>课程</span><span>班级</span><span>任课教师</span><span>学生</span><span>成员异常</span><span>状态</span><span>操作</span></div>
+      ${cs.map((c) => `
+        <div class="trow ${c.issue && c.issue.level === "risk" && !c.issue.resolved ? "risk" : ""}" style="grid-template-columns:minmax(0,1.1fr) 150px 110px 60px minmax(0,220px) 90px 190px">
+          <div><div class="cell-main">${c.name}</div><div class="cell-sub">${c.code}</div></div>
+          <div class="secondary">${c.cls}</div>
+          <div class="${c.teacher ? "secondary" : "secondary"}" style="${c.teacher ? "" : "color:var(--eelab-color-error-base);font-weight:600"}">${c.teacher || "未指派教师"}</div>
+          <div class="secondary">${c.students}</div>
+          <div>${issueCell(c)}</div>
+          <div class="secondary">${c.status}</div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button class="link-btn" data-members="${c.id}">查看成员</button>
+            <button class="link-btn" data-settings="${c.id}">课程设置</button>
+            ${c.issue && c.issue.level === "risk" && !c.issue.resolved ? `<button class="btn btn-danger btn-sm" data-assign="${c.id}">指派教师</button>` : ""}
+            ${c.issue && c.issue.kind === "ungrouped" && !c.issue.resolved ? `<button class="btn btn-soft btn-sm" data-group="${c.id}">去分组</button>` : ""}
+          </div>
+        </div>`).join("")}
+    </div>`;
+}
+
+/* ---------- 弹窗 ---------- */
+function showModal(html) {
+  let ov = document.querySelector(".overlay");
+  if (!ov) { ov = document.createElement("div"); ov.className = "overlay"; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="modal">${html}</div>`;
+  ov.classList.add("open");
+}
+function closeModal() { const ov = document.querySelector(".overlay"); if (ov) ov.classList.remove("open"); }
+function modalShell(title, body, foot) {
+  return `<div class="modal-head"><h3>${title}</h3><button class="link-btn" data-close>关闭</button></div><div class="modal-body">${body}</div><div class="modal-foot">${foot}</div>`;
+}
+
+function openAssign(courseId) {
+  const c = load().admin.courses.find((x) => x.id === courseId);
+  showModal(modalShell("指派任课教师 · " + c.name + " " + c.cls, `
+    <p class="secondary" style="margin:0 0 14px;font-size:13px">该课程尚未指派教师，无法运行。选择教师后立即生效，风险状态会更新。</p>
+    <label class="radio-row" data-pick="周老师"><input type="radio" name="t"><span><strong>周老师</strong> <span class="muted">· 高频电子线路方向，本学期无授课冲突</span></span></label>
+    <label class="radio-row" data-pick="吴老师"><input type="radio" name="t"><span><strong>吴老师</strong> <span class="muted">· 通信工程方向</span></span></label>
+    <label class="radio-row" data-pick="郑老师"><input type="radio" name="t"><span><strong>郑老师</strong> <span class="muted">· 微波工程方向</span></span></label>
+  `, `
+    <button class="btn btn-ghost" data-close>取消</button>
+    <button class="btn btn-primary" data-confirm disabled id="btn-confirm">确认指派</button>`));
+  document.querySelectorAll(".radio-row").forEach((row) => row.addEventListener("click", () => {
+    document.querySelectorAll(".radio-row").forEach((x) => x.classList.remove("sel"));
+    row.classList.add("sel");
+    row.querySelector("input").checked = true;
+    const b = document.getElementById("btn-confirm");
+    b.disabled = false;
+    b.dataset.teacher = row.dataset.pick;
+  }));
+  document.getElementById("btn-confirm").addEventListener("click", (e) => {
+    const s = load();
+    const cc = s.admin.courses.find((x) => x.id === courseId);
+    cc.teacher = e.target.dataset.teacher;
+    cc.students = 52;
+    cc.status = "进行中";
+    cc.issue = { ...cc.issue, resolved: true };
+    save(s);
+    closeModal();
+    toast("已指派 " + e.target.dataset.teacher + "，风险已解除");
+    render();
+  });
+}
+
+function openGroup(courseId) {
+  const c = load().admin.courses.find((x) => x.id === courseId);
+  showModal(modalShell("班级与成员 · " + c.cls, `
+    <p class="secondary" style="margin:0 0 14px;font-size:13px">以下学生未分组。不影响提交，但会影响实验分组成绩统计。</p>
+    <label class="radio-row" data-pick="李子昂"><input type="radio" name="s"><span><strong>李子昂</strong> <span class="muted">· 学号 20263102 · 未分组</span></span></label>
+    <label class="radio-row" data-pick="周雨泽"><input type="radio" name="s"><span><strong>周雨泽</strong> <span class="muted">· 学号 20263147 · 未分组</span></span></label>
+    <div class="field" style="margin-top:12px"><label>分配到</label>
+      <select class="input" id="group-target"><option>${c.cls} · 第 3 实验组</option><option>${c.cls} · 第 5 实验组</option></select></div>
+  `, `
+    <button class="btn btn-ghost" data-close>取消</button>
+    <button class="btn btn-primary" data-confirm disabled id="btn-confirm">确认分配</button>`));
+  document.querySelectorAll(".radio-row").forEach((row) => row.addEventListener("click", () => {
+    document.querySelectorAll(".radio-row").forEach((x) => x.classList.remove("sel"));
+    row.classList.add("sel");
+    row.querySelector("input").checked = true;
+    const b = document.getElementById("btn-confirm");
+    b.disabled = false;
+    b.dataset.stu = row.dataset.pick;
+  }));
+  document.getElementById("btn-confirm").addEventListener("click", (e) => {
+    const s = load();
+    const cc = s.admin.courses.find((x) => x.id === courseId);
+    cc.issue = { ...cc.issue, resolved: true };
+    save(s);
+    closeModal();
+    toast("已将 " + e.target.dataset.stu + " 分配到实验组，待处理事项已减少");
+    render();
+  });
+}
+
+function openInactive(courseId) {
+  const c = load().admin.courses.find((x) => x.id === courseId);
+  showModal(modalShell("教师账号 · " + c.name, `
+    <div class="annotation" style="margin-top:0"><div class="from">账号状态</div><div>赵老师（助教）的激活邮件未送达，暂时无法登录。</div></div>
+    <p class="secondary" style="font-size:13px">重新发送激活邮件后，教师按邮件指引完成激活即可登录。</p>
+  `, `
+    <button class="btn btn-ghost" data-close>稍后处理</button>
+    <button class="btn btn-primary" id="btn-resend">重发激活邮件</button>`));
+  document.getElementById("btn-resend").addEventListener("click", () => {
+    const s = load();
+    const cc = s.admin.courses.find((x) => x.id === courseId);
+    cc.issue = { ...cc.issue, resolved: true };
+    save(s);
+    closeModal();
+    toast("激活邮件已重发，待处理事项已减少");
+    render();
+  });
+}
+
+function openSettings(courseId) {
+  const c = load().admin.courses.find((x) => x.id === courseId);
+  showModal(modalShell("课程设置 · " + c.name + " " + c.cls, `
+    <div class="field"><label>课程名称</label><input class="input" value="${c.name}" disabled></div>
+    <div class="field"><label>学期</label><input class="input" value="2026 秋" disabled></div>
+    <div class="field"><label>状态</label><input class="input" value="${c.status}" disabled></div>
+    <p class="muted" style="font-size:12px">原型中设置项仅供查看，编辑能力随正式版提供。</p>
+  `, `<button class="btn btn-ghost" data-close>关闭</button>`));
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) return closeModal();
+  const a = e.target.closest("[data-assign]");
+  if (a) return openAssign(a.dataset.assign);
+  const g = e.target.closest("[data-group]");
+  if (g) return openGroup(g.dataset.group);
+  const m = e.target.closest("[data-members]");
+  if (m) {
+    const c = load().admin.courses.find((x) => x.id === m.dataset.members);
+    if (c.issue && c.issue.kind === "ungrouped" && !c.issue.resolved) return openGroup(c.id);
+    if (c.issue && c.issue.kind === "inactive" && !c.issue.resolved) return openInactive(c.id);
+    if (c.issue && c.issue.kind === "no-teacher" && !c.issue.resolved) return openAssign(c.id);
+    showModal(modalShell("班级与成员 · " + c.cls, `<p class="secondary" style="font-size:13px">${c.teacher} · 学生 ${c.students} 人，成员结构正常。</p>`, `<button class="btn btn-ghost" data-close>关闭</button>`));
+    return;
+  }
+  const st = e.target.closest("[data-settings]");
+  if (st) return openSettings(st.dataset.settings);
+});
+
+render();
+</script>
+</body>
+</html>

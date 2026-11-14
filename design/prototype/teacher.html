@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EELab · 教师端原型</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="teacher.html#queue"><span class="brand-mark">E</span>EELab · 批阅工作台</a>
+  <nav class="role-nav">
+    <a href="student.html">学生</a>
+    <a href="teacher.html" class="active">教师</a>
+    <a href="admin.html">管理员</a>
+  </nav>
+  <span class="topbar-right">模拟电子技术 · 电子信息工程 2 班</span>
+</header>
+
+<main class="page" id="app"></main>
+<button class="btn btn-ghost back-score" id="back-score">↑ 返回评分处</button>
+<div class="mobile-bar" id="mobile-bar">
+  <button class="btn btn-ghost" data-act="save-draft">保存草稿</button>
+  <button class="btn btn-primary" data-act="publish">确认并发布</button>
+</div>
+
+<script src="state.js"></script>
+<script>
+const { load, save, toast, findReport, saveReport } = window.EELab;
+const app = document.getElementById("app");
+let queueTab = "pending";
+
+/* ---------------- 队列 ---------------- */
+function pendingList() {
+  const q = load().teacher.queue;
+  const order = { gap: 0, uncertain: 1, none: 2 };
+  return q.filter((r) => r.status === "pending").sort((a, b) => order[a.focus.kind] - order[b.focus.kind]);
+}
+function doneList() { return load().teacher.queue.filter((r) => r.status === "published"); }
+
+function renderQueue() {
+  const pending = pendingList();
+  const done = doneList();
+  const tabs = [["pending", "待复核", pending.length], ["done", "已复核", done.length], ["all", "全部", pending.length + done.length]];
+  const rows = (queueTab === "done" ? done : queueTab === "all" ? [...pending, ...done] : pending);
+
+  app.innerHTML = `
+    <div class="page-head">
+      <h1>报告批阅</h1><span class="sub">模拟电子技术 · 电子信息工程 2 班 · 实验 05 共射放大电路 · 截止 11 月 18 日 23:59</span>
+    </div>
+    <div class="card">
+      <div class="sheet-head"><h2>待批阅队列</h2><span class="sub">共 8 份提交 · 待复核 ${pending.length}</span></div>
+      <div class="tabs" style="padding:0 20px">${tabs.map(([k, label, n]) =>
+        `<button class="${queueTab === k ? "active" : ""}" data-tab="${k}">${label}<span class="cnt">${n}</span></button>`).join("")}</div>
+      <div class="thead" style="grid-template-columns:minmax(0,1fr) 120px minmax(0,215px) 130px 118px;margin-top:12px"><span>学生 / 报告</span><span>提交时间</span><span>需要关注</span><span>AI 建议</span><span>操作</span></div>
+      ${rows.length ? rows.map((r) => `
+        <div class="trow ${r.focus.kind !== "none" && r.status === "pending" ? "current" : ""}" style="grid-template-columns:minmax(0,1fr) 120px minmax(0,215px) 130px 118px">
+          <div><div class="cell-main">${r.name} · ${r.exp}</div>
+            <div class="cell-sub">${r.status === "published" ? "已发布 " + r.published.at : (r.draft ? "有草稿 · " + r.draft.savedAt : "未开始复核")}</div></div>
+          <div class="secondary">${r.onTime ? "按时" : '<strong style="color:var(--eelab-color-neutral-text-primary)">逾期</strong>'}<div class="cell-sub">${r.submittedAt}</div></div>
+          <div>${r.focus.kind === "none" ? '<span class="muted">无</span>' : `<span class="flag">${r.focus.text}</span>`}</div>
+          <div class="muted" style="font-size:13px">${aiTotal(r)} / 100<div class="cell-sub">未确认</div></div>
+          <div>${r.status === "published"
+            ? `<button class="btn btn-ghost btn-sm" data-review="${r.id}">查看 →</button>`
+            : `<button class="btn ${r.focus.kind === "none" ? "btn-ghost" : "btn-primary"} btn-sm" data-review="${r.id}">${r.draft ? "继续复核 →" : "进入复核 →"}</button>`}</div>
+        </div>`).join("")
+        : '<div style="padding:40px;text-align:center" class="muted">该分组暂无报告</div>'}
+    </div>`;
+}
+
+function aiTotal(r) { return Object.values(r.ai).reduce((a, b) => a + b, 0); }
+
+/* ---------------- 工作台 ---------------- */
+function draftOf(r) {
+  return r.draft || { decisions: {}, comment: "", savedAt: null };
+}
+function decidedCount(d) { return Object.keys(d.decisions).length; }
+function teacherTotal(r, d) {
+  const dims = load().teacher.dims;
+  if (decidedCount(d) < dims.length) return null;
+  return dims.reduce((sum, dm) => sum + (d.decisions[dm.id] ? d.decisions[dm.id].score : 0), 0);
+}
+
+function renderReview(id) {
+  const r = findReport(id);
+  if (!r) { location.hash = "#queue"; return; }
+  const dims = load().teacher.dims;
+  const d = draftOf(r);
+  const total = teacherTotal(r, d);
+  const left = dims.length - decidedCount(d);
+  const readOnly = r.status === "published";
+
+  const reportHtml = `
+    <div class="card report-body">
+      <h3 class="anchor-target" id="sec-aim">一、实验目的与原理</h3>
+      <p>掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响。（原文略）</p>
+      <h3 class="anchor-target" id="sec-qpoint">二、静态工作点测量</h3>
+      <p>UB=2.91V，UC=6.08V，UE=2.24V，UCE=3.84V，与理论估算基本一致。（原文略）</p>
+      <h3 class="anchor-target" id="sec-wave">三、仿真与波形</h3>
+      <p>空载输出波形见下图。</p>
+      <div class="gap-fig">空载波形截图（学生已提交）</div>
+      ${id === "linxiao" ? '<div class="gap-fig" id="gap-fig">负载波形：未提交 —— AI 与教师均无法核验带载增益</div>' : ""}
+      <h3 class="anchor-target" id="sec-conc">四、数据分析与结论</h3>
+      <p>空载电压增益 Au≈-95，与理论值 -100 接近……（原文略）</p>
+    </div>`;
+
+  const gapCard = r.gap ? `
+    <div class="panel-card">
+      <h4><span class="flag">证据缺口</span></h4>
+      <div style="font-weight:600;margin-bottom:6px">${r.gap.title}</div>
+      <p class="secondary" style="margin:0 0 12px;font-size:13px;line-height:1.7">${r.gap.body}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-soft btn-sm" data-act="locate">在原文中定位</button>
+        <span class="muted" style="font-size:12px;align-self:center">缺口不影响您作出专业判断，但发布前需说明处理结论</span>
+      </div>
+    </div>` : "";
+
+  const aiCard = `
+    <div class="panel-card ai">
+      <h4>AI 建议 <span class="tag tag-purple">AI 生成 · 未确认</span></h4>
+      ${dims.map((dm) => `
+        <div class="dim-row">
+          <div class="dim-head"><span class="dim-name">${dm.name}</span><span class="dim-score">AI 建议 ${r.ai[dm.id]} / ${dm.max}</span></div>
+          ${r.rationale[dm.id] ? `<button class="link-btn" style="font-size:12px" data-rationale="${dm.id}">查看依据 ▾</button><div class="dim-note" id="rat-${dm.id}" hidden>${r.rationale[dm.id]}</div>` : ""}
+        </div>`).join("")}
+      <p class="dim-note" style="margin-top:10px">AI 建议合计 <strong>${aiTotal(r)} / 100</strong>，仅供教师参考，不构成最终成绩。请逐项采用、修改或拒绝。</p>
+    </div>`;
+
+  const decideBtn = (dm) => readOnly ? "" : `
+    <div class="dim-actions">
+      <button class="btn btn-ghost btn-sm" data-act="adopt" data-dim="${dm.id}">采用建议</button>
+      <button class="btn btn-ghost btn-sm" data-act="edit" data-dim="${dm.id}">修改</button>
+      <button class="btn btn-ghost btn-sm" data-act="reject" data-dim="${dm.id}">拒绝</button>
+    </div>`;
+  const editingHtml = (dm) => `
+    <div class="dim-actions" id="edit-${dm.id}">
+      <input class="score-input" type="number" min="0" max="${dm.max}" value="${r.ai[dm.id]}" aria-label="${dm.name} 分数">
+      <span class="muted" style="font-size:12px;align-self:center">/ ${dm.max}</span>
+      <button class="btn btn-primary btn-sm" data-act="confirm-edit" data-dim="${dm.id}">确定</button>
+      <button class="btn btn-ghost btn-sm" data-act="cancel-edit" data-dim="${dm.id}">取消</button>
+    </div>`;
+  const decisionRow = (dm) => {
+    const dec = d.decisions[dm.id];
+    if (!dec) return `${decideBtn(dm)}<div class="dim-actions" id="edit-${dm.id}" hidden></div>`;
+    const tagHtml = dec.mode === "adopt"
+      ? '<span class="dim-decision dec-adopt">✓ 已采用建议</span>'
+      : dec.mode === "edit"
+        ? '<span class="dim-decision dec-edit">✎ 已修改（原建议 ' + r.ai[dm.id] + "）</span>"
+        : '<span class="dim-decision dec-reject">✕ 已拒绝建议</span>';
+    return `<div class="dim-actions"><strong style="font-variant-numeric:tabular-nums">${dec.score} / ${dm.max}</strong> ${tagHtml}
+      ${readOnly ? "" : `<button class="link-btn" style="font-size:12px" data-act="redo" data-dim="${dm.id}">更改</button>`}</div>`;
+  };
+
+  const decideCard = `
+    <div class="panel-card">
+      <h4>教师决定 <span class="tag tag-ink">以教师为准</span></h4>
+      ${dims.map((dm) => `
+        <div class="dim-row">
+          <div class="dim-head"><span class="dim-name">${dm.name}</span></div>
+          ${decisionRow(dm)}
+        </div>`).join("")}
+      <div class="total-line"><span class="secondary">教师最终合计</span><span class="total-num">${total === null ? "—" : total + " / 100"}</span></div>
+    </div>`;
+
+  const finalCard = `
+    <div class="panel-card">
+      <h4>最终发布</h4>
+      <div class="field"><label>教师批语（学生可见）</label>
+        <textarea class="input" id="comment" placeholder="填写总体评价；如存在证据缺口，请说明处理结论" ${readOnly ? "disabled" : ""}>${d.comment}</textarea></div>
+      <p class="dim-note">发布后学生可见：最终分数、各项得分、教师批语。<br>不会展示给学生：AI 建议与分数、证据缺口标记。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" class="desktop-only">
+        ${readOnly
+          ? `<span class="tag tag-green"><span class="dot"></span>已于 ${r.published.at} 发布 · 学生可见</span><button class="btn btn-ghost btn-sm" data-go-queue>返回队列</button>`
+          : `<button class="btn btn-ghost" data-act="save-draft">保存草稿</button>
+             <button class="btn btn-primary" data-act="publish" ${left > 0 ? "disabled" : ""}>确认并发布</button>`}
+      </div>
+      ${!readOnly && left > 0 ? `<p class="dim-note" style="margin-top:8px">还有 ${left} 项 AI 建议未处理，处理完所有项后才能发布。</p>` : ""}
+      ${d.savedAt && !readOnly ? `<p class="dim-note" style="margin-top:8px">草稿已保存 ${d.savedAt}，重新进入会恢复。</p>` : ""}
+    </div>`;
+
+  const publishedBanner = readOnly ? `
+    <div class="card" style="padding:14px 20px;margin-bottom:16px;display:flex;gap:10px;align-items:center">
+      <span class="tag tag-green"><span class="dot"></span>已发布 · 学生可见</span>
+      <span class="secondary" style="font-size:13px">最终 ${r.published.total} / 100 · 队列状态已更新</span>
+    </div>` : "";
+
+  app.innerHTML = `
+    ${publishedBanner}
+    <div class="page-head">
+      <button class="btn btn-ghost btn-sm" data-go-queue>← 返回队列</button>
+      <h1>${r.name} · ${r.exp}</h1>
+      <span class="sub">${r.onTime ? "按时提交" : "逾期提交"} ${r.submittedAt}</span>
+    </div>
+    <div class="workbench">
+      <div class="report-col">${reportHtml}</div>
+      <div class="panel-col"><div class="panel">${gapCard}${aiCard}${decideCard}${finalCard}</div></div>
+    </div>`;
+}
+
+/* ---------------- 交互 ---------------- */
+function locate() {
+  const t = document.getElementById("sec-wave");
+  if (!t) return;
+  t.scrollIntoView({ behavior: "smooth", block: "center" });
+  t.classList.add("lit");
+  document.getElementById("back-score").classList.add("show");
+  setTimeout(() => t.classList.remove("lit"), 2400);
+}
+function scrollScore() {
+  const cards = document.querySelectorAll(".panel-card");
+  const target = cards[cards.length - 1];
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("back-score").classList.remove("show");
+}
+function currentId() { return (location.hash.match(/id=([^&]+)/) || [])[1]; }
+
+function persistDraft(mutate) {
+  const r = findReport(currentId());
+  const d = draftOf(r);
+  mutate(d);
+  d.savedAt = new Date().toTimeString().slice(0, 5);
+  const commentEl = document.getElementById("comment");
+  if (commentEl) d.comment = commentEl.value;
+  saveReport(r.id, { draft: d });
+  return d;
+}
+
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab) { queueTab = tab.dataset.tab; return renderQueue(); }
+  const rv = e.target.closest("[data-review]");
+  if (rv) { location.hash = "#review?id=" + rv.dataset.review; return; }
+  if (e.target.closest("[data-go-queue]")) { location.hash = "#queue"; if (location.hash === "#queue") route(); return; }
+  const rat = e.target.closest("[data-rationale]");
+  if (rat) { const n = document.getElementById("rat-" + rat.dataset.rationale); if (n) n.hidden = !n.hidden; return; }
+  const act = e.target.closest("[data-act]");
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === "locate") return locate();
+  if (a === "save-draft") { persistDraft(() => {}); toast("草稿已保存"); return renderReview(currentId()); }
+  if (a === "publish") return openPublish();
+  const dim = act.dataset.dim;
+  if (a === "adopt") {
+    persistDraft((d) => { d.decisions[dim] = { mode: "adopt", score: findReport(currentId()).ai[dim] }; });
+    return renderReview(currentId());
+  }
+  if (a === "edit" || a === "reject" || a === "redo") {
+    const dm = load().teacher.dims.find((x) => x.id === dim);
+    const row = act.closest(".dim-row");
+    const slot = row.querySelector(`#edit-${dim}`) || row.querySelector(".dim-actions");
+    slot.outerHTML = `<div class="dim-actions" id="edit-${dim}">
+      <input class="score-input" type="number" min="0" max="${dm.max}" value="${draftOf(findReport(currentId())).decisions[dim] ? draftOf(findReport(currentId())).decisions[dim].score : findReport(currentId()).ai[dim]}">
+      <span class="muted" style="font-size:12px;align-self:center">/ ${dm.max}</span>
+      <button class="btn btn-primary btn-sm" data-act="confirm-edit" data-dim="${dim}" data-mode="${a === "reject" ? "reject" : "edit"}">确定</button>
+      <button class="btn btn-ghost btn-sm" data-act="cancel-edit" data-dim="${dim}">取消</button>
+    </div>`;
+    return;
+  }
+  if (a === "cancel-edit") return renderReview(currentId());
+  if (a === "confirm-edit") {
+    const dm = load().teacher.dims.find((x) => x.id === dim);
+    const input = act.closest(".dim-actions").querySelector("input");
+    let v = Math.max(0, Math.min(dm.max, Number(input.value) || 0));
+    const mode = act.dataset.mode === "reject" ? "reject" : "edit";
+    persistDraft((d) => { d.decisions[dim] = { mode, score: v }; });
+    return renderReview(currentId());
+  }
+  if (a === "confirm-publish") return doPublish();
+  if (a === "close-modal") return closeModal();
+});
+document.getElementById("back-score").addEventListener("click", scrollScore);
+
+/* 发布弹窗 */
+function openPublish() {
+  const r = findReport(currentId());
+  const d = draftOf(r);
+  const dims = load().teacher.dims;
+  const total = teacherTotal(r, d);
+  const commentEl = document.getElementById("comment");
+  const comment = commentEl ? commentEl.value.trim() : d.comment.trim();
+  if (r.gap && !comment) { toast("存在证据缺口，请先填写批语说明处理结论"); return; }
+  const rows = dims.map((dm) => {
+    const dec = d.decisions[dm.id];
+    const label = dec.mode === "adopt" ? "采用 AI 建议" : dec.mode === "edit" ? "修改建议" : "拒绝建议";
+    return `<div class="dim-row"><div class="dim-head"><span class="dim-name">${dm.name}</span><span class="dim-score">${dec.score} / ${dm.max} · ${label}</span></div></div>`;
+  }).join("");
+  showModal(`
+    <div class="modal-head"><h3>发布前确认</h3><button class="link-btn" data-act="close-modal">关闭</button></div>
+    <div class="modal-body">
+      <div class="total-line" style="border-top:none;padding-top:0;margin-top:0"><span class="secondary">教师最终分数（由您的逐项决定计算）</span><span class="total-num">${total} / 100</span></div>
+      <div style="margin:14px 0 6px">${rows}</div>
+      ${r.gap ? `<div class="annotation" style="margin:12px 0"><div class="from">证据缺口处理结论（随批语学生可见）</div><div>缺口：${r.gap.title} —— 处理结论见下方批语。</div></div>` : ""}
+      <div class="field" style="margin-top:12px"><label>教师批语</label><div class="secondary" style="background:var(--eelab-color-neutral-bg-subtle);border-radius:6px;padding:10px 12px;line-height:1.7">${comment || "（无批语）"}</div></div>
+      <div style="border:1px solid var(--eelab-color-neutral-border-subtle);border-radius:8px;padding:12px 14px;margin-top:12px">
+        <div style="font-weight:600;margin-bottom:8px">学生将看到 <span class="tag tag-green" style="margin-left:4px"><span class="dot"></span>发布后学生可见</span></div>
+        <div class="secondary" style="font-size:13px;line-height:1.9">
+          <span style="color:var(--eelab-color-success-base)">✓</span> 最终分数与各项得分　<span style="color:var(--eelab-color-success-base)">✓</span> 教师批语（含缺口处理结论）<br>
+          <span class="muted">— 不会展示：AI 建议与 AI 分数、证据缺口标记、复核过程</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-act="close-modal">返回修改</button>
+      <button class="btn btn-primary" data-act="confirm-publish">确认发布</button>
+    </div>`);
+}
+function doPublish() {
+  const r = findReport(currentId());
+  const d = draftOf(r);
+  const commentEl = document.getElementById("comment");
+  if (commentEl) d.comment = commentEl.value;
+  saveReport(r.id, {
+    status: "published",
+    published: { total: teacherTotal(r, d), comment: d.comment, at: new Date().toTimeString().slice(0, 5) },
+  });
+  closeModal();
+  toast("已发布，学生可见；队列状态已更新");
+  location.hash = "#queue";
+}
+function showModal(html) {
+  let ov = document.querySelector(".overlay");
+  if (!ov) { ov = document.createElement("div"); ov.className = "overlay"; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="modal">${html}</div>`;
+  ov.classList.add("open");
+}
+function closeModal() { const ov = document.querySelector(".overlay"); if (ov) ov.classList.remove("open"); }
+
+function route() {
+  const h = (location.hash || "#queue").slice(1);
+  document.getElementById("back-score").classList.remove("show");
+  const bar = document.getElementById("mobile-bar");
+  const reviewing = h.startsWith("review");
+  const r = reviewing ? findReport(currentId()) : null;
+  bar.style.display = reviewing && r && r.status !== "published" ? "" : "none";
+  if (reviewing) return renderReview(currentId());
+  renderQueue();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
