@@ -14,7 +14,5 @@ def get_ai_review_service(db: DbSession) -> AiReviewService:
     return AiReviewService(db)
 
 
-def get_evidence_analysis_service(
-    db: DbSession, gateway: AiGateway
-) -> EvidenceAnalysisService:
+def get_evidence_analysis_service(db: DbSession, gateway: AiGateway) -> EvidenceAnalysisService:
     return EvidenceAnalysisService(db, gateway=gateway)

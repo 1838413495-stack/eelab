@@ -433,10 +433,7 @@ def collect_extraction_uncertainties(
                     anchors=[_anchor_from_block(block, excerpt="不可识别内容")],
                 )
             )
-        if (
-            block.ocr_confidence is not None
-            and block.ocr_confidence < low_confidence_threshold
-        ):
+        if block.ocr_confidence is not None and block.ocr_confidence < low_confidence_threshold:
             signals.append(
                 ExtractedUncertaintySignal(
                     code="OCR_LOW_CONFIDENCE",

@@ -799,15 +799,9 @@ def _anchor_dedupe_key(anchor: EvidenceAnchor) -> tuple[Any, ...]:
         if anchor.bbox
         else None
     )
-    table_key = (
-        (anchor.table_cell.row, anchor.table_cell.column)
-        if anchor.table_cell
-        else None
-    )
+    table_key = (anchor.table_cell.row, anchor.table_cell.column) if anchor.table_cell else None
     code_key = (
-        (anchor.code_range.line_from, anchor.code_range.line_to)
-        if anchor.code_range
-        else None
+        (anchor.code_range.line_from, anchor.code_range.line_to) if anchor.code_range else None
     )
     return (
         anchor.block_id,

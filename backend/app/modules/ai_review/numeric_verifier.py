@@ -381,8 +381,7 @@ class NumericVerifier:
                 ExtractedUncertaintySignal(
                     code="MEASUREMENT_MISSING",
                     reason=(
-                        f"报告中未提取到 {target.quantity_name}"
-                        f"（{target.target_key}）的测量数据"
+                        f"报告中未提取到 {target.quantity_name}（{target.target_key}）的测量数据"
                     ),
                     severity=UncertaintySeverity.MEDIUM,
                     dimension_key=target.dimension_key,
