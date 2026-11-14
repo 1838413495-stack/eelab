@@ -35,6 +35,16 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=12
+      # #10/#9 的投递与 Worker 测试走真实的 Celery 客户端；没有 Redis 时每条用例会卡在重连重试上。
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
     defaults:
       run:
         working-directory: backend
