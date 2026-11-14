@@ -1,6 +1,6 @@
 /* EELab 原型共享状态：localStorage 持久化，三端页面读写同一份数据。 */
 (function () {
-  const KEY = "eelab-proto-v1";
+  const KEY = "eelab-proto-v2";
 
   const seed = function () {
     return {
@@ -18,16 +18,33 @@
             ],
             templateVersion: 2,
             lastSavedAt: "15:02",
-            edits: {},
+            sections: [
+              { key: "sec-aim", title: "一、实验目的与原理", blocks: [
+                { id: "blk-aim-text", kind: "text", state: "editing", locked: true, text: "掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响。" },
+              ] },
+              { key: "sec-qpoint", title: "二、静态工作点测量", blocks: [
+                { id: "blk-qpoint-text", kind: "text", state: "editing", locked: true, text: "UB=2.91V，UC=6.08V，UE=2.24V，UCE=3.84V，与理论估算基本一致。" },
+                { id: "blk-qpoint-table", kind: "table", state: "preview", locked: true, caption: "静态工作点测量", head: ["测量点", "UB/V", "UC/V", "UE/V", "UCE"], rows: [["Q1", "2.91", "6.08", "2.24", "3.84"], ["Q2", "2.88", "6.12", "2.21", ""]] },
+              ] },
+              { key: "sec-wave", title: "三、仿真与波形", blocks: [
+                { id: "blk-wave-text", kind: "text", state: "editing", locked: true, text: "空载输出波形见下图。" },
+                { id: "blk-wave-code", kind: "code", state: "preview", free: true, lang: "python", code: "import numpy as np\nt = np.linspace(0, 2e-3, 400)\nu_in = 0.01 * np.sin(2 * np.pi * 1000 * t)\nu_out = -95 * u_in  # 空载增益约 -95" },
+                { id: "blk-wave-noload", kind: "waveform", state: "preview", locked: true, variant: "noload", caption: "空载输出波形", file: { name: "waveform-noload.png", size: "248 KB" }, checklistId: "noload" },
+                { id: "blk-wave-load", kind: "waveform", state: "empty", locked: true, variant: "load", caption: "负载输出波形", file: null, checklistId: "load" },
+              ] },
+              { key: "sec-conc", title: "四、数据分析与结论", blocks: [
+                { id: "blk-conc-text", kind: "text", state: "editing", locked: true, text: "空载电压增益 Au≈-95，与理论值 -100 接近。" },
+                { id: "blk-conc-formula", kind: "formula", state: "preview", free: true, src: "A_u = -\\frac{\\beta (R_c \\parallel R_L)}{r_{be}} \\approx -100" },
+              ] },
+            ],
             aux: [
-              { id: "aux-unit", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "数据单位", label: "表 1 的 UCE 列未标注单位（V）", status: "open", ignoredAt: null },
-              { id: "aux-empty", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "表格完整性", label: "表 1 存在空单元格（Q2 · UCE）", status: "open", ignoredAt: null },
-              { id: "aux-caption", sectionKey: "sec-wave", blockId: "blk-wave-noload", kind: "格式", label: "图 1 图注未注明仿真条件（空载/负载）", status: "open", ignoredAt: null },
+              { id: "aux-unit", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "数据单位", num: "table", label: "的 UCE 列未标注单位（V）", status: "open", ignoredAt: null },
+              { id: "aux-empty", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "表格完整性", num: "table", label: "存在空单元格（Q2 · UCE）", status: "open", ignoredAt: null },
+              { id: "aux-caption", sectionKey: "sec-wave", blockId: "blk-wave-noload", kind: "格式", num: "figure", label: "图注未注明仿真条件（空载/负载）", status: "open", ignoredAt: null },
             ],
             freeSections: [
               { key: "free-err", title: "五、误差讨论", text: "电阻温漂与仪表读数误差是主要来源，后续可用温度补偿方案验证。" },
             ],
-            freeBlocks: {},
           },
           exp04: {
             title: "实验 04 · 差分放大电路", week: "第 9 周 · 11-12 退回",
