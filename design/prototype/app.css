@@ -121,7 +121,7 @@ textarea.input { height: auto; min-height: 88px; padding: 8px var(--eelab-space-
 .check-item.missing { border-color: var(--eelab-color-brand-primary); background: var(--eelab-color-brand-primary-soft); }
 .check-item.flash { animation: flash 1.6s var(--eelab-motion-easing); }
 @keyframes flash { 0%, 60% { box-shadow: var(--eelab-shadow-focus); } 100% { box-shadow: none; } }
-.check-icon { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 12px; }
+.check-icon { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .check-icon.done { background: var(--eelab-color-success-soft); color: var(--eelab-color-success-base); border: 1px solid var(--eelab-color-success-border); }
 .check-icon.todo { background: var(--eelab-color-neutral-bg-container); color: var(--eelab-color-neutral-text-tertiary); border: 1px solid var(--eelab-color-neutral-border-control); }
 .annotation { border-left: 3px solid var(--eelab-color-brand-primary); background: var(--eelab-color-brand-primary-soft); border-radius: 0 var(--eelab-radius-md) var(--eelab-radius-md) 0; padding: 10px 14px; margin: 10px 0; }

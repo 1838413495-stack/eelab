@@ -61,8 +61,8 @@ function issueCell(c) {
   if (!c.issue) return '<span class="muted">无异常</span>';
   const it = c.issue;
   if (it.resolved) return `<span class="tag tag-green"><span class="dot"></span>已处理 · ${it.text}</span><div class="cell-sub">${c.id === "ee305" ? "已可正常运行" : "异常已清除"}</div>`;
-  if (it.level === "risk") return `<span class="flag" style="color:var(--eelab-color-error-base)">● ${it.text}</span><div class="cell-sub" style="color:var(--eelab-color-neutral-text-secondary)">影响：${it.impact}</div>`;
-  return `<span class="flag">○ ${it.text}</span><div class="cell-sub">影响：${it.impact}</div>`;
+  if (it.level === "risk") return `<span class="flag" style="color:var(--eelab-color-error-base)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg> ${it.text}</span><div class="cell-sub" style="color:var(--eelab-color-neutral-text-secondary)">影响：${it.impact}</div>`;
+  return `<span class="flag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg> ${it.text}</span><div class="cell-sub">影响：${it.impact}</div>`;
 }
 
 function render() {

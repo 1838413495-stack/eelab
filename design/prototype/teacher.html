@@ -139,10 +139,10 @@ function renderReview(id) {
     const dec = d.decisions[dm.id];
     if (!dec) return `${decideBtn(dm)}<div class="dim-actions" id="edit-${dm.id}" hidden></div>`;
     const tagHtml = dec.mode === "adopt"
-      ? '<span class="dim-decision dec-adopt">✓ 已采用建议</span>'
+      ? '<span class="dim-decision dec-adopt"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg> 已采用建议</span>'
       : dec.mode === "edit"
-        ? '<span class="dim-decision dec-edit">✎ 已修改（原建议 ' + r.ai[dm.id] + "）</span>"
-        : '<span class="dim-decision dec-reject">✕ 已拒绝建议</span>';
+        ? '<span class="dim-decision dec-edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4-1 10-10-3-3L5 16l-1 4Z"/><path d="m14 6 4 4"/></svg> 已修改（原建议 ' + r.ai[dm.id] + "）</span>"
+        : '<span class="dim-decision dec-reject"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> 已拒绝建议</span>';
     return `<div class="dim-actions"><strong style="font-variant-numeric:tabular-nums">${dec.score} / ${dm.max}</strong> ${tagHtml}
       ${readOnly ? "" : `<button class="link-btn" style="font-size:12px" data-act="redo" data-dim="${dm.id}">更改</button>`}</div>`;
   };
@@ -290,7 +290,7 @@ function openPublish() {
       <div style="border:1px solid var(--eelab-color-neutral-border-subtle);border-radius:8px;padding:12px 14px;margin-top:12px">
         <div style="font-weight:600;margin-bottom:8px">学生将看到 <span class="tag tag-green" style="margin-left:4px"><span class="dot"></span>发布后学生可见</span></div>
         <div class="secondary" style="font-size:13px;line-height:1.9">
-          <span style="color:var(--eelab-color-success-base)">✓</span> 最终分数与各项得分　<span style="color:var(--eelab-color-success-base)">✓</span> 教师批语（含缺口处理结论）<br>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--eelab-color-success-base)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg> 最终分数与各项得分　<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--eelab-color-success-base)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg> 教师批语（含缺口处理结论）<br>
           <span class="muted">— 不会展示：AI 建议与 AI 分数、证据缺口标记、复核过程</span>
         </div>
       </div>
