@@ -78,6 +78,15 @@
 | `AI_PROVIDER_UNAVAILABLE` | 503 | 默认与降级供应商均不可用 | `null` |
 | `AI_PROVIDER_TIMEOUT` | 503 | 供应商调用超时 | `null` |
 | `AI_COST_LIMIT_EXCEEDED` | 429 | 调用成本预算达到限制 | `null` |
+| `AI_REPORT_NOT_FOUND` | 404 | 实验报告不存在 | `null` |
+| `AI_REPORT_VERSION_NOT_FOUND` | 404 | 指定的报告版本不存在 | `{\"report_id\": ..., \"report_version\": ...}` |
+| `AI_REPORT_NOT_ANALYZABLE` | 400/409 | 报告状态或版本不可分析 | `{"status": ...}` 或版本冲突字段 |
+| `AI_RUBRIC_VERSION_MISSING` | 404/409 | 未配置或找不到可用评分量规版本 | `{"experiment_id": ...}` 或 `null` |
+| `AI_PARSED_ARTIFACT_MISSING` | 400 | 缺少固定报告版本的解析产物 | `null` |
+| `AI_EVIDENCE_JOB_NOT_FOUND` | 404 | 证据分析任务或任务项不存在 | `null` |
+| `AI_RESULT_NOT_FOUND` | 404 | AI 证据分析结果不存在 | `null` |
+| `AI_STRUCTURED_OUTPUT_INVALID` | 502 | 模型结构化输出非法或缺少有效定位锚点 | `{"errors": ...}` 或 `{"block_id": ...}` |
+| `AI_NUMERIC_VERIFICATION_FAILED` | — | 数值核验部分失败标记 | `null` |
 
 ## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
 
@@ -164,10 +173,10 @@
 |---|---|---|
 | `USER_` | `users` #31 | `USER_IMPORT_PARTIAL_FAILED`（#6 已定稿的三个码见上节） |
 | `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
-| `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
+| `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_FOUND`、`EXPERIMENT_MATERIALS_MISSING`、`EXPERIMENT_DRAFT_NOT_FOUND`、`EXPERIMENT_DRAFT_LOCKED`、`EXPERIMENT_DRAFT_UNCERTAIN`、`EXPERIMENT_TEMPLATE_NOT_FOUND`、`EXPERIMENT_TEMPLATE_UNCONFIRMED`、`EXPERIMENT_UNDERSTANDING_JOB_NOT_FOUND` |
 | `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
 | `FILE_` | `files` #8 | 已定稿，见上节 |
-| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 与 #12 已定稿的适配层码见上节） |
+| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_STRUCTURED_OUTPUT_INVALID`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`、`AI_REPORT_NOT_FOUND`、`AI_REPORT_VERSION_NOT_FOUND`、`AI_RUBRIC_VERSION_MISSING`（#10 已定稿的 `AI_JOB_*` 与 #12 已定稿的适配层码见上节） |
 | `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
 | `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
 
