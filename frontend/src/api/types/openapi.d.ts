@@ -93,6 +93,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-reviews/reports/{report_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取报告关联的可核查证据列表 */
+        get: operations["list_report_evidence_api_v1_ai_reviews_reports__report_id__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/reports/{report_id}/evidence-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发起固定版本报告的多模态证据分析与数值核验任务 */
+        post: operations["create_evidence_analysis_job_api_v1_ai_reviews_reports__report_id__evidence_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/reports/{report_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取报告最新的 AI 证据分析结果摘要 */
+        get: operations["get_report_evidence_result_api_v1_ai_reviews_reports__report_id__result_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/reports/{report_id}/uncertainties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取报告人工复核不确定项列表 */
+        get: operations["list_report_uncertainties_api_v1_ai_reviews_reports__report_id__uncertainties_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -141,6 +209,94 @@ export interface paths {
         get: operations["read_me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取当前实验报告模板 */
+        get: operations["get_experiment_template_api_v1_experiments__experiment_id__template_get"];
+        /** 教师修改实验报告模板草案 */
+        put: operations["update_experiment_template_api_v1_experiments__experiment_id__template_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/template-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取实验任务理解与模板草案 */
+        get: operations["get_task_draft_api_v1_experiments__experiment_id__template_drafts_get"];
+        /** 教师编辑并保存任务理解草案 */
+        put: operations["update_task_draft_api_v1_experiments__experiment_id__template_drafts_put"];
+        /** 触发 AI 任务理解与报告模板草案生成 */
+        post: operations["create_template_draft_job_api_v1_experiments__experiment_id__template_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/template-drafts/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 教师确认任务理解草案并固化关联报告模板 */
+        post: operations["confirm_task_draft_api_v1_experiments__experiment_id__template_drafts_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/template-drafts/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询任务理解作业状态 */
+        get: operations["get_template_draft_job_api_v1_experiments__experiment_id__template_drafts_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/template/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 教师确认实验报告模板 */
+        post: operations["confirm_experiment_template_api_v1_experiments__experiment_id__template_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -733,6 +889,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnalyzeReportEvidenceRequest */
+        AnalyzeReportEvidenceRequest: {
+            artifact: components["schemas"]["ParsedReportArtifact"];
+            /** Dimension Map */
+            dimension_map?: {
+                [key: string]: number;
+            };
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /**
+             * Low Confidence Threshold
+             * @default 0.70
+             */
+            low_confidence_threshold: number | string;
+            /** Model */
+            model?: string | null;
+            /** Report Version */
+            report_version: number;
+            /** Rubric Version Id */
+            rubric_version_id?: number | null;
+            /** Targets */
+            targets?: components["schemas"]["TheoreticalTargetSpec"][];
+        };
         /**
          * AnomalyStatus
          * @enum {string}
@@ -746,6 +925,38 @@ export interface components {
              */
             code: string;
             data?: components["schemas"]["DraftOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[EvidenceAnalysisJobRead] */
+        ApiResponse_EvidenceAnalysisJobRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["EvidenceAnalysisJobRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[EvidenceAnalysisResultRead] */
+        ApiResponse_EvidenceAnalysisResultRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["EvidenceAnalysisResultRead"] | null;
             /**
              * Message
              * @default success
@@ -994,6 +1205,22 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[ReportTemplateRead] */
+        ApiResponse_ReportTemplateRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["ReportTemplateRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[ReportVersionDetailOut] */
         ApiResponse_ReportVersionDetailOut_: {
             /**
@@ -1074,6 +1301,38 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[TaskDraftRead] */
+        ApiResponse_TaskDraftRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["TaskDraftRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[UnderstandingJobRead] */
+        ApiResponse_UnderstandingJobRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["UnderstandingJobRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[UploadPlanOut] */
         ApiResponse_UploadPlanOut_: {
             /**
@@ -1106,6 +1365,45 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[list[EvidenceRecordRead]] */
+        ApiResponse_list_EvidenceRecordRead__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /** Data */
+            data?: components["schemas"]["EvidenceRecordRead"][] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[list[UncertaintyRecordRead]] */
+        ApiResponse_list_UncertaintyRecordRead__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            /** Data */
+            data?: components["schemas"]["UncertaintyRecordRead"][] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /**
+         * ArtifactMediaKind
+         * @enum {string}
+         */
+        ArtifactMediaKind: "TEXT" | "TABLE" | "FORMULA" | "CODE" | "CIRCUIT_IMAGE" | "MULTISIM_IMAGE" | "OSCILLOSCOPE_IMAGE" | "IMAGE";
         /** ChangeRoleRequest */
         ChangeRoleRequest: {
             /** Reason */
@@ -1115,6 +1413,21 @@ export interface components {
              * @enum {string}
              */
             role: "STUDENT" | "TEACHER" | "ADMIN";
+        };
+        /** CodeLineRange */
+        CodeLineRange: {
+            /** Line From */
+            line_from: number;
+            /** Line To */
+            line_to: number;
+        };
+        /** ConfirmTaskDraftRequest */
+        ConfirmTaskDraftRequest: {
+            /**
+             * Allow Unresolved Uncertainties
+             * @default false
+             */
+            allow_unresolved_uncertainties: boolean;
         };
         /**
          * CreateReportRequest
@@ -1222,6 +1535,188 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** EvidenceAnalysisJobRead */
+        EvidenceAnalysisJobRead: {
+            /** Error Code */
+            error_code: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Job Id */
+            job_id: number;
+            /** Progress */
+            progress: number;
+            /** Report Id */
+            report_id: number;
+            /** Report Version */
+            report_version: number;
+            /** Result Id */
+            result_id: number | null;
+            stage: components["schemas"]["JobStage"];
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["JobStatus"];
+        };
+        /** EvidenceAnalysisResultRead */
+        EvidenceAnalysisResultRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evidences */
+            evidences: components["schemas"]["EvidenceRecordRead"][];
+            /** Job Id */
+            job_id: number;
+            /** Overall Confidence */
+            overall_confidence: string | null;
+            /** Partial Failures */
+            partial_failures?: string[];
+            /** Report Id */
+            report_id: number;
+            /** Report Version */
+            report_version: number;
+            /** Result Id */
+            result_id: number;
+            /** Rubric Version Id */
+            rubric_version_id: number;
+            status: components["schemas"]["ResultStatus"];
+            /** Summary */
+            summary: string | null;
+            /** Uncertainties */
+            uncertainties: components["schemas"]["UncertaintyRecordRead"][];
+            verification?: components["schemas"]["NumericVerificationSummary"] | null;
+        };
+        /** EvidenceAnchor */
+        EvidenceAnchor: {
+            bbox?: components["schemas"]["ImageBBox-Output"] | null;
+            /** Block Id */
+            block_id: string;
+            code_range?: components["schemas"]["CodeLineRange"] | null;
+            /** End Offset */
+            end_offset?: number | null;
+            /** Excerpt */
+            excerpt: string;
+            /** File Id */
+            file_id?: number | null;
+            kind: components["schemas"]["EvidenceKind"];
+            /** Page */
+            page?: number | null;
+            /** Section Key */
+            section_key?: string | null;
+            source: components["schemas"]["EvidenceSource"];
+            /** Start Offset */
+            start_offset?: number | null;
+            table_cell?: components["schemas"]["TableCellLocation"] | null;
+        };
+        /**
+         * EvidenceKind
+         * @enum {string}
+         */
+        EvidenceKind: "TEXT" | "FORMULA" | "TABLE" | "CODE" | "IMAGE";
+        /** EvidenceRecordRead */
+        EvidenceRecordRead: {
+            /** Confidence */
+            confidence: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dimension Id */
+            dimension_id: number | null;
+            /** End Offset */
+            end_offset: number | null;
+            /** Excerpt */
+            excerpt: string | null;
+            /** File Id */
+            file_id: number | null;
+            /** Id */
+            id: number;
+            kind: components["schemas"]["EvidenceKind"];
+            /** Locator */
+            locator: {
+                [key: string]: unknown;
+            } | null;
+            /** Page */
+            page: number | null;
+            /** Report Version */
+            report_version: number | null;
+            /** Result Id */
+            result_id: number;
+            /** Section Key */
+            section_key: string | null;
+            source: components["schemas"]["EvidenceSource"];
+            /** Start Offset */
+            start_offset: number | null;
+        };
+        /**
+         * EvidenceSource
+         * @enum {string}
+         */
+        EvidenceSource: "REPORT" | "MATERIAL";
+        /** ExtractedUncertaintySignal */
+        ExtractedUncertaintySignal: {
+            /** Anchors */
+            anchors?: components["schemas"]["EvidenceAnchor"][];
+            /** Block Id */
+            block_id?: string | null;
+            /** Code */
+            code: string;
+            /** Dimension Key */
+            dimension_key?: string | null;
+            /** Reason */
+            reason: string;
+            /** @default MEDIUM */
+            severity: components["schemas"]["UncertaintySeverity"];
+        };
+        /** FieldEvidenceRead */
+        FieldEvidenceRead: {
+            bbox: components["schemas"]["ParsedMaterialBBox-Output"] | null;
+            /** Block Id */
+            block_id: string | null;
+            /** Confidence */
+            confidence: string | null;
+            /** End Offset */
+            end_offset: number | null;
+            /** Excerpt */
+            excerpt: string | null;
+            /** File Id */
+            file_id: number | null;
+            /** Id */
+            id: number;
+            /** Material Id */
+            material_id: number | null;
+            /** Page */
+            page: number | null;
+            /** Section Path */
+            section_path: string | null;
+            /** Start Offset */
+            start_offset: number | null;
+        };
+        /** FieldEvidenceSpec */
+        FieldEvidenceSpec: {
+            bbox?: components["schemas"]["ParsedMaterialBBox-Input"] | null;
+            /** Block Id */
+            block_id?: string | null;
+            /** Confidence */
+            confidence?: number | string | null;
+            /** End Offset */
+            end_offset?: number | null;
+            /** Excerpt */
+            excerpt?: string | null;
+            /** File Id */
+            file_id?: number | null;
+            /** Material Id */
+            material_id?: number | null;
+            /** Page */
+            page?: number | null;
+            /** Section Path */
+            section_path?: string | null;
+            /** Start Offset */
+            start_offset?: number | null;
+        };
         /**
          * FileCategory
          * @description 用途分类（spec §四.5：课件/报告/图片/导出）。
@@ -1270,6 +1765,15 @@ export interface components {
          * @enum {string}
          */
         FileVisibility: "PRIVATE" | "CLASS" | "PUBLIC";
+        /** GenerateDraftRequest */
+        GenerateDraftRequest: {
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /** Materials */
+            materials: components["schemas"]["ParsedMaterialDocument"][];
+            /** Model */
+            model?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1296,6 +1800,28 @@ export interface components {
             role: "STUDENT" | "TEACHER" | "ADMIN";
             /** User Id */
             user_id: number;
+        };
+        /** ImageBBox */
+        "ImageBBox-Input": {
+            /** H */
+            h: number | string;
+            /** W */
+            w: number | string;
+            /** X */
+            x: number | string;
+            /** Y */
+            y: number | string;
+        };
+        /** ImageBBox */
+        "ImageBBox-Output": {
+            /** H */
+            h: string;
+            /** W */
+            w: string;
+            /** X */
+            x: string;
+            /** Y */
+            y: string;
         };
         /**
          * ImportBatchOut
@@ -1415,6 +1941,17 @@ export interface components {
              */
             items: components["schemas"]["ImportItemRequest"][];
         };
+        /**
+         * JobStage
+         * @description SSE 进度阶段（接口规范第 9 节）；#10 若新增阶段需同步扩列取值。
+         * @enum {string}
+         */
+        JobStage: "QUEUED" | "MATERIAL_PARSE" | "EVIDENCE_EXTRACT" | "MODEL_CALL" | "SCORING" | "AGGREGATING" | "COMPLETED" | "FAILED";
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "QUEUED" | "RUNNING" | "COMPLETED" | "PARTIAL_FAILED" | "FAILED" | "CANCELLED";
         /** LoginData */
         LoginData: {
             /** Expires At */
@@ -1462,6 +1999,38 @@ export interface components {
             name: string;
             /** Prefix */
             prefix: string;
+        };
+        /** NumericVerificationSummary */
+        NumericVerificationSummary: {
+            /**
+             * Contradiction Count
+             * @default 0
+             */
+            contradiction_count: number;
+            /** Items */
+            items?: components["schemas"]["VerificationItemResult"][];
+            /**
+             * Matched Count
+             * @default 0
+             */
+            matched_count: number;
+            /**
+             * Needs Review Count
+             * @default 0
+             */
+            needs_review_count: number;
+            /**
+             * Out Of Tolerance Count
+             * @default 0
+             */
+            out_of_tolerance_count: number;
+            /** Uncertainties */
+            uncertainties?: components["schemas"]["ExtractedUncertaintySignal"][];
+            /**
+             * Within Tolerance Count
+             * @default 0
+             */
+            within_tolerance_count: number;
         };
         /** PageData[ReportAnomalyOut] */
         PageData_ReportAnomalyOut_: {
@@ -1528,6 +2097,144 @@ export interface components {
             page_size: number;
             /** Total */
             total: number;
+        };
+        /**
+         * ParsedBlockType
+         * @enum {string}
+         */
+        ParsedBlockType: "TEXT" | "HEADING" | "LIST" | "TABLE" | "FORMULA" | "IMAGE" | "CODE";
+        /** ParsedMaterialBBox */
+        "ParsedMaterialBBox-Input": {
+            /** H */
+            h: number | string;
+            /** W */
+            w: number | string;
+            /** X */
+            x: number | string;
+            /** Y */
+            y: number | string;
+        };
+        /** ParsedMaterialBBox */
+        "ParsedMaterialBBox-Output": {
+            /** H */
+            h: string;
+            /** W */
+            w: string;
+            /** X */
+            x: string;
+            /** Y */
+            y: string;
+        };
+        /**
+         * ParsedMaterialBlock
+         * @description Normalized structural block produced by #11 document parsing / OCR.
+         */
+        ParsedMaterialBlock: {
+            bbox?: components["schemas"]["ParsedMaterialBBox-Input"] | null;
+            /** Block Id */
+            block_id: string;
+            /** @default TEXT */
+            block_type: components["schemas"]["ParsedBlockType"];
+            /** End Offset */
+            end_offset?: number | null;
+            /** File Id */
+            file_id?: number | null;
+            /** Material Id */
+            material_id?: number | null;
+            /** Page */
+            page?: number | null;
+            /** Section Path */
+            section_path?: string | null;
+            /** Start Offset */
+            start_offset?: number | null;
+            /** Text */
+            text: string;
+        };
+        /**
+         * ParsedMaterialDocument
+         * @description Structured document artifact from #11 consumed by #13.
+         */
+        ParsedMaterialDocument: {
+            /** Blocks */
+            blocks: components["schemas"]["ParsedMaterialBlock"][];
+            /** File Id */
+            file_id?: number | null;
+            /** Material Id */
+            material_id?: number | null;
+            /**
+             * Parser Version
+             * @default v1
+             */
+            parser_version: string;
+            /**
+             * Source Kind
+             * @default GUIDE
+             */
+            source_kind: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ParsedReportArtifact
+         * @description #11 交付的固定报告版本解析产物。
+         */
+        ParsedReportArtifact: {
+            /** Blocks */
+            blocks: components["schemas"]["ParsedReportBlock"][];
+            /**
+             * Parser Version
+             * @default v1
+             */
+            parser_version: string;
+            /** Report Id */
+            report_id: number;
+            /** Report Version */
+            report_version: number;
+        };
+        /**
+         * ParsedReportBlock
+         * @description #11 文档解析/OCR 对报告或实验材料生成的标准化结构块。
+         */
+        ParsedReportBlock: {
+            bbox?: components["schemas"]["ImageBBox-Input"] | null;
+            /** Block Id */
+            block_id: string;
+            code_range?: components["schemas"]["CodeLineRange"] | null;
+            /** End Offset */
+            end_offset?: number | null;
+            /** File Id */
+            file_id?: number | null;
+            /** Formula Latex */
+            formula_latex?: string | null;
+            /** Image Mime Type */
+            image_mime_type?: string | null;
+            /** Image Ref */
+            image_ref?: string | null;
+            /** @default TEXT */
+            media_kind: components["schemas"]["ArtifactMediaKind"];
+            /** Ocr Confidence */
+            ocr_confidence?: number | string | null;
+            /** Page */
+            page?: number | null;
+            /** Section Key */
+            section_key?: string | null;
+            /** @default REPORT */
+            source: components["schemas"]["EvidenceSource"];
+            /** Start Offset */
+            start_offset?: number | null;
+            /** Table Headers */
+            table_headers?: string[];
+            /** Table Rows */
+            table_rows?: string[][];
+            /** Text */
+            text?: string | null;
+            /**
+             * Unreadable
+             * @default false
+             */
+            unreadable: boolean;
+            /** Unreadable Reason */
+            unreadable_reason?: string | null;
         };
         /**
          * ReportAnomalyKind
@@ -1671,6 +2378,29 @@ export interface components {
          * @enum {string}
          */
         ReportStatus: "DRAFT" | "SUBMITTED" | "PARSING" | "AWAITING_REVIEW" | "CONFIRMED" | "RETURNED" | "PUBLISHED" | "WITHDRAWN";
+        /** ReportTemplateRead */
+        ReportTemplateRead: {
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By */
+            confirmed_by: number | null;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Id */
+            id: number;
+            /** Instructions */
+            instructions: string | null;
+            /** Name */
+            name: string;
+            /** Sections */
+            sections: components["schemas"]["TemplateSectionRead"][];
+            source: components["schemas"]["TemplateSource"];
+            status: components["schemas"]["TemplateStatus"];
+            /** Task Understanding Job Id */
+            task_understanding_job_id: number | null;
+            /** Version */
+            version: number;
+        };
         /** ReportVersionDetailOut */
         ReportVersionDetailOut: {
             /** Content */
@@ -1722,6 +2452,11 @@ export interface components {
              */
             note?: string | null;
         };
+        /**
+         * ResultStatus
+         * @enum {string}
+         */
+        ResultStatus: "PENDING_REVIEW" | "REVIEWED" | "SUPERSEDED";
         /**
          * ResumeReviewJobOut
          * @description 恢复结果：重放了多少行、跳过了多少行，让调用方能判断"恢复"到底做了什么。
@@ -1839,6 +2574,12 @@ export interface components {
             };
         };
         /**
+         * SectionAnswerType
+         * @description 报告章节的作答类型，同时是编辑器（#21/#22）的插入能力清单。
+         * @enum {string}
+         */
+        SectionAnswerType: "TEXT" | "FORMULA" | "DATA_TABLE" | "CIRCUIT_IMAGE" | "WAVEFORM_IMAGE" | "CODE" | "ATTACHMENT";
+        /**
          * SignedUrlOut
          * @description 带有效期的签名地址。响应只在这里出现 ``url``。
          */
@@ -1858,6 +2599,288 @@ export interface components {
             purpose: "DOWNLOAD" | "PREVIEW";
             /** Url */
             url: string;
+        };
+        /** TableCellLocation */
+        TableCellLocation: {
+            /** Column */
+            column: number;
+            /** Header */
+            header?: string | null;
+            /** Row */
+            row: number;
+        };
+        /** TaskDraftFieldRead */
+        TaskDraftFieldRead: {
+            /** Confidence */
+            confidence: string | null;
+            /** Content */
+            content: string | null;
+            /** Evidences */
+            evidences: components["schemas"]["FieldEvidenceRead"][];
+            field_kind: components["schemas"]["TaskFieldKind"];
+            /** Id */
+            id: number;
+            /** Sort Order */
+            sort_order: number;
+            status: components["schemas"]["TaskFieldStatus"];
+            /** Uncertainty Reason */
+            uncertainty_reason: string | null;
+        };
+        /** TaskDraftRead */
+        TaskDraftRead: {
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By */
+            confirmed_by: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Fields */
+            fields: components["schemas"]["TaskDraftFieldRead"][];
+            /** Id */
+            id: number;
+            /** Job Id */
+            job_id: number | null;
+            /** Overall Confidence */
+            overall_confidence: string | null;
+            status: components["schemas"]["TaskDraftStatus"];
+            /** Summary */
+            summary: string | null;
+            template: components["schemas"]["ReportTemplateRead"] | null;
+            /** Template Id */
+            template_id: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * TaskDraftStatus
+         * @enum {string}
+         */
+        TaskDraftStatus: "DRAFT" | "CONFIRMED" | "SUPERSEDED";
+        /**
+         * TaskFieldKind
+         * @enum {string}
+         */
+        TaskFieldKind: "PURPOSE" | "PRINCIPLE" | "OPERATION_REQUIREMENTS" | "KEY_PARAMETERS" | "DATA_RECORDING" | "REPORT_REQUIREMENTS";
+        /**
+         * TaskFieldStatus
+         * @enum {string}
+         */
+        TaskFieldStatus: "PRESENT" | "MISSING" | "UNCERTAIN";
+        /** TeacherFieldUpdateInput */
+        TeacherFieldUpdateInput: {
+            /** Confidence */
+            confidence?: number | string | null;
+            /** Content */
+            content?: string | null;
+            /** Evidences */
+            evidences?: components["schemas"]["FieldEvidenceSpec"][];
+            field_kind: components["schemas"]["TaskFieldKind"];
+            status: components["schemas"]["TaskFieldStatus"];
+            /** Uncertainty Reason */
+            uncertainty_reason?: string | null;
+        };
+        /** TemplateDraftPayload */
+        TemplateDraftPayload: {
+            /** Instructions */
+            instructions?: string | null;
+            /** Name */
+            name: string;
+            /** Sections */
+            sections: components["schemas"]["TemplateSectionDraftInput"][];
+        };
+        /** TemplateSectionDraftInput */
+        TemplateSectionDraftInput: {
+            /** @default TEXT */
+            answer_type: components["schemas"]["SectionAnswerType"];
+            /** Guidance */
+            guidance?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Title */
+            title: string;
+        };
+        /** TemplateSectionRead */
+        TemplateSectionRead: {
+            answer_type: components["schemas"]["SectionAnswerType"];
+            /** Guidance */
+            guidance: string | null;
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            /** Required */
+            required: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * TemplateSource
+         * @enum {string}
+         */
+        TemplateSource: "AI_DRAFT" | "TEACHER_AUTHORED" | "IMPORTED";
+        /**
+         * TemplateStatus
+         * @enum {string}
+         */
+        TemplateStatus: "DRAFT" | "CONFIRMED" | "SUPERSEDED";
+        /**
+         * TheoreticalTargetSpec
+         * @description 实验任务与教师确认的理论公式/参数/容差约束。
+         */
+        TheoreticalTargetSpec: {
+            /** Absolute Tolerance */
+            absolute_tolerance?: number | null;
+            /** Allowed Topologies */
+            allowed_topologies?: string[];
+            /** Dimension Key */
+            dimension_key?: string | null;
+            /** Expected Unit */
+            expected_unit: string;
+            /** Expected Value */
+            expected_value?: number | null;
+            /** Formula Expression */
+            formula_expression?: string | null;
+            /** Parameters */
+            parameters?: {
+                [key: string]: number | string;
+            };
+            /** Quantity Name */
+            quantity_name: string;
+            /** Required Conditions */
+            required_conditions?: string[];
+            /** Target Key */
+            target_key: string;
+            /**
+             * Tolerance Percent
+             * @default 5
+             */
+            tolerance_percent: number;
+        };
+        /** UncertaintyRecordRead */
+        UncertaintyRecordRead: {
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dimension Id */
+            dimension_id: number | null;
+            /** Evidence Id */
+            evidence_id: number | null;
+            /** Id */
+            id: number;
+            /** Reason */
+            reason: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By */
+            resolved_by: number | null;
+            /** Result Id */
+            result_id: number;
+            severity: components["schemas"]["UncertaintySeverity"];
+            status: components["schemas"]["UncertaintyStatus"];
+        };
+        /**
+         * UncertaintySeverity
+         * @enum {string}
+         */
+        UncertaintySeverity: "LOW" | "MEDIUM" | "HIGH";
+        /**
+         * UncertaintyStatus
+         * @enum {string}
+         */
+        UncertaintyStatus: "UNRESOLVED" | "ACCEPTED" | "OVERRIDDEN";
+        /** UnderstandingJobRead */
+        UnderstandingJobRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Draft Id */
+            draft_id: number | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Finished At */
+            finished_at: string | null;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Job Id */
+            job_id: number;
+            /** Material Fingerprint */
+            material_fingerprint: string;
+            /** Progress */
+            progress: number;
+            stage: components["schemas"]["UnderstandingJobStage"];
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["UnderstandingJobStatus"];
+            /** Template Id */
+            template_id: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * UnderstandingJobStage
+         * @enum {string}
+         */
+        UnderstandingJobStage: "QUEUED" | "MODEL_CALL" | "PERSIST" | "COMPLETED" | "FAILED";
+        /**
+         * UnderstandingJobStatus
+         * @enum {string}
+         */
+        UnderstandingJobStatus: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+        /** UpdateTaskDraftRequest */
+        UpdateTaskDraftRequest: {
+            /** Fields */
+            fields: components["schemas"]["TeacherFieldUpdateInput"][];
+            /** Summary */
+            summary?: string | null;
+            template?: components["schemas"]["TemplateDraftPayload"] | null;
+            /** Title */
+            title: string;
+        };
+        /** UpdateTemplateRequest */
+        UpdateTemplateRequest: {
+            /** Instructions */
+            instructions?: string | null;
+            /** Name */
+            name: string;
+            /** Sections */
+            sections: components["schemas"]["TemplateSectionDraftInput"][];
         };
         /** UpdateUserRequest */
         UpdateUserRequest: {
@@ -1933,6 +2956,39 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VerificationItemResult */
+        VerificationItemResult: {
+            /** Absolute Error */
+            absolute_error?: number | null;
+            /** Anchors */
+            anchors?: components["schemas"]["EvidenceAnchor"][];
+            /** Measured Unit */
+            measured_unit?: string | null;
+            /** Measured Value */
+            measured_value?: number | null;
+            /** Measurement Key */
+            measurement_key?: string | null;
+            /** Message */
+            message: string;
+            /** Relative Error Percent */
+            relative_error_percent?: number | null;
+            /** Target Key */
+            target_key: string;
+            /** Theoretical Unit */
+            theoretical_unit?: string | null;
+            /** Theoretical Value */
+            theoretical_value?: number | null;
+            /** Tolerance Percent */
+            tolerance_percent?: number | null;
+            /** Topology Used */
+            topology_used?: string | null;
+            verdict: components["schemas"]["VerificationVerdict"];
+        };
+        /**
+         * VerificationVerdict
+         * @enum {string}
+         */
+        VerificationVerdict: "MATCH" | "WITHIN_TOLERANCE" | "OUT_OF_TOLERANCE" | "CONTRADICTION" | "NEEDS_HUMAN_REVIEW";
         /**
          * VersionKind
          * @description 版本快照的产生原因，历史可解释而不只是内容堆栈。
@@ -2084,6 +3140,147 @@ export interface operations {
             };
         };
     };
+    list_report_evidence_api_v1_ai_reviews_reports__report_id__evidence_get: {
+        parameters: {
+            query?: {
+                report_version?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_EvidenceRecordRead__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_evidence_analysis_job_api_v1_ai_reviews_reports__report_id__evidence_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyzeReportEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EvidenceAnalysisJobRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_evidence_result_api_v1_ai_reviews_reports__report_id__result_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EvidenceAnalysisResultRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_report_uncertainties_api_v1_ai_reviews_reports__report_id__uncertainties_get: {
+        parameters: {
+            query?: {
+                report_version?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_UncertaintyRecordRead__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -2164,6 +3361,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_Identity_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_experiment_template_api_v1_experiments__experiment_id__template_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReportTemplateRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_experiment_template_api_v1_experiments__experiment_id__template_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReportTemplateRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_draft_api_v1_experiments__experiment_id__template_drafts_get: {
+        parameters: {
+            query?: {
+                draft_id?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TaskDraftRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_task_draft_api_v1_experiments__experiment_id__template_drafts_put: {
+        parameters: {
+            query?: {
+                draft_id?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaskDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TaskDraftRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_draft_job_api_v1_experiments__experiment_id__template_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UnderstandingJobRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_task_draft_api_v1_experiments__experiment_id__template_drafts_confirm_post: {
+        parameters: {
+            query?: {
+                draft_id?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmTaskDraftRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TaskDraftRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_draft_job_api_v1_experiments__experiment_id__template_drafts_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UnderstandingJobRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_experiment_template_api_v1_experiments__experiment_id__template_confirm_post: {
+        parameters: {
+            query?: {
+                template_id?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReportTemplateRead_"];
                 };
             };
             /** @description Validation Error */
