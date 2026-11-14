@@ -96,6 +96,13 @@ class Settings(BaseSettings):
     # 单次批量导入的条数上限；历史报告导入是教师手动挑选文件，不追求大批量吞吐。
     report_import_max_items: int = 100
 
+    # #11：文档解析与 OCR 引擎策略。auto 模式下优先探测本地 Docling / PyMuPDF / PaddleOCR，
+    # 缺省或未配置 sidecar 时平滑退回到内置标准库解析与图片头读取。
+    parsing_doc_backend: Literal["auto", "docling", "pymupdf", "builtin"] = "auto"
+    parsing_ocr_backend: Literal["auto", "paddleocr", "http", "none"] = "auto"
+    parsing_ocr_endpoint: str = ""
+    parsing_timeout_s: float = 30.0
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

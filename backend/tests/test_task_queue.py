@@ -65,9 +65,13 @@ class _StubItemTask:
 
 
 @pytest.fixture(autouse=True)
-def _no_steps() -> None:
-    """阶段登记表是进程级全局，用例之间必须干净。"""
+def _no_steps() -> Iterator[None]:
+    """阶段登记表是进程级全局，用例之间必须干净并在结束时还原既有登记。"""
+    saved = dict(steps._STEPS)
     steps.clear_steps()
+    yield
+    steps.clear_steps()
+    steps._STEPS.update(saved)
 
 
 @pytest.fixture

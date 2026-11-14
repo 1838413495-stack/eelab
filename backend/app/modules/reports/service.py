@@ -195,6 +195,18 @@ class ParseClaim:
     attempts: int
 
 
+@dataclass(frozen=True, slots=True)
+class ReportStepSnapshot:
+    """评阅流水线各阶段按版本取数的只读快照，避免跨模块导入 reports.models。"""
+
+    report_id: int
+    version: int
+    source: str
+    template_id: int
+    content: dict[str, object]
+    file_id: int | None
+
+
 def _rowcount(result: Any) -> int:
     """Core 批量更新的影响行数（``Session.execute`` 的静态类型不带 rowcount，这里收窄一次）。"""
     return int(cast("CursorResult[Any]", result).rowcount or 0)
@@ -1440,6 +1452,21 @@ class ReportService:
         if outcome.ok:
             if not self._advance(claim.report_id, ReportStatus.AWAITING_REVIEW):
                 return "skipped"
+            if outcome.content is not None:
+                self.db.execute(
+                    update(ReportVersion)
+                    .where(
+                        ReportVersion.report_id == claim.report_id,
+                        ReportVersion.version == claim.version,
+                    )
+                    .values(
+                        content=outcome.content,
+                        content_hash=_content_hash(outcome.content),
+                        updated_at=utc_now(),
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+                self._forget_loaded_rows()
             self._resolve_parse_anomalies(claim.report_id)
             self._audit_system(claim, "report.parse_ok", outcome=outcome)
             self.db.commit()
@@ -1498,6 +1525,30 @@ class ReportService:
         拿到的仍是对方 service 的公共接口。
         """
         return ExperimentService(self.db).template_sections(template_id)
+
+    def report_snapshot_for_step(self, report_id: int, version: int) -> ReportStepSnapshot | None:
+        """按报告与版本号取正文与原件引用，供 #11 ``EVIDENCE_EXTRACT`` 阶段消费。"""
+        row = self.db.execute(
+            select(
+                Report.id,
+                Report.source,
+                Report.template_id,
+                ReportVersion.content,
+                ReportVersion.file_id,
+            )
+            .join(ReportVersion, ReportVersion.report_id == Report.id)
+            .where(Report.id == report_id, ReportVersion.version == version)
+        ).first()
+        if row is None:
+            return None
+        return ReportStepSnapshot(
+            report_id=row[0],
+            version=version,
+            source=row[1].value if isinstance(row[1], ReportSource) else str(row[1]),
+            template_id=row[2],
+            content=row[3] if isinstance(row[3], dict) else {},
+            file_id=row[4],
+        )
 
     def _audit_system(self, claim: ParseClaim, action: str, *, outcome: ParseOutcome) -> None:
         """Worker 推进的流转也要留痕；``actor_user_id`` 为空即"系统做的"，与人工动作可区分。"""
