@@ -154,6 +154,36 @@
         "title": "ApiResponse[CommentRead]",
         "type": "object"
       },
+      "ApiResponse_CommonIssuesRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommonIssuesRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[CommonIssuesRead]",
+        "type": "object"
+      },
       "ApiResponse_CourseOut_": {
         "properties": {
           "code": {
@@ -304,6 +334,36 @@
         "title": "ApiResponse[ExperimentOut]",
         "type": "object"
       },
+      "ApiResponse_ExportRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExportRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ExportRead]",
+        "type": "object"
+      },
       "ApiResponse_FileOut_": {
         "properties": {
           "code": {
@@ -332,6 +392,66 @@
           }
         },
         "title": "ApiResponse[FileOut]",
+        "type": "object"
+      },
+      "ApiResponse_GradeDistributionRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradeDistributionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[GradeDistributionRead]",
+        "type": "object"
+      },
+      "ApiResponse_GradeSummaryRead_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradeSummaryRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[GradeSummaryRead]",
         "type": "object"
       },
       "ApiResponse_Identity_": {
@@ -872,6 +992,36 @@
           }
         },
         "title": "ApiResponse[PageData[RubricRead]]",
+        "type": "object"
+      },
+      "ApiResponse_PageData_StudentGradeRead__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_StudentGradeRead_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[StudentGradeRead]]",
         "type": "object"
       },
       "ApiResponse_PageData_TeachingClassOut__": {
@@ -1952,6 +2102,53 @@
         "title": "CommentCreateRequest",
         "type": "object"
       },
+      "CommentExcerptRead": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "dimension_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Key"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          },
+          "student_name": {
+            "title": "Student Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_name",
+          "dimension_key",
+          "section_key",
+          "content",
+          "created_at"
+        ],
+        "title": "CommentExcerptRead",
+        "type": "object"
+      },
       "CommentRead": {
         "properties": {
           "author_id": {
@@ -2020,6 +2217,57 @@
         ],
         "title": "CommentVisibility",
         "type": "string"
+      },
+      "CommonIssuesRead": {
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "frequent_uncertainties": {
+            "items": {
+              "$ref": "#/components/schemas/UncertaintyHeatRead"
+            },
+            "title": "Frequent Uncertainties",
+            "type": "array"
+          },
+          "low_dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionStatRead"
+            },
+            "title": "Low Dimensions",
+            "type": "array"
+          },
+          "pass_ratio": {
+            "title": "Pass Ratio",
+            "type": "string"
+          },
+          "recent_comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentExcerptRead"
+            },
+            "title": "Recent Comments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment_id",
+          "class_id",
+          "pass_ratio"
+        ],
+        "title": "CommonIssuesRead",
+        "type": "object"
       },
       "ConfirmReviewRequest": {
         "additionalProperties": false,
@@ -2122,6 +2370,34 @@
           "updated_at"
         ],
         "title": "CourseOut",
+        "type": "object"
+      },
+      "CoverageRead": {
+        "properties": {
+          "confirmed_count": {
+            "title": "Confirmed Count",
+            "type": "integer"
+          },
+          "published_count": {
+            "title": "Published Count",
+            "type": "integer"
+          },
+          "roster_count": {
+            "title": "Roster Count",
+            "type": "integer"
+          },
+          "submitted_count": {
+            "title": "Submitted Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "roster_count",
+          "submitted_count",
+          "confirmed_count",
+          "published_count"
+        ],
+        "title": "CoverageRead",
         "type": "object"
       },
       "CreateClassRequest": {
@@ -2283,6 +2559,43 @@
           "title"
         ],
         "title": "CreateExperimentRequest",
+        "type": "object"
+      },
+      "CreateExportRequest": {
+        "additionalProperties": false,
+        "description": "导出范围 = 该实验（可限一个班）的生效发布快照，与 summary 同一条口径。\n\n不提供\"导出未确认草稿\"：成绩文件一旦流出口外就是对外口径，草稿混在里面迟早被当成品。",
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "experiment_id": {
+            "minimum": 1.0,
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat",
+            "default": "XLSX"
+          },
+          "include_comments": {
+            "default": false,
+            "title": "Include Comments",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "experiment_id"
+        ],
+        "title": "CreateExportRequest",
         "type": "object"
       },
       "CreateMaterialRequest": {
@@ -2720,6 +3033,108 @@
           "score"
         ],
         "title": "DimensionScoreUpdate",
+        "type": "object"
+      },
+      "DimensionStatRead": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "dimension_id": {
+            "title": "Dimension Id",
+            "type": "integer"
+          },
+          "dimension_key": {
+            "title": "Dimension Key",
+            "type": "string"
+          },
+          "dimension_name": {
+            "title": "Dimension Name",
+            "type": "string"
+          },
+          "low_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Share"
+          },
+          "mean_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Ratio"
+          },
+          "override_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Share"
+          },
+          "rubric_version_id": {
+            "title": "Rubric Version Id",
+            "type": "integer"
+          },
+          "rubric_version_number": {
+            "title": "Rubric Version Number",
+            "type": "integer"
+          },
+          "weight_percent": {
+            "title": "Weight Percent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rubric_version_id",
+          "rubric_version_number",
+          "dimension_id",
+          "dimension_key",
+          "dimension_name",
+          "weight_percent",
+          "count",
+          "mean_ratio",
+          "low_share",
+          "override_share"
+        ],
+        "title": "DimensionStatRead",
+        "type": "object"
+      },
+      "DistributionBinRead": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "lower_percent": {
+            "title": "Lower Percent",
+            "type": "integer"
+          },
+          "upper_percent": {
+            "title": "Upper Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lower_percent",
+          "upper_percent",
+          "count"
+        ],
+        "title": "DistributionBinRead",
         "type": "object"
       },
       "DraftOut": {
@@ -3422,6 +3837,144 @@
         "title": "ExperimentStatus",
         "type": "string"
       },
+      "ExportFormat": {
+        "enum": [
+          "XLSX",
+          "CSV"
+        ],
+        "title": "ExportFormat",
+        "type": "string"
+      },
+      "ExportRead": {
+        "description": "导出任务状态；``SUCCEEDED`` 时同框返回签名下载地址（第 10 节：签名地址只出现在取用响应）。",
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "experiment_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Id"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "include_comments": {
+            "title": "Include Comments",
+            "type": "boolean"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_id",
+          "class_id",
+          "format",
+          "status",
+          "include_comments",
+          "error_code",
+          "file_id",
+          "download_url",
+          "expires_at",
+          "started_at",
+          "finished_at",
+          "created_at"
+        ],
+        "title": "ExportRead",
+        "type": "object"
+      },
       "ExtractedUncertaintySignal": {
         "additionalProperties": false,
         "properties": {
@@ -3893,6 +4446,96 @@
           "materials"
         ],
         "title": "GenerateDraftRequest",
+        "type": "object"
+      },
+      "GradeDistributionRead": {
+        "properties": {
+          "bins": {
+            "items": {
+              "$ref": "#/components/schemas/DistributionBinRead"
+            },
+            "title": "Bins",
+            "type": "array"
+          },
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ScoreStatsRead"
+          }
+        },
+        "required": [
+          "experiment_id",
+          "class_id",
+          "bins",
+          "totals"
+        ],
+        "title": "GradeDistributionRead",
+        "type": "object"
+      },
+      "GradeSummaryRead": {
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CoverageRead"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Definitions",
+            "type": "object"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionStatRead"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "pass_ratio": {
+            "title": "Pass Ratio",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ScoreStatsRead"
+          }
+        },
+        "required": [
+          "experiment_id",
+          "class_id",
+          "pass_ratio",
+          "definitions",
+          "coverage",
+          "totals"
+        ],
+        "title": "GradeSummaryRead",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -4984,6 +5627,37 @@
           "page_size"
         ],
         "title": "PageData[RubricRead]",
+        "type": "object"
+      },
+      "PageData_StudentGradeRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudentGradeRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[StudentGradeRead]",
         "type": "object"
       },
       "PageData_TeachingClassOut_": {
@@ -7688,6 +8362,121 @@
         "title": "SaveDraftRequest",
         "type": "object"
       },
+      "ScoreStatsRead": {
+        "description": "一组分数的统计量。比例口径见 stats.DEFINITIONS，空总体全部为 ``null``。",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "min_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Score"
+          },
+          "pass_count": {
+            "title": "Pass Count",
+            "type": "integer"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "q1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q1"
+          },
+          "q3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q3"
+          },
+          "std_dev": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Std Dev"
+          }
+        },
+        "required": [
+          "count",
+          "mean",
+          "median",
+          "std_dev",
+          "min_score",
+          "max_score",
+          "q1",
+          "q3",
+          "pass_count",
+          "pass_rate"
+        ],
+        "title": "ScoreStatsRead",
+        "type": "object"
+      },
       "ScoreVerdict": {
         "description": "无法可靠判断的维度显式标记需人工复核，不得由后端或前端补默认分。",
         "enum": [
@@ -7796,6 +8585,139 @@
           }
         },
         "title": "StartReviewRequest",
+        "type": "object"
+      },
+      "StudentCommentRead": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Key"
+          }
+        },
+        "required": [
+          "section_key",
+          "content"
+        ],
+        "title": "StudentCommentRead",
+        "type": "object"
+      },
+      "StudentGradeDimensionRead": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          },
+          "weight_percent": {
+            "title": "Weight Percent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "score",
+          "max_score",
+          "weight_percent"
+        ],
+        "title": "StudentGradeDimensionRead",
+        "type": "object"
+      },
+      "StudentGradeRead": {
+        "description": "学生只见生效发布的内容：维度分是教师确认分，评语只含 ``STUDENT`` 可见批语。\n\nAI 建议分、置信度与不确定项不对学生开放——spec 的\"教师主导\"原则在数据面上落地。",
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/StudentCommentRead"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "course_id": {
+            "title": "Course Id",
+            "type": "integer"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/StudentGradeDimensionRead"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "experiment_title": {
+            "title": "Experiment Title",
+            "type": "string"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "integer"
+          },
+          "published_at": {
+            "title": "Published At",
+            "type": "string"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "report_title": {
+            "title": "Report Title",
+            "type": "string"
+          },
+          "rubric_total_score": {
+            "title": "Rubric Total Score",
+            "type": "string"
+          },
+          "total_score": {
+            "title": "Total Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publication_id",
+          "experiment_id",
+          "experiment_title",
+          "course_id",
+          "report_id",
+          "report_title",
+          "total_score",
+          "rubric_total_score",
+          "published_at"
+        ],
+        "title": "StudentGradeRead",
         "type": "object"
       },
       "TableCellLocation": {
@@ -8526,6 +9448,48 @@
           "expected_unit"
         ],
         "title": "TheoreticalTargetSpec",
+        "type": "object"
+      },
+      "UncertaintyHeatRead": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "sample_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Reason"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          }
+        },
+        "required": [
+          "code",
+          "count",
+          "share",
+          "sample_reason"
+        ],
+        "title": "UncertaintyHeatRead",
         "type": "object"
       },
       "UncertaintyRecordRead": {
@@ -12477,6 +13441,511 @@
         "summary": "Preview Url",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/api/v1/grades/experiments/{experiment_id}/common-issues": {
+      "get": {
+        "description": "共性问题归纳（确定性统计）：弱项维度、AI 疑点热度、最近学生可见批语。",
+        "operationId": "get_common_issues_api_v1_grades_experiments__experiment_id__common_issues_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          },
+          {
+            "description": "及格线（得分率），默认 0.6",
+            "in": "query",
+            "name": "pass_ratio",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": "0.6",
+              "description": "及格线（得分率），默认 0.6",
+              "title": "Pass Ratio"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CommonIssuesRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Common Issues",
+        "tags": [
+          "grades"
+        ]
+      }
+    },
+    "/api/v1/grades/experiments/{experiment_id}/distribution": {
+      "get": {
+        "description": "分布数据（#30 图表）：固定 10 档占比 + 四分位统计。",
+        "operationId": "get_distribution_api_v1_grades_experiments__experiment_id__distribution_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          },
+          {
+            "description": "及格线（得分率），默认 0.6",
+            "in": "query",
+            "name": "pass_ratio",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": "0.6",
+              "description": "及格线（得分率），默认 0.6",
+              "title": "Pass Ratio"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_GradeDistributionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Distribution",
+        "tags": [
+          "grades"
+        ]
+      }
+    },
+    "/api/v1/grades/experiments/{experiment_id}/summary": {
+      "get": {
+        "description": "班级成绩汇总：覆盖率 + 总分统计 + 维度表现，口径随 ``definitions`` 一起返回。",
+        "operationId": "get_summary_api_v1_grades_experiments__experiment_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          },
+          {
+            "description": "及格线（得分率），默认 0.6",
+            "in": "query",
+            "name": "pass_ratio",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": "0.6",
+              "description": "及格线（得分率），默认 0.6",
+              "title": "Pass Ratio"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_GradeSummaryRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Summary",
+        "tags": [
+          "grades"
+        ]
+      }
+    },
+    "/api/v1/grades/exports": {
+      "post": {
+        "description": "受理成绩导出：落 ``QUEUED`` 行并投递 Worker 任务，不等文件生成。",
+        "operationId": "create_export_api_v1_grades_exports_post",
+        "parameters": [
+          {
+            "description": "重复提交拿回同一个导出任务",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "重复提交拿回同一个导出任务",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ExportRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Export",
+        "tags": [
+          "grades"
+        ]
+      }
+    },
+    "/api/v1/grades/exports/{export_id}": {
+      "get": {
+        "description": "导出状态；``SUCCEEDED`` 时同框返回签名下载地址与有效期。",
+        "operationId": "get_export_api_v1_grades_exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ExportRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Export",
+        "tags": [
+          "grades"
+        ]
+      }
+    },
+    "/api/v1/grades/me": {
+      "get": {
+        "description": "学生本人成绩：只含生效发布批次里的快照、教师确认维度分与学生可见批语。",
+        "operationId": "list_my_grades_api_v1_grades_me_get",
+        "parameters": [
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_StudentGradeRead__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Grades",
+        "tags": [
+          "grades"
         ]
       }
     },

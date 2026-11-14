@@ -89,6 +89,13 @@ EXPECTED_PATHS = {
     "/api/v1/reviews/batches/{batch_id}",
     "/api/v1/reviews/batches/{batch_id}/publish",
     "/api/v1/reviews/batches/{batch_id}/revoke",
+    # #17：成绩读取、教学分析与异步导出（学生反馈页 #25 与教师图表 #30 的数据源）
+    "/api/v1/grades/me",
+    "/api/v1/grades/experiments/{experiment_id}/summary",
+    "/api/v1/grades/experiments/{experiment_id}/distribution",
+    "/api/v1/grades/experiments/{experiment_id}/common-issues",
+    "/api/v1/grades/exports",
+    "/api/v1/grades/exports/{export_id}",
 }
 
 
