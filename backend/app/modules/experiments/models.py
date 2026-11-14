@@ -2,7 +2,8 @@
 
 模板用"一实验多版本行"的历史模型：``report_templates`` 每行是一个模板版本，
 ``status`` 区分草案/生效/被取代，章节挂在版本行上，因此教师确认前后的结构永远可回溯。
-``file_id`` 只存 ID 不建外键——``files`` 表由 #8 建，届时由 #8 出迁移补外键。
+``file_id`` 由 #8 建好 ``files`` 表后补上了外键：引用关系进了 DDL，"课件还指着已删的文件"
+这类状态才会在写入时就被拦住，而不是等教师点开才发现。
 """
 
 from __future__ import annotations
@@ -14,9 +15,11 @@ from enum import StrEnum
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Enum,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     SmallInteger,
     String,
@@ -53,6 +56,42 @@ class TemplateSource(StrEnum):
     AI_DRAFT = "AI_DRAFT"
     TEACHER_AUTHORED = "TEACHER_AUTHORED"
     IMPORTED = "IMPORTED"
+
+
+class UnderstandingJobStatus(StrEnum):
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+
+
+class UnderstandingJobStage(StrEnum):
+    QUEUED = "QUEUED"
+    MODEL_CALL = "MODEL_CALL"
+    PERSIST = "PERSIST"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+
+
+class TaskDraftStatus(StrEnum):
+    DRAFT = "DRAFT"
+    CONFIRMED = "CONFIRMED"
+    SUPERSEDED = "SUPERSEDED"
+
+
+class TaskFieldKind(StrEnum):
+    PURPOSE = "PURPOSE"
+    PRINCIPLE = "PRINCIPLE"
+    OPERATION_REQUIREMENTS = "OPERATION_REQUIREMENTS"
+    KEY_PARAMETERS = "KEY_PARAMETERS"
+    DATA_RECORDING = "DATA_RECORDING"
+    REPORT_REQUIREMENTS = "REPORT_REQUIREMENTS"
+
+
+class TaskFieldStatus(StrEnum):
+    PRESENT = "PRESENT"
+    MISSING = "MISSING"
+    UNCERTAIN = "UNCERTAIN"
 
 
 class SectionAnswerType(StrEnum):
@@ -133,7 +172,9 @@ class ExperimentMaterial(IdMixin, CreatedAtMixin, Base):
     )
     kind: Mapped[MaterialKind] = mapped_column(Enum(MaterialKind), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
-    file_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    file_id: Mapped[int | None] = mapped_column(
+        ForeignKey("files.id", ondelete="RESTRICT", onupdate="RESTRICT"), index=True
+    )
     sort_order: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
 
 
@@ -162,6 +203,15 @@ class ReportTemplate(IdMixin, TimestampMixin, Base):
     generated_by_job_id: Mapped[int | None] = mapped_column(
         ForeignKey("ai_review_jobs.id", ondelete="SET NULL", onupdate="RESTRICT")
     )
+    task_understanding_job_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "task_understanding_jobs.id",
+            name="fk_report_templates_understanding_job_id",
+            ondelete="SET NULL",
+            onupdate="RESTRICT",
+        ),
+        index=True,
+    )
     confirmed_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL", onupdate="RESTRICT")
     )
@@ -189,3 +239,134 @@ class ReportTemplateSection(IdMixin, TimestampMixin, Base):
     )
     required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     sort_order: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+
+
+class TaskUnderstandingJob(IdMixin, TimestampMixin, Base):
+    """任务理解与模板草案生成作业；``idempotency_key`` 唯一防止重复执行。"""
+
+    __tablename__ = "task_understanding_jobs"
+    __table_args__ = (
+        Index("ix_task_understanding_jobs_exp_status", "experiment_id", "status"),
+        Index("ix_task_understanding_jobs_status_created", "status", "created_at"),
+        CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
+    )
+
+    experiment_id: Mapped[int] = mapped_column(
+        ForeignKey("experiments.id", ondelete="CASCADE", onupdate="RESTRICT"),
+        nullable=False,
+    )
+    requested_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", onupdate="RESTRICT"),
+        index=True,
+    )
+    status: Mapped[UnderstandingJobStatus] = mapped_column(
+        Enum(UnderstandingJobStatus), nullable=False, default=UnderstandingJobStatus.QUEUED
+    )
+    stage: Mapped[UnderstandingJobStage] = mapped_column(
+        Enum(UnderstandingJobStage), nullable=False, default=UnderstandingJobStage.QUEUED
+    )
+    progress: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+    material_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    celery_task_id: Mapped[str | None] = mapped_column(String(64))
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    draft_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    template_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class ExperimentTaskDraft(IdMixin, TimestampMixin, Base):
+    """实验任务理解草案版本行：先保存 DRAFT，教师编辑确认后转为 CONFIRMED。"""
+
+    __tablename__ = "experiment_task_drafts"
+    __table_args__ = (
+        UniqueConstraint("experiment_id", "version", name="uq_task_drafts_experiment_version"),
+        Index("ix_task_drafts_experiment_status", "experiment_id", "status"),
+    )
+
+    experiment_id: Mapped[int] = mapped_column(
+        ForeignKey("experiments.id", ondelete="CASCADE", onupdate="RESTRICT"),
+        nullable=False,
+    )
+    job_id: Mapped[int | None] = mapped_column(
+        ForeignKey("task_understanding_jobs.id", ondelete="SET NULL", onupdate="RESTRICT"),
+        index=True,
+    )
+    template_id: Mapped[int | None] = mapped_column(
+        ForeignKey("report_templates.id", ondelete="SET NULL", onupdate="RESTRICT"),
+        index=True,
+    )
+    version: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    status: Mapped[TaskDraftStatus] = mapped_column(
+        Enum(TaskDraftStatus), nullable=False, default=TaskDraftStatus.DRAFT
+    )
+    title: Mapped[str] = mapped_column(String(128), nullable=False)
+    summary: Mapped[str | None] = mapped_column(String(500))
+    overall_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    confirmed_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", onupdate="RESTRICT")
+    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class ExperimentTaskDraftField(IdMixin, TimestampMixin, Base):
+    """任务理解六大核心字段的规范化存储与缺失/不确定状态。"""
+
+    __tablename__ = "experiment_task_draft_fields"
+    __table_args__ = (
+        UniqueConstraint("draft_id", "field_kind", name="uq_task_draft_fields_draft_kind"),
+        Index("ix_task_draft_fields_draft_order", "draft_id", "sort_order"),
+    )
+
+    draft_id: Mapped[int] = mapped_column(
+        ForeignKey("experiment_task_drafts.id", ondelete="CASCADE", onupdate="RESTRICT"),
+        nullable=False,
+    )
+    field_kind: Mapped[TaskFieldKind] = mapped_column(Enum(TaskFieldKind), nullable=False)
+    status: Mapped[TaskFieldStatus] = mapped_column(
+        Enum(TaskFieldStatus), nullable=False, default=TaskFieldStatus.PRESENT
+    )
+    content: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    uncertainty_reason: Mapped[str | None] = mapped_column(String(500))
+    sort_order: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+
+
+class ExperimentTaskFieldEvidence(IdMixin, CreatedAtMixin, Base):
+    """任务草案字段的来源证据定位（来自 #11 解析块，不用未经评审 JSON）。"""
+
+    __tablename__ = "experiment_task_field_evidences"
+    __table_args__ = (Index("ix_task_field_evidences_field_id", "field_id"),)
+
+    field_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "experiment_task_draft_fields.id",
+            name="fk_task_field_evidences_field_id",
+            ondelete="CASCADE",
+            onupdate="RESTRICT",
+        ),
+        nullable=False,
+    )
+    material_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "experiment_materials.id",
+            name="fk_task_field_evidences_material_id",
+            ondelete="SET NULL",
+            onupdate="RESTRICT",
+        ),
+        index=True,
+    )
+    file_id: Mapped[int | None] = mapped_column(BigInteger)
+    block_id: Mapped[str | None] = mapped_column(String(64))
+    page: Mapped[int | None] = mapped_column(SmallInteger)
+    section_path: Mapped[str | None] = mapped_column(String(255))
+    start_offset: Mapped[int | None] = mapped_column(Integer)
+    end_offset: Mapped[int | None] = mapped_column(Integer)
+    bbox_x: Mapped[Decimal | None] = mapped_column(Numeric(7, 4))
+    bbox_y: Mapped[Decimal | None] = mapped_column(Numeric(7, 4))
+    bbox_w: Mapped[Decimal | None] = mapped_column(Numeric(7, 4))
+    bbox_h: Mapped[Decimal | None] = mapped_column(Numeric(7, 4))
+    excerpt: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))

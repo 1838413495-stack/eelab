@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 EXPECTED_MODULES = {
+    "auth": "/auth",
     "users": "/users",
     "teaching": "/teaching",
     "experiments": "/experiments",
@@ -8,6 +9,8 @@ EXPECTED_MODULES = {
     "ai_review": "/ai-reviews",
     "review": "/reviews",
     "grades": "/grades",
+    # 横切模块：课件材料、成绩导出、AI 证据三处的 file_id 都指向它，注册顺序在最后。
+    "files": "/files",
 }
 
 

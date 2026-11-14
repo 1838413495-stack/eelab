@@ -14,9 +14,15 @@ x-app-environment: &app-environment
   REDIS_URL: redis://redis:6379/0
   CELERY_BROKER_URL: redis://redis:6379/1
   CELERY_RESULT_BACKEND: redis://redis:6379/2
-  # S3_ 命名空间归 #8：Settings 里的对应字段由文件服务落地时补，这里先把网关地址与桶名定下来。
+  # S3_ 命名空间（#8）。签名地址把 host 算进签名里，浏览器实际访问的 host 必须与之一致，
+  # 所以"容器内够得着的网关"和"浏览器够得着的网关"是两个键：前者供 API 读写对象，
+  # 后者只用来生成直传/下载地址。默认值是 storage 发布到宿主机的地址，浏览器够用；
+  # 部署时换成对外域名，签名代码不动。填成容器内服务名的症状是"后端自检全绿、浏览器打不开"。
   S3_ENDPOINT: http://storage:8333
+  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://127.0.0.1:8333}
   S3_BUCKET: ${S3_BUCKET:?请在 deploy/.env 设置 S3_BUCKET}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?请在 deploy/.env 设置 S3_ACCESS_KEY_ID}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?请在 deploy/.env 设置 S3_SECRET_ACCESS_KEY}
 
 x-app-sources: &app-sources
   - ../backend/app:/app/app
@@ -160,7 +166,8 @@ services:
     build:
       context: ../backend
     image: eelab-backend:${GIT_SHA}
-    command: ["celery", "-A", "app.worker:celery_app", "worker", "--loglevel=INFO"]
+    # -Q 必须覆盖 app.worker.CONSUMED_QUEUES；-O fair 是每任务限速生效的前提。
+    command: ["celery", "-A", "app.worker:celery_app", "worker", "--loglevel=INFO", "-Q", "default,review", "-O", "fair"]
     env_file:
       - .env
     environment: *app-environment

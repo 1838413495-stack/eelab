@@ -7,7 +7,9 @@
 ## 项目状态
 
 后端工程骨架与统一接口规范（issue #4）已落地：`backend/` 提供 FastAPI 模块化单体基座、统一响应与错误契约、健康检查、Alembic 与 Celery 接缝，接口契约见 `docs/`。
-部署与运维基线（issue #18 · P0 收口）已落地：`deploy/` 一键拉起 MySQL/Redis/SeaweedFS 对象存储/迁移/API/Worker/Nginx 开发环境，区分开发与生产两层，并配齐备份恢复与规模基线脚本。前端设计系统与 Ant Design 主题（issue #33）已作为独立交付就绪，接入方式见 `docs/design-system.md`；正式前端、AI 服务与业务模块代码尚未开始开发。
+部署与运维基线（issue #18 · P0 收口）已落地：`deploy/` 一键拉起 MySQL/Redis/SeaweedFS 对象存储/迁移/API/Worker/Nginx 开发环境，区分开发与生产两层，并配齐备份恢复与规模基线脚本。
+后端已交付 #5 数据模型、#6 认证与角色权限、#8 文件服务（上传策略与签名地址）、#10 评阅任务队列与 SSE 进度；前端设计系统与 Ant Design 主题（issue #33）已作为独立交付就绪，接入方式见 `docs/design-system.md`。
+正式前端、课程与报告业务接口、AI 评阅实现（#11–#15）尚未开始。
 
 ## 文档
 

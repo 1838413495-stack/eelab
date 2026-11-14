@@ -21,10 +21,19 @@ from sqlalchemy import create_engine, inspect, make_url
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_TEST_URL = os.environ.get("MIGRATION_TEST_URL", "")
 
-EXPECTED_TABLES = 32
-EXPECTED_FOREIGN_KEYS = 74
-EXPECTED_DECLARED_INDEXES = 60  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
-HEAD_REVISION = "429fe21c8dba"
+EXPECTED_TABLES = 42
+EXPECTED_FOREIGN_KEYS = 100
+EXPECTED_DECLARED_INDEXES = 87  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
+# 迁移是一条线性链，新增迁移只在末尾追加，别让这里变成需要人工排序的清单。
+REVISION_CHAIN = (
+    "429fe21c8dba",
+    "ff262f8ea87f",
+    "235951d8cbb9",
+    "b7e91f4d2a6c",
+    "8c1f2b6a4e91",
+    "3d7a9c2e1b04",
+)
+HEAD_REVISION = REVISION_CHAIN[-1]
 
 pytestmark = pytest.mark.skipif(
     not MIGRATION_TEST_URL,
@@ -70,7 +79,9 @@ def empty_schema() -> Iterator[None]:
 
 @pytest.fixture(scope="module")
 def upgraded(empty_schema: None) -> None:
-    assert f"Running upgrade  -> {HEAD_REVISION}" in alembic("upgrade", "head")
+    output = alembic("upgrade", "head")
+    for revision in REVISION_CHAIN:
+        assert revision in output, f"upgrade head 没有执行 {revision}：\n{output}"
 
 
 def test_models_match_ddl_without_pending_operations(upgraded: None) -> None:
@@ -103,5 +114,9 @@ def test_offline_sql_renders_both_directions(empty_schema: None) -> None:
     downgrade_sql = alembic("downgrade", "head:base", "--sql")
     assert upgrade_sql.count("CREATE TABLE") == EXPECTED_TABLES + 1  # 含 alembic_version
     assert downgrade_sql.count("DROP TABLE") == EXPECTED_TABLES
-    # 删表会连带删索引，而 MySQL 禁止删除仍被外键使用的索引（1553），降级里不该出现 DROP INDEX。
-    assert "DROP INDEX" not in downgrade_sql
+    # 删表会连带删索引，而 MySQL 禁止删除仍被外键使用的索引（1553）：随表消失的索引不写显式删除，
+    # 只有补在既有表上的五处才需要在降级里点名，且必须排在断外键之后：
+    # #8 的两处 file_id，#9 的 report_versions.file_id 与 reports.import_batch_id，
+    # 以及 #13 的 task_understanding_job_id。
+    assert downgrade_sql.count("DROP INDEX") == 5
+    assert " ON files" not in downgrade_sql

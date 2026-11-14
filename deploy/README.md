@@ -66,15 +66,26 @@ spec §四 原写 MinIO，但社区版已停止公开分发（`docker.io/minio/m
 - `-s3.autoCreateBucket` 默认为 true，桶在首次写入时出现；`S3_BUCKET` 只作声明，`.env` 缺失即拒绝启动。空卷上列举会返回 `NoSuchBucket`(404)，`scripts/s3_check.py` 检测到就显式建桶，因此自检与部署都是幂等的。
 - 未签名请求返回 `AccessDenied`(403)，健康检查正利用这点：只有端口不通才算失败。
 
-给 #8 的契约要点（均已在实机验证）：
+#8 依赖的契约要点（均已在实机验证，签名实现见 `backend/app/core/storage.py`，同一结论由 `backend/tests/test_file_storage.py` 的手算向量钉住）：
 
 | 能力 | 结论 |
 |---|---|
 | CreateBucket / PutObject / GetObject / ListObjectsV2 / DeleteObject | 通过；20 MiB 分片上传（8 MiB 分片）落盘后 sha256 一致，ETag 形如 `-N` |
-| 预签名 GET | 通过 |
-| 预签名 PUT | **参与签名的 `Content-Type` 必须与请求头逐字一致**：两边都不发可通过，只签不发或只发不签均为 `SignatureDoesNotMatch`。浏览器直传按「签什么就发什么」固定 |
-| 预签名 POST（表单直传） | 通过，返回 204 |
+| HEAD Object | 通过，`Content-Length` 与 `Content-Type` 可信——#8 的 `complete` 以它为准核对客户端声明的大小，不信任请求体 |
+| 预签名 GET | 通过；`response-content-disposition` 可覆盖，因此"下载存成什么名"由后端签名决定，浏览器地址栏里的键名不泄露原始文件名 |
+| 预签名 PUT | **参与签名的 `Content-Type` 必须与请求头逐字一致**：两边都不发可通过，只签不发或只发不签均为 `SignatureDoesNotMatch`。浏览器直传按「签什么就发什么」固定，计划响应里的 `headers` 照原样发出 |
+| 预签名 POST（表单直传） | 通过，返回 204。#8 没用它：表单直传要额外的 policy 签名与过期字段，而 PUT 已经能覆盖同一个场景 |
 | 匿名读写 | 403 拒绝 |
+| 跨源（浏览器直传的前提） | preflight 与实际 PUT/GET 响应都回显 `Access-Control-Allow-Origin`，`Access-Control-Allow-Methods` 含 PUT——无需为网关另配 CORS，也不需要把直传绕回后端 |
+| 签名与 host | **host 参与签名**（SigV4 的 `SignedHeaders` 含 `host`）。所以容器内地址与浏览器地址是两个键：`S3_ENDPOINT` 给 API 读写对象，`S3_PUBLIC_ENDPOINT` 只用来生成签名地址。填错的症状是"后端自检全绿、浏览器一律 403"，排查时先看地址里的 host 与 `S3_PUBLIC_ENDPOINT` 是否一致 |
+
+本地开发用 compose 默认值就能跑通直传：`S3_PUBLIC_ENDPOINT` 默认 `http://127.0.0.1:8333`（8333 已发布到宿主机），
+网关会回显请求的 `Origin`（实测 preflight 与签名 PUT/GET 响应都带 `Access-Control-Allow-Origin`，允许方法含 PUT），
+所以浏览器可以直接把字节 PUT 进来。让直传失效的写法是把公网端点填成浏览器够不着的地址（例如 `http://storage:8333`，
+容器内解析、宿主机不解析）——症状是"后端自检全绿，浏览器 PUT 一律打不开"；`S3_PUBLIC_ENDPOINT` 留空时
+`Settings.s3_browser_endpoint` 回落到 `S3_ENDPOINT`，在容器里跑就正好踩这个坑，此时只有代理上传可用。
+体积口径的两根旋钮在 `.env.example`：`S3_PROXY_MAX_BYTES`（超过即改判直传，默认 5 MiB）与 `S3_MAX_UPLOAD_BYTES`（单文件硬上限，默认 200 MiB，超限 `413`）。
+HTTPS 与域名反代到网关属于首个可发布环境的事，届时 `S3_PUBLIC_ENDPOINT` 换成对外域名即可，签名逻辑不变。
 
 ## 备份与恢复
 
@@ -112,12 +123,21 @@ python3 deploy/scripts/s3_check.py --action verify
 
 读数含义：HTTP 链路（中间件 + 响应信封）在 1000 RPS 附近饱和，加一次 MySQL 探活降到 ~700；对象存储受开发机磁盘与 virtioFS 限制，1 MiB 往返在并发 8 之后不再增长。业务端点落地后用同一脚本重跑，才谈「几百~两千用户」的验收。
 
+#8 的「大文件与并发上传稳定」按同一台机器实测（脚本走 `app/core/storage.py` 的真签名代码，8 路 × 10 MiB 预签名 PUT 全部成功，
+每路 PUT 后再 HEAD 核对大小、GET 回读比对 sha256；单流 200 MiB——即 `S3_MAX_UPLOAD_BYTES` 默认上限——PUT 2.45s，
+8 路并发含回读总耗时 1.92s，约 41 MiB/s）。两点必须记下来：这一轮跑在页缓存已热的字节上，冷卷时同一批要按上面 1 MiB 往返那组数字保守看；
+代理上传没有这种吞吐——字节进 API 进程，`S3_PROXY_MAX_BYTES` 因此定在 5 MiB，超过就改判直传。
+
 ## 编排约定
 
 - `migrate` 是一次性任务，`api`/`worker` 以 `service_completed_successfully` 等它，因此 `up` 之后库结构总是跟镜像一致。
-- 容器内的 `DATABASE_URL`/`REDIS_URL`/`CELERY_*` 由 compose 按服务名注入，`.env` 里不写主机地址，避免本机与容器两种值互相污染。`S3_ENDPOINT` 同理，对应 `Settings` 字段留给 #8 落地。
+- 容器内的 `DATABASE_URL`/`REDIS_URL`/`CELERY_*` 由 compose 按服务名注入，`.env` 里不写主机地址，避免本机与容器两种值互相污染。`S3_ENDPOINT` 同理（容器内服务名），面向浏览器的地址另有 `S3_PUBLIC_ENDPOINT`（见「对象存储」一节）。队列吞吐与判死口径的重试/限速/`SSE_*` 键、上传与预签名的一切 `S3_*` 键在 `.env.example` 里可调，与主机地址无关。
+- `worker` 的命令写死 `-Q default,review -O fair`（#10 的两条队列）：漏掉 `review` 时行级任务会一直排队，缺 `-O fair` 时每任务限速不生效。开发层与生产覆盖层共用这条命令，`backend/tests/test_task_queue.py` 会读回 compose 比对队列常量。
 - 数据放命名卷，不用 `./data` 绑定挂载，重置只走 `down -v`。
-- `nginx.conf` 里 `/api`、`/docs`、探针反代到 `api:8000`；前端静态目录 `web/` 目前是占位页，#19 落地后替换。SSE 专用 location 归 #10，上传体积上限随 #8 定稿。
+- `nginx.conf` 里 `/api`、`/docs`、探针反代到 `api:8000`；前端静态目录 `web/` 目前是占位页，#19 落地后替换。
+  SSE 有专用 location（`proxy_buffering off` + 120s 读超时，#10）：实测同一响应走通用 location 时两帧会被攒到
+  结束才下发，进度页会卡住不动。`client_max_body_size 100m` 只作用于进 API 的请求：#8 的代理上传上限是 5 MiB，
+  远在这条线以内，直传的字节根本不过这个 server（它打的是 `S3_PUBLIC_ENDPOINT`）。
 - 漂移由 `backend/tests/test_deploy_compose.py` 拦住：编排注入的键必须是 `Settings` 字段或基础设施白名单，口令不得写成字面量，存储身份配置结构不得偏离 weed 4.x 的 schema，生产层差异不得被删。
 
 ## 已知边界
