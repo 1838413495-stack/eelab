@@ -149,9 +149,9 @@
 | `GET /api/v1/ai-reviews/jobs/{job_id}` | 任务状态与进度快照 | #10 已实现 |
 | `GET /api/v1/ai-reviews/jobs/{job_id}/events` | SSE 进度流（格式见规范第 9 节） | #10 已实现 |
 | `POST /api/v1/ai-reviews/jobs/{job_id}/resume` | 中断恢复：只重放确实没人管了的行 | #10 已实现 |
-| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评，并返回证据分析摘要 | #14 已实现；评分字段由 #15 扩展 |
-| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置，支持 `report_version`） | #14 已实现 |
-| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项（支持 `report_version`） | #14 已实现 |
+| `GET /api/v1/ai-reviews/reports/{report_id}/result` | AI 建议分、维度分与总评，并返回证据分析摘要 | #14 已实现；评分字段由 #15 扩展；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/evidence` | 证据引用（文字/表格/图片位置，支持 `report_version`） | #14 已实现；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
+| `GET /api/v1/ai-reviews/reports/{report_id}/uncertainties` | 需人工复核项（支持 `report_version`） | #14 已实现；出参已冻结（[evidence-schema.md](evidence-schema.md)） |
 | `GET/POST /api/v1/ai-reviews/rubrics` | 量规列表与创建 | 草案（#15） |
 | `GET/PUT/DELETE /api/v1/ai-reviews/rubrics/{rubric_id}` | 量规详情与修改 | 草案（#15） |
 | `POST /api/v1/ai-reviews/rubrics/{rubric_id}/versions` | 量规新版本 | 草案（#15） |
