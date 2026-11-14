@@ -280,4 +280,4 @@ Qoder 实际工作：
 - 新增 `docs/content-blocks.md`：序列化契约（四态与编号不写入正文）、状态机与冻结文案、编号/格式规范、Tiptap 节点/命令映射（正式 KaTeX + CodeMirror 6）、验收对照。
 - 验证：CDP 真实点击全断言通过（四态转换、编号 1/2/3 重排与回退、门槛 4/4、提交闭环、1440 无溢出、最小字号 12、三端零异常）；9 张 issue-35 截图；issue-34 四张截图在最终代码重生成。
 
-Commit / PR：用户确认 #35 单独分支提交+推送+建 PR（同 #34 先例，解除 #23 阻塞）；备份 stash `eelab-34-pre-desktop-only-sync-20261114` 经确认删除。
+Commit / PR：用户确认 #35 单独分支提交+推送+建 PR（同 #34 先例，解除 #23 阻塞）；提交 `d4ede52`（feat/content-blocks），PR #69（base main，叠在 #67 上）；备份 stash `eelab-34-pre-desktop-only-sync-20261114` 经确认删除。
