@@ -120,8 +120,6 @@ def downgrade() -> None:
         type_="foreignkey",
     )
     op.drop_constraint(op.f("fk_ai_evidences_file_id_files"), "ai_evidences", type_="foreignkey")
-    op.drop_index(op.f("ix_ai_evidences_file_id"), table_name="ai_evidences")
-    op.drop_index(op.f("ix_grade_exports_file_id"), table_name="grade_exports")
-    # files 自己的两个复合索引随 DROP TABLE 一并消失，不单独 drop_index：
+    # file_id 索引随所属列删除，files 表索引随 DROP TABLE 一并消失；不单独 DROP INDEX。
     # ix_files_owner_created 正被 owner_user_id 的外键使用，先删索引会被 1553 拒掉。
     op.drop_table("files")

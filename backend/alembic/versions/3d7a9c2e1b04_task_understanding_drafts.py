@@ -233,6 +233,6 @@ def downgrade() -> None:
         "report_templates",
         type_="foreignkey",
     )
-    op.drop_index(op.f("ix_report_templates_task_understanding_job_id"), table_name="report_templates")
+    # MySQL drops the supporting index with the column; do not emit DROP INDEX here.
     op.drop_column("report_templates", "task_understanding_job_id")
     op.drop_table("task_understanding_jobs")
