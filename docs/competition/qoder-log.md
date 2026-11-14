@@ -21,7 +21,7 @@
 | 分支 | `feat/design-system`（从更新后的 `main` 建立） |
 | Qoder 账号 | Qoder Desktop 本地状态显示的账号标识 `dt_8900948440`（仅记录显示标识，不记录令牌或凭据） |
 | 任务目标 | 为三个角色建立共用设计规范与可直接接入的 Ant Design 主题，提供预览与验证，不实现具体业务页面 |
-| 当前状态 | v1.1 主题、规范文档与三端可操作原型完成并经用户确认，已在 `feat/design-system` 提交；未推送、未创建 PR、未修改 `main` |
+| 当前状态 | v1.1 主题、规范文档与三端可操作原型完成并经用户确认，已提交并推送 `feat/design-system`，PR #63 已创建待合并；`main` 未直接修改 |
 
 ### 1. 任务目标
 
@@ -199,3 +199,4 @@ Qoder 实际工作：
 
 - 用户确认"没问题的话可以先提交了"。提交前复核：`npm run check`、`contrast:check` 通过；`.gitignore` 覆盖 `node_modules/`、`dist/`；README 改动与 #33 交付一致。
 - 在 `feat/design-system` 执行 `git add`（README.md、design/、docs/design-system.md、docs/competition/）与 `git commit`；本记录所在提交即该 commit。未推送、未创建或合并 PR、未修改 `main`；推送与 PR 仍待用户另行确认。
+- 同日用户另行确认"推送并创建 PR"：`git push -u origin feat/design-system` 成功，`gh pr create` 创建 [PR #63](https://github.com/1838413495-stack/eelab/pull/63)（base `main`）。合并仍待人工 review；本条补记随后续提交推送。
