@@ -38,6 +38,21 @@ export function buildUrl(path: string, query?: Query): string {
   return qs ? `${base}?${qs}` : base;
 }
 
+/**
+ * SSE 用的请求头：与 request() 同样带 Bearer 与 X-Request-ID，但 Accept 是事件流。
+ * 之所以单独走 fetch 而不是 EventSource——后者的鉴权只能靠 Cookie 或查询串，
+ * 而本系统固定 `Authorization: Bearer`（api-conventions 第 2/8 节），EventSource 发不出这个头。
+ */
+export function sseRequestHeaders(): Record<string, string> {
+  const token = getToken();
+  const headers: Record<string, string> = {
+    Accept: "text/event-stream",
+    "X-Request-ID": clientRequestId(),
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 function clientRequestId(): string {
   return globalThis.crypto?.randomUUID?.().replace(/-/g, "") ?? fallbackRequestId();
 }

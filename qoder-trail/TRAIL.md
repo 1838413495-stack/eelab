@@ -349,3 +349,62 @@ receipt: null
 本条目是 dev 阶段，`pr`/`commits` 按 §4 只记落地那一刻已存在的锚点：#19 代码与留痕条目同处新建分支 `feat/role-b-frontend`（基于 `feat/qoder-trail`，使条目链 T0006→T0007 连续），尚未推送、未开 PR，故 `pr: null`；本 commit 自身 SHA 不写进自己的 `commits`（自引用悖论，与 T0001–T0004 同口径）。推送与 PR 就绪时由后续条目补 `pr` 与此前 commit 短 SHA。
 
 T0006 明确把部署留痕推到"#19 前端自己可发时真落回执"，本条目只交付可构建的前端工程与请求链，未触发部署，因此仍无 `phase: deploy` 条目与 `receipts/` 回执——这是事实而非遗漏，部署侧证据留待真发布后补。
+
+---
+
+## T0008 · #32 异步任务进度接入
+
+```yaml
+id: T0008
+ts: 2026-11-14T12:21:00Z
+line: B
+issue: 32
+refs: [T0007, 43]
+phase: dev
+intent: 接入异步评阅任务进度——SSE-over-fetch 订阅、断线重连与轮询兜底、resume 重放，落管理员端 /admin/progress 进度页与 ai-reviews mock 流
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 1205
+  chain: ee8e384fbee91854cfd6df1e59a67763eb1fb7217759eef8f5491d4a1756fbea
+  prompts: 3
+  toolCalls: 349
+outputs:
+  - frontend/src/api/sse.ts
+  - frontend/src/api/sse.test.ts
+  - frontend/src/api/modules/aiReviews.ts
+  - frontend/src/api/client.ts
+  - frontend/src/hooks/useReviewJobProgress.ts
+  - frontend/src/pages/ReviewJobProgress.tsx
+  - frontend/src/router/index.tsx
+  - frontend/src/layouts/RoleLayout.tsx
+  - frontend/src/mocks/handlers/aiReviews.ts
+  - frontend/src/mocks/handlers/index.ts
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 1205 条、链指纹 ee8e384f…，与本条目 export.chain 一致（同会话较 T0007 前缀折叠后增长）
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 8，错误 0（T0008 为 dev 条目，规则5 不触发）
+  - cmd: grep -n "response.body.getReader()" frontend/src/api/sse.ts
+    result: 命中 fetch 响应体的流式读取器，证明走 SSE-over-fetch 而非 EventSource（EventSource 不能带 §9 要求的 Bearer 头）
+  - cmd: grep -n "onClose: scheduleReconnect" frontend/src/hooks/useReviewJobProgress.ts
+    result: 非终局收线接回重连调度，重连与 startPolling 降级同挂一个 cancelled/terminal 闩
+judgment:
+  - 传输选型定死在 SSE-over-fetch：契约 §9 要求事件流带 Authorization: Bearer，而浏览器 EventSource 不能设请求头，故手搓 splitSseFrames/parseSseFrame；两者拆成纯函数以便脱浏览器单测（10 例：注释心跳帧不发事件、多行 data 以换行拼接、冒号后单个前导空格属分隔符须剥、未闭合尾段留在 rest 不提前当完整帧）
+  - 停流只认事件名不猜 body：done/failed 即停订阅并停轮询，progress 复位重连退避——与"服务端发完终局帧主动收线"对齐，避免解析 data 猜状态与收线竞态
+  - 重连降级定则：指数退避 1s 起、封顶 15s、最多 5 次，超阈值降级 3s GET /jobs/{id} 快照轮询；快照与 SSE 首帧都携带当前状态，故首屏与断线补齐都不丢数、不重复计数
+  - resume 语义收敛为"只重启订阅"：POST /jobs/{id}/resume 后 bump nonce 让 effect 重开流，ResumeReviewJobOut 的重放/跳过已成功/进行中/预算耗尽四项单列展示，409 AI_JOB_NOT_RESUMABLE 归入 error 提示不抛崩页面
+  - 浏览器实测（ai-reviews mock 首连在 50% 主动断流以制造重连）：网络层见 3 次 GET /jobs/9001/events，进度实时爬到 COMPLETED 且 finished_at 落值，点"恢复/重放无人认领的行"返回 200 并重订阅——重连与失败重试是被观测到的行为而非静态代码
+  - 修 typecheck/lint 两处：hook 闭包内 jobId 在 fetchReviewJob/openReviewJobEvents 的嵌套函数里丢失 number 收窄（TS2345），守卫后 `const id = jobId` 捕获再传；null 复位从 effect 顶层直接 setState 改为 hoisted resetIdle() 调用，避开 react-hooks/set-state-in-effect 级联渲染告警而不减语义
+  - 承接用户"先实现功能界面、后续再优化"：进度页只做功能完整的最小 UI，视觉打磨与分包不在本条；>500kB chunk 警告仍刻意不处理（同 T0007 口径）
+  - 按模块 mock 不变：ai-reviews 打 main 已有端点故默认仍走真接口，本地 .env.development.local（gitignored、未提交）临时把 auth+ai-reviews 交给 MSW 仅为脱离后端跑演示，ServiceStrip 明示被 mock 模块，评审不会把假流当已交付真网关
+pr: null
+commits: []
+receipt: null
+```
+
+本条目仍是 dev 阶段，`pr`/`commits` 按 §4 只记落地时已存在的锚点：#32 代码与留痕条目同处分支 `feat/role-b-frontend`（承接 T0007，条目链 T0007→T0008 连续），尚未推送、未开 PR，故 `pr: null`；本 commit 自身 SHA 不写进自己的 `commits`（自引用悖论，与 T0001–T0007 同口径）。因与 T0007 是同一会话，导出记录按前缀折叠增长（762→1205），故本条目 `records`/`chain`/`prompts`/`toolCalls` 取导出时刻的更大值，不回改 T0007 已入账的数字。
+
+未触发部署，故无 `phase: deploy` 条目与 `receipts/` 回执；后端 ai-reviews 网关尚未联调，进度链的真实数据来源仍是 mock，真实订阅证据留待后端可用后再落条目。

@@ -1,4 +1,5 @@
 import type { RequestHandler } from "msw";
+import { aiReviewsHandlers } from "@/mocks/handlers/aiReviews";
 import { authHandlers } from "@/mocks/handlers/auth";
 import { experimentsHandlers } from "@/mocks/handlers/experiments";
 import { gradesHandlers } from "@/mocks/handlers/grades";
@@ -17,6 +18,7 @@ export const MODULE_HANDLERS: Record<string, RequestHandler[]> = {
   experiments: experimentsHandlers,
   reviews: reviewsHandlers,
   grades: gradesHandlers,
+  "ai-reviews": aiReviewsHandlers,
 };
 
 export function handlersFor(modules: string[]): { handlers: RequestHandler[]; unknown: string[] } {

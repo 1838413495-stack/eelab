@@ -4,6 +4,7 @@ import RequireRole from "@/router/RequireRole";
 import AdminHome from "@/pages/AdminHome";
 import LoginPage from "@/pages/LoginPage";
 import NotFound from "@/pages/NotFound";
+import ReviewJobProgress from "@/pages/ReviewJobProgress";
 import RootRedirect from "@/pages/RootRedirect";
 import StudentHome from "@/pages/StudentHome";
 import TeacherHome from "@/pages/TeacherHome";
@@ -31,7 +32,10 @@ export const router = createBrowserRouter([
       {
         path: "/admin",
         element: <RequireRole role="ADMIN" />,
-        children: [{ index: true, element: <AdminHome /> }],
+        children: [
+          { index: true, element: <AdminHome /> },
+          { path: "progress", element: <ReviewJobProgress /> },
+        ],
       },
       { path: "*", element: <NotFound /> },
     ],

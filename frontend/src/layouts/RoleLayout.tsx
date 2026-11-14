@@ -9,8 +9,13 @@ import type { Role } from "@/stores/session";
 
 const ROLE_LABEL: Record<Role, string> = { STUDENT: "学生端", TEACHER: "教师端", ADMIN: "管理员端" };
 
-/** #19 只落地每端一个首页路由，其余入口按 issue 归属禁用，避免点开空白页。 */
-const IMPLEMENTED_PATHS = new Set<string>([ROLE_HOME.STUDENT, ROLE_HOME.TEACHER, ROLE_HOME.ADMIN]);
+/** #19 落地每端首页，#32 落地管理员端进度页；其余入口按 issue 归属禁用，避免点开空白页。 */
+const IMPLEMENTED_PATHS = new Set<string>([
+  ROLE_HOME.STUDENT,
+  ROLE_HOME.TEACHER,
+  ROLE_HOME.ADMIN,
+  "/admin/progress",
+]);
 
 export default function RoleLayout({ role, children }: { role: Role; children: React.ReactNode }) {
   const navigate = useNavigate();
