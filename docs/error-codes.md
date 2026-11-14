@@ -71,6 +71,14 @@
 | `AI_JOB_RETRY_EXHAUSTED` | 行级瞬时重试次数用完，这一行判失败 |
 | 供应商侧码（`AI_PROVIDER_TIMEOUT` 等） | 由 #12 适配层抛出并原样入库，#10 不发明 |
 
+## AI 模型适配层（`AI_PROVIDER_*`、`AI_COST_*`，#12 已实现，定义在 `app/core/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---:|---|---|
+| `AI_PROVIDER_UNAVAILABLE` | 503 | 默认与降级供应商均不可用 | `null` |
+| `AI_PROVIDER_TIMEOUT` | 503 | 供应商调用超时 | `null` |
+| `AI_COST_LIMIT_EXCEEDED` | 429 | 调用成本预算达到限制 | `null` |
+
 ## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
 
 | code | HTTP | 含义 | `details` |
@@ -159,7 +167,7 @@
 | `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
 | `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
 | `FILE_` | `files` #8 | 已定稿，见上节 |
-| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 见上节） |
+| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 与 #12 已定稿的适配层码见上节） |
 | `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
 | `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
 
