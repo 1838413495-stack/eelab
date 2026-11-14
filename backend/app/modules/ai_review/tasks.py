@@ -22,6 +22,7 @@ import logging
 
 from celery import Task
 
+from app.core.ai_gateway import ModelGateway
 from app.core.config import get_settings
 from app.db.session import session_scope
 from app.modules.ai_review import steps
@@ -34,6 +35,8 @@ from app.modules.ai_review.service import (
     ClaimedItem,
     failure_reason,
 )
+from app.modules.ai_review.task_schemas import ParsedMaterialDocument
+from app.modules.ai_review.task_service import TaskUnderstandingService
 from app.worker import celery_app
 
 logger = logging.getLogger("eelab.tasks.ai_review")
@@ -136,3 +139,42 @@ def _finish(claimed: ClaimedItem, status: JobItemStatus, error_code: str | None)
 def _defer(claimed: ClaimedItem, error_code: str) -> None:
     with session_scope() as db:
         AiReviewService(db).defer_item(item_id=claimed.item_id, error_code=error_code)
+
+
+def execute_task_understanding_job(
+    job_id: int,
+    materials_payload: list[dict[str, object]],
+    *,
+    model: str | None = None,
+    actor_user_id: int | None = None,
+    gateway_factory: object | None = None,
+) -> dict[str, object]:
+    materials = [ParsedMaterialDocument.model_validate(item) for item in materials_payload]
+    with session_scope() as session:
+        if callable(gateway_factory):
+            gateway = gateway_factory(session)
+        else:
+            gateway = ModelGateway(get_settings(), audit_session=session)
+        service = TaskUnderstandingService(session, gateway=gateway)
+        job = service.run_job(
+            job_id,
+            materials,
+            model=model,
+            actor_user_id=actor_user_id,
+        )
+        return job.model_dump(mode="json")
+
+
+@celery_app.task(name="ai_review.run_task_understanding")
+def run_task_understanding_task(
+    job_id: int,
+    materials_payload: list[dict[str, object]],
+    model: str | None = None,
+    actor_user_id: int | None = None,
+) -> dict[str, object]:
+    return execute_task_understanding_job(
+        job_id,
+        materials_payload,
+        model=model,
+        actor_user_id=actor_user_id,
+    )

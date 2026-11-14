@@ -75,10 +75,14 @@
 | `GET/PATCH/DELETE /api/v1/experiments/{experiment_id}` | 任务详情、修改、删除 |
 | `POST /api/v1/experiments/{experiment_id}/materials` | 登记课件与指导材料（配合 #8 上传） |
 | `GET /api/v1/experiments/{experiment_id}/materials` | 材料清单 |
-| `POST /api/v1/experiments/{experiment_id}/template-drafts` | 触发 AI 生成模板草案（#13，异步 202） |
-| `GET /api/v1/experiments/{experiment_id}/template` | 当前模板 |
-| `PUT /api/v1/experiments/{experiment_id}/template` | 教师修改模板 |
-| `POST /api/v1/experiments/{experiment_id}/template/confirm` | 教师确认模板 |
+| `POST /api/v1/experiments/{experiment_id}/template-drafts` | 触发 AI 生成任务理解与模板草案（#13，异步 202，见 [task-understanding-contract.md](task-understanding-contract.md)） |
+| `GET /api/v1/experiments/{experiment_id}/template-drafts/jobs/{job_id}` | 查询任务理解作业状态（#13） |
+| `GET /api/v1/experiments/{experiment_id}/template-drafts` | 获取任务理解与模板草案（#13） |
+| `PUT /api/v1/experiments/{experiment_id}/template-drafts` | 教师修改并保存任务理解草案（#13） |
+| `POST /api/v1/experiments/{experiment_id}/template-drafts/confirm` | 教师确认任务理解草案与模板（#13） |
+| `GET /api/v1/experiments/{experiment_id}/template` | 当前模板（#13） |
+| `PUT /api/v1/experiments/{experiment_id}/template` | 教师修改模板（#13） |
+| `POST /api/v1/experiments/{experiment_id}/template/confirm` | 教师确认模板（#13） |
 | `POST /api/v1/experiments/{experiment_id}/publish` | 下发任务与学生可见范围 |
 
 ## 6. 报告编写、提交与版本（#9 已实现）

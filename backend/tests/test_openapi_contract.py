@@ -48,6 +48,12 @@ EXPECTED_PATHS = {
     "/api/v1/reports/anomalies",
     "/api/v1/reports/anomalies/{anomaly_id}/resolve",
     "/api/v1/reports/roster-gaps",
+    # #13：实验任务理解与报告模板草案
+    "/api/v1/experiments/{experiment_id}/template-drafts",
+    "/api/v1/experiments/{experiment_id}/template-drafts/jobs/{job_id}",
+    "/api/v1/experiments/{experiment_id}/template-drafts/confirm",
+    "/api/v1/experiments/{experiment_id}/template",
+    "/api/v1/experiments/{experiment_id}/template/confirm",
 }
 
 

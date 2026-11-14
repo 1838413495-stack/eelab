@@ -14,11 +14,12 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.api.deps import get_ai_gateway
+from app.api.deps import get_ai_gateway, get_current_user
 from app.core.ai import ModelProviderError, ModelRequest, ModelResponse, Usage
 from app.core.ai_gateway import ModelGateway
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.security import ROLE_TEACHER, CurrentUser
 from app.db.ai_audit import AiModelCallLog
 from app.db.audit import OperationLog
 from app.db.base import Base
@@ -45,6 +46,7 @@ from app.modules.ai_review.task_understanding import (
     parse_task_understanding_output,
 )
 from app.modules.ai_review.tasks import execute_task_understanding_job
+from app.modules.auth import models as _auth_models  # noqa: F401
 from app.modules.experiments.errors import ExperimentErrorCode
 from app.modules.experiments.models import (
     Experiment,
@@ -55,6 +57,7 @@ from app.modules.experiments.models import (
     TemplateStatus,
     UnderstandingJobStatus,
 )
+from app.modules.files import models as _files_models  # noqa: F401
 from app.modules.grades import models as _grades_models  # noqa: F401
 from app.modules.reports import models as _reports_models  # noqa: F401
 from app.modules.review import models as _review_models  # noqa: F401
@@ -785,13 +788,22 @@ def test_http_endpoints_lifecycle(
     sqlite_session_factory: sessionmaker[Session],
     seeded_experiment: tuple[int, int],
 ) -> None:
-    experiment_id, _ = seeded_experiment
+    experiment_id, teacher_id = seeded_experiment
     materials = _sample_materials()
     app = create_app(Settings(_env_file=None, app_env="test"))
 
     def override_db() -> Iterator[Session]:
         with sqlite_session_factory() as session:
             yield session
+
+    def override_user() -> CurrentUser:
+        return CurrentUser(
+            user_id=teacher_id,
+            name="张老师",
+            role=ROLE_TEACHER,
+            class_ids=(),
+            course_ids=(),
+        )
 
     def override_gateway() -> ModelGateway:
         stub = StubProvider(
@@ -812,6 +824,7 @@ def test_http_endpoints_lifecycle(
         )
 
     app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = override_user
     app.dependency_overrides[get_ai_gateway] = override_gateway
 
     # Patch background execution to use sqlite_session_factory + stub gateway
