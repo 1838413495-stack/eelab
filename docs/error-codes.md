@@ -150,13 +150,39 @@
 | `REPORT_IMPORT_STATE_LOCKED` | 目标报告已 `CONFIRMED`/`PUBLISHED`：已定论的结论不能被一次导入顶掉 |
 | `REPORT_IMPORT_DUPLICATE` | 同一个批次里这个学号出现了两次 |
 
+## 教学组织（`TEACHING_`，#7 已实现，定义在 `app/modules/teaching/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `TEACHING_COURSE_NOT_FOUND` | 404 | 课程不存在 | `{"course_id": 3}` |
+| `TEACHING_COURSE_CODE_TAKEN` | 409 | 课程编号已存在 | `{"code": "EE101"}` |
+| `TEACHING_COURSE_IN_USE` | 409 | 课程下仍有教学班或实验任务，不能删除 | `{"course_id": 3}` |
+| `TEACHING_CLASS_NOT_FOUND` | 404 | 教学班不存在 | `{"class_id": 12}` |
+| `TEACHING_CLASS_NAME_TAKEN` | 409 | 同一课程下已存在同名教学班 | `{"course_id": 3, "name": "..."}` |
+| `TEACHING_CLASS_HAS_ACTIVE_TASKS` | 409 | 教学班仍有在册成员、关联文件或已下发实验任务，不能删除 | `{"class_id": 12, "reason": "..."}` |
+| `TEACHING_MEMBER_INVALID` | 400 | 成员列表中存在不存在或角色不匹配的账号 | `{"invalid_user_ids": [...]}` |
+
+## 实验任务（`EXPERIMENT_`，#7 已实现，定义在 `app/modules/experiments/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `EXPERIMENT_NOT_FOUND` | 404 | 实验任务不存在 | `{"experiment_id": 5}` |
+| `EXPERIMENT_TITLE_TAKEN` | 409 | 同一课程下已存在同名实验任务 | `{"course_id": 3, "title": "..."}` |
+| `EXPERIMENT_STATE_INVALID` | 409 | 实验任务当前状态不允许该操作（如非草案删除、已归档下发） | `{"experiment_id": 5, "status": "PUBLISHED", "action": "delete"}` |
+| `EXPERIMENT_NOT_PUBLISHED` | 409 | 预留：实验任务尚未发布 | `{"experiment_id": 5}` |
+| `EXPERIMENT_TEMPLATE_NOT_FOUND` | 404 | 该实验任务还没有报告模板 | `{"experiment_id": 5}` |
+| `EXPERIMENT_TEMPLATE_UNCONFIRMED` | 409 | 没有可确认的模板草案，或下发前尚未确认模板 | `{"experiment_id": 5}` |
+| `EXPERIMENT_MATERIAL_NOT_FOUND` | 404 | 实验材料不存在 | `{"experiment_id": 5, "material_id": 9}` |
+| `EXPERIMENT_MATERIAL_FILE_INVALID` | 400 | 关联文件类别不是 `MATERIAL` | `{"file_id": 43}` |
+| `EXPERIMENT_PUBLISH_CLASSES_INVALID` | 400 | 下发班级不存在或不属于该实验所属课程 | `{"class_ids": [12]}` |
+
 ## 模块命名空间（待对应任务定稿）
 
 | 前缀 | 归属模块 / 任务 | 预留示例 |
 |---|---|---|
 | `USER_` | `users` #31 | `USER_IMPORT_PARTIAL_FAILED`（#6 已定稿的三个码见上节） |
-| `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
-| `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
+| `TEACHING_` | `teaching` #7、#31 | 已定稿的七个码见上节 |
+| `EXPERIMENT_` | `experiments` #7、#13 | 已定稿的九个码见上节 |
 | `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
 | `FILE_` | `files` #8 | 已定稿，见上节 |
 | `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 见上节） |

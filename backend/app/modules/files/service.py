@@ -20,13 +20,14 @@ import hashlib
 import re
 import urllib.parse
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import Final, Literal
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -282,6 +283,18 @@ class FileService:
         ):
             return row
         raise forbidden({"file_id": row.id, "visibility": row.visibility.value})
+
+    def class_has_files(self, class_id: int) -> bool:
+        """供 teaching 检查班级是否仍有绑定文件，避免直接删班撞上外键。"""
+        count = self.db.scalar(select(func.count(File.id)).where(File.class_id == class_id))
+        return bool(count and count > 0)
+
+    def metadata_map(self, file_ids: Sequence[int]) -> dict[int, File]:
+        """批量取文件元数据，供实验材料等业务接口内联展示字段。"""
+        if not file_ids:
+            return {}
+        rows = self.db.scalars(select(File).where(File.id.in_(list(file_ids)))).all()
+        return {row.id: row for row in rows}
 
     # ------------------------------------------------------------------ 判定
 
