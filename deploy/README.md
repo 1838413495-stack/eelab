@@ -40,8 +40,37 @@ docker compose ps           # api/nginx/storage 应为 healthy
 | 停掉但保留数据 | `docker compose down` |
 | 彻底重置（删卷） | `docker compose down -v` |
 | 存储自检（签名往返 + 匿名拒绝） | `python3 scripts/s3_check.py` |
-| 备份 / 恢复 | `sh scripts/backup.sh`、`sh scripts/restore.sh backups/<UTC 戳>` |
+| 栈冒烟（真起一栈再判定） | `python3 scripts/smoke.py` |
+| 灌演示数据 | `sh scripts/seed.sh`（可加 `--class-size` / `--extra-students`） |
+| 备份 / 恢复 | `sh scripts/backup.sh --keep 7`、`sh scripts/restore.sh backups/<UTC 戳>` |
 | 规模基线 | `python3 scripts/loadtest.py --mode api --concurrency 32 --duration 10` |
+
+## 栈冒烟与演示数据
+
+`scripts/smoke.py` 是"一键拉起完整环境"这条验收的判定，CI 的 deploy 作业每次都真起一栈跑它：
+服务健康与一次性 `migrate` 退出码、`/healthz`、`/readyz` 的两项探针（db / queue）、迁移是否在 head、
+门户静态页与 `meta` 经 nginx 与直连是否同一份、对象存储读写自检、以及鉴权闭环
+（引导管理员 → 登录 → 带 token 取身份 → 无 token 必须 401，这一条用来证明守卫真的在拦）。
+判定失败会打印 `compose ps` 与相关服务最近 40 行日志，不需要人去复现现场。
+
+`scripts/seed.sh` 把脚本送进容器、用应用自己的依赖灌一份**业务上自洽**的演示数据：两门课程、
+三个教学班、管理员 + 2 名教师 + 24/12/12 名学生、三个已下发实验（含生效模板与量规维度判据）、
+报告正文版本、AI 结果与逐维度分数与证据与疑点、教师确认与改分流水与批语、两条发布批次
+（其中一条已撤回，用来演示"重发=新批次、旧账不改"）。脚本结尾用真实读取服务自检——
+`GradeService.summary` / `common_issues` / `student_grades` 与 `ReviewService.list_queue`
+（FULL 与 FOCUS）——读到 0 条就报错退出，避免"灌进去了但接口看不见"这种演示现场。
+
+- 分数由固定随机种子（`--seed`）生成且"结果分析"维度均值刻意低于及格线，因此图表与批语讲的是同一件事，
+  并且每次跑出来的数字可复现。
+- 证据链按 `docs/evidence-schema.md` 的硬约束生成：`SUGGEST` 都有可引用证据、`NEEDS_HUMAN_REVIEW`
+  的维度不出分且此时建议总分为 `null`、已确认报告的 `HIGH` 疑点一律已裁决。停在待复核的报告
+  保留未决疑点，教师队列的 FOCUS 过滤才有活可干。
+- 幂等：检测到标记课程（`DEMO-EE101`）就跳过。要重灌走 `docker compose down -v` 起干净栈——
+  清场这件事交给"卷可丢弃"的编排约定，比在库里挑要删哪些表安全。
+- 账号口令统一（默认 `Demo-2026!`，`--password` 覆盖），跑完打印各角色邮箱；只建账号不建报告的
+  名单规模演示用 `--extra-students N`。
+- 端到端已在这条链路上验过：真实 redis → 真实 celery worker → 真实 SeaweedFS → 成绩导出落出
+  合法 xlsx（含「成绩」与「统计口径」两张表、维度分列与学生可见批语，且不含 `TEACHER_ONLY` 备注）。
 
 ## 环境分离
 
@@ -49,13 +78,15 @@ docker compose ps           # api/nginx/storage 应为 healthy
 |---|---|---|
 | 变量 | `.env.example` → `.env` | 基础设施凭据 + 应用配置键；键名必须与 `app/core/config.py` 的 `Settings` 字段一致 |
 | 开发 | `docker-compose.yml` | 源码挂载 + `--reload`，依赖端口只绑 `127.0.0.1` |
-| 生产 | `docker-compose.prod.yml` | 不挂载源码、4 worker、依赖端口不发布、`APP_ENV=prod` + `LOG_JSON=true` |
+| 生产 | `docker-compose.prod.yml` | 不挂载源码、api 4 进程 / worker 并发 4、依赖端口不发布、`APP_ENV=prod` + `LOG_JSON=true`、资源上限与优雅停机、日志轮转 |
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
 
 生产层只描述差异，密钥仍来自部署环境的 `deploy/.env`（不入库）。切生产前必须改 `CORS_ORIGINS`（通配值会被 `Settings` 校验器直接拒绝）与 `GIT_SHA`；`APP_ENV=prod` 会自动关闭 `/docs` 与 `/openapi.json`。
+
+连接预算要一起算：SQLAlchemy 的池是**按进程**算的，`DB_POOL_SIZE + DB_MAX_OVERFLOW` = 每进程 30 条，生产层 api 起 4 个 uvicorn 进程、worker 起 4 个 prefork 子进程 → 240 条，所以 mysql 显式 `--max-connections=400`（MySQL 默认 151 会在高峰期让所有请求一起卡在建连上）。worker 的并发也必须点名：celery prefork 默认按宿主机 CPU 数起进程，换到大机器上进程数与连接数会一起失控。`backend/tests/test_deploy_compose.py` 按 compose 与 `.env.example` 两边的数字算这笔账，改池子不改上限、或去掉 `--concurrency`，CI 直接红。
 
 ## 对象存储
 
@@ -100,10 +131,14 @@ HTTPS 与域名反代到网关属于首个可发布环境的事，届时 `S3_PUB
 Redis（缓存、Celery broker/result）与表结构不入备份：前者靠重放恢复，后者靠 `alembic upgrade head` 恢复。
 
 ```bash
-sh deploy/scripts/backup.sh
+sh deploy/scripts/backup.sh --keep 7      # 只保留最近 7 份；不给 --keep 就一份都不删
 sh deploy/scripts/restore.sh deploy/backups/<UTC 戳>
 python3 deploy/scripts/s3_check.py --action verify
 ```
+
+`--keep N` 只删 `backup.sh` 自己写出的 UTC 时间戳目录（`-type d` + 名称校验），备份根目录里人工放的东西一律不动，符号链接不跟进删。cron 建议：日备份 `--keep 7` + 周日 `--keep 12`，两个不同前缀的 `BACKUP_ROOT`，别让保留策略互相删。
+
+下面这条恢复链路的证据来自**手工演练**（脚本化演练未做：当前交付物是可丢弃的演示环境，重灌比恢复更快；真要上长期环境，把这一节变成定时任务之前应当先把它脚本化）。
 
 可恢复性已按完整链路演练（开发机，MySQL 8.4 + SeaweedFS 4.53）：写入 3 行业务数据（含中文）与一个确定性对象 → 备份 → `DROP TABLE` 并删除对象 → 恢复 → 行数与中文内容一致、对象 sha256 一致、`/healthz` 与 `/api/v1/meta` 经网关恢复 200。恢复在两种目标上都验过：覆盖已有卷，以及 `down -v` 之后的空卷。
 
@@ -120,6 +155,8 @@ python3 deploy/scripts/s3_check.py --action verify
 | api | `nginx → /readyz`（含 MySQL 探活） | 32 | prod | 705 | 32.2ms | 94.5ms |
 | storage | S3 PUT+GET 1 MiB 往返 | 8 | — | 27 对/秒（≈27 MiB/s） | 271.7ms | 494.9ms |
 | storage | S3 PUT+GET 1 MiB 往返 | 16 | — | 18 对/秒 | 793.7ms | 1900.2ms |
+
+**这一组数字不含业务端点**：`loadtest.py` 目前只有 static / api（`meta`、`readyz`）/ storage 三档，带登录态的读多写少混合与「几百~两千用户」的并发画像都还没有实测结论。演示站点不承担真实流量，因此这一档按需在正式部署前补；补的时候 `scripts/seed.sh --extra-students` 就是它的目标数据。
 
 读数含义：HTTP 链路（中间件 + 响应信封）在 1000 RPS 附近饱和，加一次 MySQL 探活降到 ~700；对象存储受开发机磁盘与 virtioFS 限制，1 MiB 往返在并发 8 之后不再增长。业务端点落地后用同一脚本重跑，才谈「几百~两千用户」的验收。
 
@@ -146,3 +183,6 @@ python3 deploy/scripts/s3_check.py --action verify
 - **单机无副本**：`-master.defaultReplication=000`，卷数据与 filer 元数据各只有一份；副本策略与跨节点部署归真实部署环境定稿。
 - **存储备份是热拷贝**：`seaweed-data.tar.gz` 取的是运行中 `/data` 的快照，恢复后以 sha256 校验对象内容为准；需要应用级一致时先 `docker compose stop storage` 再备份。
 - **镜像仓库、签名与密钥注入**：CI 只做构建与配置校验，产物推仓与部署环境的密钥来源随首个可发布环境定稿。
+- **业务端点未压测**：见「规模基线」，容量结论只有 `meta` / `readyz` 两个探针路径。
+- **恢复演练是手工的**：链路验过并留了证据，但没有脚本化定时任务；备份保留策略需要自己挂 cron。
+- **演示数据不是真实数据**：`seed.sh` 灌的是固定种子生成的自洽现场，账号口令统一且写在脚本默认值里，只可用于演示/开发环境，任何对外可达的部署都必须换掉口令或直接不灌。

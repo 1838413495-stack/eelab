@@ -13,6 +13,7 @@ from typing import Any
 import yaml
 
 from app.core.config import Settings
+from app.worker import CONSUMED_QUEUES
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = REPO_ROOT / "deploy"
@@ -163,3 +164,44 @@ def test_prod_override_hardens_the_runtime() -> None:
     assert not prod["worker"]["volumes"]
     assert not prod["mysql"]["ports"]
     assert prod["nginx"]["ports"] == ["${NGINX_PORT}:80"]
+
+
+def _flag_value(command: list[str], flag: str) -> str | None:
+    """compose 的 command 是 argv 列表，`--workers 4` 与 `--workers=4` 两种写法都要认。"""
+    for index, token in enumerate(command):
+        if token == flag and index + 1 < len(command):
+            return command[index + 1]
+        if token.startswith(f"{flag}="):
+            return token.split("=", 1)[1]
+    return None
+
+
+def test_process_pools_fit_the_mysql_connection_budget() -> None:
+    """每个进程一份连接池：进程数 ×（pool_size + max_overflow）必须装进 max_connections。
+
+    这笔账今天能算清，将来改任一处就会算错，而症状是高峰期所有请求一起卡在建连上——
+    最难查的那类故障。所以把三个来源（compose 进程数、.env 池子、MySQL 上限）放在一起对。
+    """
+    base = _load(DEPLOY / "docker-compose.yml")["services"]
+    prod = _load(DEPLOY / "docker-compose.prod.yml")["services"]
+    env = dict(_env_items(DEPLOY / ".env.example"))
+
+    per_process = int(env["DB_POOL_SIZE"]) + int(env["DB_MAX_OVERFLOW"])
+    api_processes = int(_flag_value(prod["api"]["command"], "--workers") or "0")
+    # celery 的 prefork 默认按宿主机 CPU 数起进程，不点名就等于把连接预算交给机器的运气。
+    worker_processes = int(_flag_value(prod["worker"]["command"], "--concurrency") or "0")
+    assert api_processes and worker_processes, "生产层必须点名两个服务的进程数"
+
+    needed = (api_processes + worker_processes) * per_process
+    limit = int(_flag_value(base["mysql"]["command"], "--max-connections") or "0")
+    assert limit >= needed, (
+        f"连接预算 {api_processes}+{worker_processes} 进程 × {per_process} 连接 = {needed}，"
+        f"超过 mysql --max-connections={limit}"
+    )
+
+    # 生产层换了整条 command，队列消费面也不能被顺手改窄：-Q 与代码声明同源。
+    for service in (base["worker"], prod["worker"]):
+        assert set((_flag_value(service["command"], "-Q") or "").split(",")) == set(CONSUMED_QUEUES)
+        assert "-O" in service["command"] and "fair" in service["command"], (
+            "每任务限速只在 -O fair 下生效"
+        )

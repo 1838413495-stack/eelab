@@ -1,8 +1,20 @@
 # 生产覆盖层（issue #18）
 # 用法：docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 # 前置：deploy/.env 由部署环境提供且不入库；密钥注入方式与镜像仓库/签名校验随首个可发布环境定稿。
-# 本文件只描述与开发的差异：源码不再挂载、不热重载、依赖端口不对外发布、日志转 JSON、常驻重启。
+# 本文件只描述与开发的差异：源码不再挂载、不热重载、依赖端口不对外发布、日志转 JSON、常驻重启，
+# 外加资源上限、优雅停机与日志轮转。
 # APP_ENV=prod 会连带生效：关闭 /docs 与 /openapi.json、拒绝通配 CORS（由 Settings 校验器兜底）。
+#
+# 规模假设：单机 4C8G、几百到两千用户、读多写少。下面的 limits 是"别让一个服务把整机拖死"的
+# 上限，不是配额；换更大机器时，`deploy.resources` 与 mysql 的 --max-connections 要一起上调，
+# 二者的算法写在下面那笔连接预算的注释里。
+
+x-logging: &rolling-logs
+  # 宿主上没有 logrotate 时，容器日志会一路涨到把磁盘吃掉。单机部署按 20MiB × 5 轮转。
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
 
 services:
   api:
@@ -23,6 +35,14 @@ services:
     volumes: !reset []
     ports: !reset []
     restart: always
+    # uvicorn 收到 SIGTERM 会把在途请求做完再退；给足时间比让 nginx 看到连接重置好。
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1.5G
+    logging: *rolling-logs
     environment:
       APP_ENV: prod
       LOG_JSON: "true"
@@ -30,6 +50,31 @@ services:
   worker:
     volumes: !reset []
     restart: always
+    # prefork 子进程默认等于宿主机 CPU 数，而每个子进程都带一份自己的连接池——大机器上不封顶
+    # 会先吃穿 MySQL 的 max_connections（见下面 mysql 的预算注释），症状是所有请求一起变慢。
+    # 评阅行级任务另有 review 队列限速兜底，并发 4 足够把 30/m 的额度用满。
+    command:
+      [
+        "celery",
+        "-A",
+        "app.worker:celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "-Q",
+        "default,review",
+        "-O",
+        "fair",
+        "--concurrency",
+        "4",
+      ]
+    # Celery 收 SIGTERM 是暖停机：做完在途那几行再退。导出任务单次最长几十秒，窗口要盖住它。
+    stop_grace_period: 90s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1.5G
+    logging: *rolling-logs
     environment:
       APP_ENV: prod
       LOG_JSON: "true"
@@ -43,15 +88,44 @@ services:
   mysql:
     ports: !reset []
     restart: always
+    # 脏停机的代价是重启时按 redo 恢复，几百人的库也要几分钟；上限 2G 与 120s 是一起算的。
+    stop_grace_period: 120s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2.0G
+    logging: *rolling-logs
   redis:
     ports: !reset []
     restart: always
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    logging: *rolling-logs
   storage:
     ports: !reset []
     restart: always
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1.0G
+    logging: *rolling-logs
 
   nginx:
     # 由外部负载均衡或反向代理接入，因此发布到所有网卡；!override 整体替换开发层的 127.0.0.1 绑定，避免端口叠加。
     ports: !override
       - "${NGINX_PORT}:80"
     restart: always
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+    logging: *rolling-logs

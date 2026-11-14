@@ -5,12 +5,61 @@
 # - 口令只在容器内展开（mysqldump 读容器自己的 MYSQL_* 环境变量），脚本与日志都不落明文。
 # - 备份流式写入宿主机目录，宿主机不需要安装 mysql/client 与 tar 之外的工具。
 # - Redis（缓存/Celery broker/result）与表结构可由重放恢复，不入备份。
+#
+# 用法：sh deploy/scripts/backup.sh [--keep N]
+#   --keep N  备份完成后只保留最近 N 份（也可用 KEEP=N）。不设或设 0 就什么都不删——
+#             还没配 cron 的机器上，"先攒着"比"被误删"好。
 set -eu
 
 DEPLOY_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 BACKUP_ROOT=${BACKUP_ROOT:-$DEPLOY_DIR/backups}
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 OUT=${OUT:-$BACKUP_ROOT/$STAMP}
+KEEP=${KEEP:-0}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --keep)
+      KEEP=${2:?--keep 后面要跟一个整数}
+      shift 2
+      ;;
+    --keep=*)
+      KEEP=${1#--keep=}
+      shift
+      ;;
+    *)
+      echo "未知参数：$1（用法：backup.sh [--keep N]）" >&2
+      exit 1
+      ;;
+  esac
+done
+case "$KEEP" in
+  '' | *[!0-9]*)
+    echo "--keep 必须是非负整数，收到：$KEEP" >&2
+    exit 1
+    ;;
+esac
+
+prune_old_backups() {
+  [ "$KEEP" -ge 1 ] || return 0
+  echo "==> 保留最近 $KEEP 份备份"
+  # 只认 backup.sh 自己写出的 UTC 时间戳目录名，其余一律不动：备份根目录常常和别人的归档
+  # 挤在同一块盘上，"删掉 newest N 以外的目录"这种粗暴规则会连别人的东西一起删。
+  count=0
+  find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*T*Z' 2>/dev/null |
+    sort -r |
+    while IFS= read -r dir; do
+      count=$((count + 1))
+      [ "$count" -le "$KEEP" ] && continue
+      # 路径必须仍落在 BACKUP_ROOT 之内：目录被换成符号链接时宁可什么都不删。
+      case $dir in
+        "$BACKUP_ROOT"/*[0-9]Z)
+          echo "  删除 $(basename "$dir")"
+          rm -rf -- "$dir"
+          ;;
+      esac
+    done
+}
 
 checksum() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi
@@ -62,6 +111,8 @@ for entry in "$OUT"/*; do
   (cd "$OUT" && checksum "$(basename "$entry")") >>"$OUT/.sums.tmp"
 done
 mv "$OUT/.sums.tmp" "$OUT/SHA256SUMS"
+
+prune_old_backups
 
 du -h "$OUT"/* | sed "s|$OUT/||"
 echo "备份完成：$OUT"
