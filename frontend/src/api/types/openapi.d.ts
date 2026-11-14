@@ -100,7 +100,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取报告关联的可核查证据列表 */
+        /** 分页获取报告关联的可核查证据（docs/evidence-schema.md 第 5 节） */
         get: operations["list_report_evidence_api_v1_ai_reviews_reports__report_id__evidence_get"];
         put?: never;
         post?: never;
@@ -134,7 +134,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取报告最新的 AI 证据分析结果摘要 */
+        /** 获取报告最新 AI 评阅结果（维度建议分 + 证据摘要；result_id 可回看历史） */
         get: operations["get_report_evidence_result_api_v1_ai_reviews_reports__report_id__result_get"];
         put?: never;
         post?: never;
@@ -151,10 +151,108 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取报告人工复核不确定项列表 */
+        /** 分页获取人工复核不确定项（severity 降序、疑点优先级高在前） */
         get: operations["list_report_uncertainties_api_v1_ai_reviews_reports__report_id__uncertainties_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/rubrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rubrics */
+        get: operations["list_rubrics_api_v1_ai_reviews_rubrics_get"];
+        put?: never;
+        /** Create Rubric */
+        post: operations["create_rubric_api_v1_ai_reviews_rubrics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/rubrics/{rubric_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rubric */
+        get: operations["get_rubric_api_v1_ai_reviews_rubrics__rubric_id__get"];
+        /** Update Rubric */
+        put: operations["update_rubric_api_v1_ai_reviews_rubrics__rubric_id__put"];
+        post?: never;
+        /**
+         * Archive Rubric
+         * @description 归档（``ARCHIVED``）而非物删：评分结果外键指向维度行，历史可追溯优先。
+         */
+        delete: operations["archive_rubric_api_v1_ai_reviews_rubrics__rubric_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rubric Versions */
+        get: operations["list_rubric_versions_api_v1_ai_reviews_rubrics__rubric_id__versions_get"];
+        put?: never;
+        /**
+         * Create Rubric Version
+         * @description 建新草案版本；``dimensions`` 省略时复制最近一版（首版省略则落默认五维）。
+         */
+        post: operations["create_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rubric Version */
+        get: operations["get_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Rubric Version
+         * @description 教师确认量规版本：草案生效，旧生效版本转 ``SUPERSEDED``，已确认版本永不原地修改。
+         */
+        post: operations["confirm_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions__version__confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -209,6 +307,95 @@ export interface paths {
         get: operations["read_me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Experiments */
+        get: operations["list_experiments_api_v1_experiments_get"];
+        put?: never;
+        /** Create Experiment */
+        post: operations["create_experiment_api_v1_experiments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Experiment */
+        get: operations["get_experiment_api_v1_experiments__experiment_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Experiment */
+        delete: operations["delete_experiment_api_v1_experiments__experiment_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Experiment */
+        patch: operations["update_experiment_api_v1_experiments__experiment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Materials */
+        get: operations["list_materials_api_v1_experiments__experiment_id__materials_get"];
+        put?: never;
+        /** Add Material */
+        post: operations["add_material_api_v1_experiments__experiment_id__materials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/materials/{material_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Material */
+        delete: operations["delete_material_api_v1_experiments__experiment_id__materials__material_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Experiment */
+        post: operations["publish_experiment_api_v1_experiments__experiment_id__publish_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -404,6 +591,126 @@ export interface paths {
          * @description 签名预览地址：只对浏览器能内联渲染的类型开放，其余请用下载地址。
          */
         get: operations["preview_url_api_v1_files__file_id__preview_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grades/experiments/{experiment_id}/common-issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Common Issues
+         * @description 共性问题归纳（确定性统计）：弱项维度、AI 疑点热度、最近学生可见批语。
+         */
+        get: operations["get_common_issues_api_v1_grades_experiments__experiment_id__common_issues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grades/experiments/{experiment_id}/distribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Distribution
+         * @description 分布数据（#30 图表）：固定 10 档占比 + 四分位统计。
+         */
+        get: operations["get_distribution_api_v1_grades_experiments__experiment_id__distribution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grades/experiments/{experiment_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description 班级成绩汇总：覆盖率 + 总分统计 + 维度表现，口径随 ``definitions`` 一起返回。
+         */
+        get: operations["get_summary_api_v1_grades_experiments__experiment_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grades/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Export
+         * @description 受理成绩导出：落 ``QUEUED`` 行并投递 Worker 任务，不等文件生成。
+         */
+        post: operations["create_export_api_v1_grades_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grades/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Export
+         * @description 导出状态；``SUCCEEDED`` 时同框返回签名下载地址与有效期。
+         */
+        get: operations["get_export_api_v1_grades_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grades/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Grades
+         * @description 学生本人成绩：只含生效发布批次里的快照、教师确认维度分与学生可见批语。
+         */
+        get: operations["list_my_grades_api_v1_grades_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -792,6 +1099,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Publication Batch
+         * @description 建发布草稿：逐份校验最新复核已确认，并当场冻结分数快照。
+         */
+        post: operations["create_publication_batch_api_v1_reviews_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Publication Batch */
+        get: operations["get_publication_batch_api_v1_reviews_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/batches/{batch_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Batch
+         * @description 正式发布：批次转 ``PUBLISHED`` 并把报告推进到 ``PUBLISHED``（同一事务）。
+         */
+        post: operations["publish_batch_api_v1_reviews_batches__batch_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/batches/{batch_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke Batch
+         * @description 撤回发布：只动批次状态，历史快照原样保留（重发=新批次，不改旧账）。
+         */
+        post: operations["revoke_batch_api_v1_reviews_batches__batch_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Queue */
+        get: operations["list_queue_api_v1_reviews_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Review Detail
+         * @description 工作台聚合视图：报告头 + AI 结果（含 scores/evidences/uncertainties）+ 教师分 + 闸门。
+         */
+        get: operations["get_review_detail_api_v1_reviews_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/reports/{report_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Comment */
+        post: operations["add_comment_api_v1_reviews_reports__report_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/reports/{report_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Review
+         * @description 确认复核：闸门全绿 + 服务端重算总分 + 报告推进 ``CONFIRMED``。
+         */
+        post: operations["confirm_review_api_v1_reviews_reports__report_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/reports/{report_id}/dimension-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Dimension Scores
+         * @description 全量提交启用维度的教师分；每次真实改动落一行 ``score_changes``。
+         */
+        put: operations["update_dimension_scores_api_v1_reviews_reports__report_id__dimension_scores_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/reports/{report_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Review
+         * @description 开始（或恢复）本人的复核会话；重复调用拿回同一条 ``IN_PROGRESS``。
+         */
+        post: operations["start_review_api_v1_reviews_reports__report_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/reports/{report_id}/uncertainties/{uncertainty_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Uncertainty
+         * @description 不确定项裁决（evidence-schema 3.2）：只有教师能动，``HIGH`` 清零前确认接口拒绝。
+         */
+        post: operations["resolve_uncertainty_api_v1_reviews_reports__report_id__uncertainties__uncertainty_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teaching/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Classes */
+        get: operations["list_classes_api_v1_teaching_classes_get"];
+        put?: never;
+        /** Create Class */
+        post: operations["create_class_api_v1_teaching_classes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teaching/classes/{class_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Class */
+        get: operations["get_class_api_v1_teaching_classes__class_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Class */
+        delete: operations["delete_class_api_v1_teaching_classes__class_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Class */
+        patch: operations["update_class_api_v1_teaching_classes__class_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teaching/classes/{class_id}/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Class Students */
+        get: operations["list_class_students_api_v1_teaching_classes__class_id__students_get"];
+        /** Set Class Students */
+        put: operations["set_class_students_api_v1_teaching_classes__class_id__students_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teaching/classes/{class_id}/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Class Teachers */
+        put: operations["set_class_teachers_api_v1_teaching_classes__class_id__teachers_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teaching/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Courses */
+        get: operations["list_courses_api_v1_teaching_courses_get"];
+        put?: never;
+        /** Create Course */
+        post: operations["create_course_api_v1_teaching_courses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teaching/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Course */
+        get: operations["get_course_api_v1_teaching_courses__course_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Course */
+        delete: operations["delete_course_api_v1_teaching_courses__course_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Course */
+        patch: operations["update_course_api_v1_teaching_courses__course_id__patch"];
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -917,6 +1544,70 @@ export interface components {
          * @enum {string}
          */
         AnomalyStatus: "OPEN" | "RESOLVED";
+        /** ApiResponse[ClassStudentsSyncOut] */
+        ApiResponse_ClassStudentsSyncOut_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["ClassStudentsSyncOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[CommentRead] */
+        ApiResponse_CommentRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["CommentRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[CommonIssuesRead] */
+        ApiResponse_CommonIssuesRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["CommonIssuesRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[CourseOut] */
+        ApiResponse_CourseOut_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["CourseOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[DraftOut] */
         ApiResponse_DraftOut_: {
             /**
@@ -965,6 +1656,38 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[ExperimentOut] */
+        ApiResponse_ExperimentOut_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["ExperimentOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[ExportRead] */
+        ApiResponse_ExportRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["ExportRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[FileOut] */
         ApiResponse_FileOut_: {
             /**
@@ -973,6 +1696,38 @@ export interface components {
              */
             code: string;
             data?: components["schemas"]["FileOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[GradeDistributionRead] */
+        ApiResponse_GradeDistributionRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["GradeDistributionRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[GradeSummaryRead] */
+        ApiResponse_GradeSummaryRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["GradeSummaryRead"] | null;
             /**
              * Message
              * @default success
@@ -1045,6 +1800,22 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[MaterialOut] */
+        ApiResponse_MaterialOut_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["MaterialOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[MetaInfo] */
         ApiResponse_MetaInfo_: {
             /**
@@ -1053,6 +1824,102 @@ export interface components {
              */
             code: string;
             data?: components["schemas"]["MetaInfo"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[ClassStudentOut]] */
+        ApiResponse_PageData_ClassStudentOut__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_ClassStudentOut_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[CourseOut]] */
+        ApiResponse_PageData_CourseOut__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_CourseOut_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[EvidenceRecordRead]] */
+        ApiResponse_PageData_EvidenceRecordRead__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_EvidenceRecordRead_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[ExperimentOut]] */
+        ApiResponse_PageData_ExperimentOut__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_ExperimentOut_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[MaterialOut]] */
+        ApiResponse_PageData_MaterialOut__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_MaterialOut_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[QueueItemRead]] */
+        ApiResponse_PageData_QueueItemRead__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_QueueItemRead_"] | null;
             /**
              * Message
              * @default success
@@ -1141,6 +2008,70 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[PageData[RubricRead]] */
+        ApiResponse_PageData_RubricRead__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_RubricRead_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[StudentGradeRead]] */
+        ApiResponse_PageData_StudentGradeRead__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_StudentGradeRead_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[TeachingClassOut]] */
+        ApiResponse_PageData_TeachingClassOut__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_TeachingClassOut_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[UncertaintyRecordRead]] */
+        ApiResponse_PageData_UncertaintyRecordRead__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_UncertaintyRecordRead_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[PageData[UserOut]] */
         ApiResponse_PageData_UserOut__: {
             /**
@@ -1149,6 +2080,38 @@ export interface components {
              */
             code: string;
             data?: components["schemas"]["PageData_UserOut_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PublicationDetailRead] */
+        ApiResponse_PublicationDetailRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PublicationDetailRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PublicationRead] */
+        ApiResponse_PublicationRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PublicationRead"] | null;
             /**
              * Message
              * @default success
@@ -1253,6 +2216,22 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[ReviewDetailRead] */
+        ApiResponse_ReviewDetailRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["ReviewDetailRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[ReviewJobOut] */
         ApiResponse_ReviewJobOut_: {
             /**
@@ -1269,6 +2248,22 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
+        /** ApiResponse[ReviewSessionRead] */
+        ApiResponse_ReviewSessionRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["ReviewSessionRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
         /** ApiResponse[RoleChangeOut] */
         ApiResponse_RoleChangeOut_: {
             /**
@@ -1277,6 +2272,54 @@ export interface components {
              */
             code: string;
             data?: components["schemas"]["RoleChangeOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[RubricRead] */
+        ApiResponse_RubricRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["RubricRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[RubricVersionDetailRead] */
+        ApiResponse_RubricVersionDetailRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["RubricVersionDetailRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[RubricVersionRead] */
+        ApiResponse_RubricVersionRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["RubricVersionRead"] | null;
             /**
              * Message
              * @default success
@@ -1309,6 +2352,38 @@ export interface components {
              */
             code: string;
             data?: components["schemas"]["TaskDraftRead"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[TeachingClassOut] */
+        ApiResponse_TeachingClassOut_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["TeachingClassOut"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[UncertaintyResolutionRead] */
+        ApiResponse_UncertaintyResolutionRead_: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["UncertaintyResolutionRead"] | null;
             /**
              * Message
              * @default success
@@ -1365,15 +2440,15 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
-        /** ApiResponse[list[EvidenceRecordRead]] */
-        ApiResponse_list_EvidenceRecordRead__: {
+        /** ApiResponse[list[ClassTeacherOut]] */
+        ApiResponse_list_ClassTeacherOut__: {
             /**
              * Code
              * @default OK
              */
             code: string;
             /** Data */
-            data?: components["schemas"]["EvidenceRecordRead"][] | null;
+            data?: components["schemas"]["ClassTeacherOut"][] | null;
             /**
              * Message
              * @default success
@@ -1382,15 +2457,15 @@ export interface components {
             /** Request Id */
             request_id?: string;
         };
-        /** ApiResponse[list[UncertaintyRecordRead]] */
-        ApiResponse_list_UncertaintyRecordRead__: {
+        /** ApiResponse[list[RubricVersionRead]] */
+        ApiResponse_list_RubricVersionRead__: {
             /**
              * Code
              * @default OK
              */
             code: string;
             /** Data */
-            data?: components["schemas"]["UncertaintyRecordRead"][] | null;
+            data?: components["schemas"]["RubricVersionRead"][] | null;
             /**
              * Message
              * @default success
@@ -1414,12 +2489,135 @@ export interface components {
              */
             role: "STUDENT" | "TEACHER" | "ADMIN";
         };
+        /**
+         * CheckItemSeverity
+         * @enum {string}
+         */
+        CheckItemSeverity: "BLOCKING" | "MAJOR" | "MINOR";
+        /** ClassStudentOut */
+        ClassStudentOut: {
+            /** Enrolled At */
+            enrolled_at: string;
+            /** Name */
+            name: string;
+            /** Removed At */
+            removed_at: string | null;
+            /** Status */
+            status: string;
+            /** Student Id */
+            student_id: number;
+            /** Student No */
+            student_no: string | null;
+        };
+        /** ClassStudentsSyncOut */
+        ClassStudentsSyncOut: {
+            /** Active Count */
+            active_count: number;
+            /** Added Count */
+            added_count: number;
+            /** Class Id */
+            class_id: number;
+            /** Removed Count */
+            removed_count: number;
+            /** Students */
+            students: components["schemas"]["ClassStudentOut"][];
+        };
+        /** ClassTeacherInput */
+        ClassTeacherInput: {
+            /** @default CO_TEACHER */
+            role: components["schemas"]["ClassTeacherRole"];
+            /** Teacher Id */
+            teacher_id: number;
+        };
+        /** ClassTeacherOut */
+        ClassTeacherOut: {
+            /** Assigned At */
+            assigned_at: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Teacher Id */
+            teacher_id: number;
+        };
+        /**
+         * ClassTeacherRole
+         * @enum {string}
+         */
+        ClassTeacherRole: "LEAD" | "CO_TEACHER";
         /** CodeLineRange */
         CodeLineRange: {
             /** Line From */
             line_from: number;
             /** Line To */
             line_to: number;
+        };
+        /** CommentCreateRequest */
+        CommentCreateRequest: {
+            /** Content */
+            content: string;
+            /** Dimension Id */
+            dimension_id?: number | null;
+            /** Section Key */
+            section_key?: string | null;
+            /** @default STUDENT */
+            visibility: components["schemas"]["CommentVisibility"];
+        };
+        /** CommentExcerptRead */
+        CommentExcerptRead: {
+            /** Content */
+            content: string;
+            /** Created At */
+            created_at: string;
+            /** Dimension Key */
+            dimension_key: string | null;
+            /** Section Key */
+            section_key: string | null;
+            /** Student Name */
+            student_name: string;
+        };
+        /** CommentRead */
+        CommentRead: {
+            /** Author Id */
+            author_id: number;
+            /** Content */
+            content: string;
+            /** Created At */
+            created_at: string;
+            /** Dimension Id */
+            dimension_id: number | null;
+            /** Id */
+            id: number;
+            /** Review Id */
+            review_id: number;
+            /** Section Key */
+            section_key: string | null;
+            visibility: components["schemas"]["CommentVisibility"];
+        };
+        /**
+         * CommentVisibility
+         * @enum {string}
+         */
+        CommentVisibility: "TEACHER_ONLY" | "STUDENT";
+        /** CommonIssuesRead */
+        CommonIssuesRead: {
+            /** Class Id */
+            class_id: number | null;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Frequent Uncertainties */
+            frequent_uncertainties?: components["schemas"]["UncertaintyHeatRead"][];
+            /** Low Dimensions */
+            low_dimensions?: components["schemas"]["DimensionStatRead"][];
+            /** Pass Ratio */
+            pass_ratio: string;
+            /** Recent Comments */
+            recent_comments?: components["schemas"]["CommentExcerptRead"][];
+        };
+        /** ConfirmReviewRequest */
+        ConfirmReviewRequest: {
+            /** Note */
+            note?: string | null;
         };
         /** ConfirmTaskDraftRequest */
         ConfirmTaskDraftRequest: {
@@ -1428,6 +2626,134 @@ export interface components {
              * @default false
              */
             allow_unresolved_uncertainties: boolean;
+        };
+        /** CourseOut */
+        CourseOut: {
+            /** Academic Year */
+            academic_year: string;
+            /** Code */
+            code: string;
+            /** Created At */
+            created_at: string;
+            /** Department */
+            department: string | null;
+            /** Description */
+            description: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Semester */
+            semester: number;
+            /** Status */
+            status: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** CoverageRead */
+        CoverageRead: {
+            /** Confirmed Count */
+            confirmed_count: number;
+            /** Published Count */
+            published_count: number;
+            /** Roster Count */
+            roster_count: number;
+            /** Submitted Count */
+            submitted_count: number;
+        };
+        /** CreateClassRequest */
+        CreateClassRequest: {
+            /** Course Id */
+            course_id: number;
+            /** Name */
+            name: string;
+            /** Teachers */
+            teachers?: components["schemas"]["ClassTeacherInput"][];
+        };
+        /** CreateCourseRequest */
+        CreateCourseRequest: {
+            /**
+             * Academic Year
+             * @description 学年，如 2026-2027
+             */
+            academic_year: string;
+            /** Code */
+            code: string;
+            /** Department */
+            department?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Semester
+             * @description 学期：1/2/3
+             */
+            semester: number;
+        };
+        /** CreateExperimentRequest */
+        CreateExperimentRequest: {
+            /** Course Id */
+            course_id: number;
+            /** Description */
+            description?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Max Score
+             * @default 100.00
+             */
+            max_score: number | string;
+            /** Summary */
+            summary?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * CreateExportRequest
+         * @description 导出范围 = 该实验（可限一个班）的生效发布快照，与 summary 同一条口径。
+         *
+         *     不提供"导出未确认草稿"：成绩文件一旦流出口外就是对外口径，草稿混在里面迟早被当成品。
+         */
+        CreateExportRequest: {
+            /** Class Id */
+            class_id?: number | null;
+            /** Experiment Id */
+            experiment_id: number;
+            /** @default XLSX */
+            format: components["schemas"]["ExportFormat"];
+            /**
+             * Include Comments
+             * @default false
+             */
+            include_comments: boolean;
+        };
+        /** CreateMaterialRequest */
+        CreateMaterialRequest: {
+            /** File Id */
+            file_id?: number | null;
+            kind: components["schemas"]["MaterialKind"];
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * CreatePublicationRequest
+         * @description 建发布草稿：一个实验任务（可限定教学班）内的一批已确认报告。
+         */
+        CreatePublicationRequest: {
+            /** Class Id */
+            class_id?: number | null;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Note */
+            note?: string | null;
+            /** Report Ids */
+            report_ids: number[];
         };
         /**
          * CreateReportRequest
@@ -1466,6 +2792,21 @@ export interface components {
              * @description 指定量规版本；省略则由 #13 按实验任务取当前生效版本
              */
             rubric_version_id?: number | null;
+        };
+        /**
+         * CreateRubricRequest
+         * @description 创建量规：归属实验任务或课程二选一，且首版随之落库（DRAFT）。
+         */
+        CreateRubricRequest: {
+            /** Course Id */
+            course_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Experiment Id */
+            experiment_id?: number | null;
+            first_version?: components["schemas"]["RubricVersionInput"];
+            /** Name */
+            name: string;
         };
         /**
          * CreateUploadRequest
@@ -1521,6 +2862,69 @@ export interface components {
             student_no?: string | null;
         };
         /**
+         * DimensionScoreRead
+         * @description 维度建议分（docs/evidence-schema.md 第 4 节）。
+         *
+         *     ``evidence_ids`` / ``uncertainty_ids`` 由服务端按 ``dimension_id`` 反查组装；
+         *     ``verdict=NEEDS_HUMAN_REVIEW`` 时 ``score`` 必须是 ``null``，前端不许显示成 0 分。
+         */
+        DimensionScoreRead: {
+            /** Confidence */
+            confidence: string | null;
+            /** Dimension Id */
+            dimension_id: number;
+            /** Evidence Ids */
+            evidence_ids?: number[];
+            /** Rationale */
+            rationale: string | null;
+            /** Score */
+            score: string | null;
+            /** Uncertainty Ids */
+            uncertainty_ids?: number[];
+            verdict: components["schemas"]["ScoreVerdict"];
+        };
+        /** DimensionScoreUpdate */
+        DimensionScoreUpdate: {
+            /** Dimension Id */
+            dimension_id: number;
+            /** Reason */
+            reason?: string | null;
+            /** Score */
+            score: number | string;
+        };
+        /** DimensionStatRead */
+        DimensionStatRead: {
+            /** Count */
+            count: number;
+            /** Dimension Id */
+            dimension_id: number;
+            /** Dimension Key */
+            dimension_key: string;
+            /** Dimension Name */
+            dimension_name: string;
+            /** Low Share */
+            low_share: number | null;
+            /** Mean Ratio */
+            mean_ratio: number | null;
+            /** Override Share */
+            override_share: number | null;
+            /** Rubric Version Id */
+            rubric_version_id: number;
+            /** Rubric Version Number */
+            rubric_version_number: number;
+            /** Weight Percent */
+            weight_percent: string;
+        };
+        /** DistributionBinRead */
+        DistributionBinRead: {
+            /** Count */
+            count: number;
+            /** Lower Percent */
+            lower_percent: number;
+            /** Upper Percent */
+            upper_percent: number;
+        };
+        /**
          * DraftOut
          * @description 自动保存结果。``coalesced`` 告诉编辑器这一版是原地更新还是新行，本地历史因此少一次回读。
          */
@@ -1535,6 +2939,11 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * EnrollmentStatus
+         * @enum {string}
+         */
+        EnrollmentStatus: "ACTIVE" | "REMOVED";
         /** EvidenceAnalysisJobRead */
         EvidenceAnalysisJobRead: {
             /** Error Code */
@@ -1581,7 +2990,11 @@ export interface components {
             result_id: number;
             /** Rubric Version Id */
             rubric_version_id: number;
+            /** Scores */
+            scores?: components["schemas"]["DimensionScoreRead"][];
             status: components["schemas"]["ResultStatus"];
+            /** Suggested Total Score */
+            suggested_total_score?: string | null;
             /** Summary */
             summary: string | null;
             /** Uncertainties */
@@ -1656,6 +3069,83 @@ export interface components {
          * @enum {string}
          */
         EvidenceSource: "REPORT" | "MATERIAL";
+        /** ExperimentOut */
+        ExperimentOut: {
+            /** Active Template Id */
+            active_template_id: number | null;
+            /** Active Template Version */
+            active_template_version: number | null;
+            /** Class Ids */
+            class_ids: number[];
+            /** Closed At */
+            closed_at: string | null;
+            /** Course Id */
+            course_id: number;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: number | null;
+            /** Description */
+            description: string | null;
+            /** Due At */
+            due_at: string | null;
+            /** Id */
+            id: number;
+            /** Max Score */
+            max_score: number;
+            /** Published At */
+            published_at: string | null;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string | null;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /**
+         * ExperimentStatus
+         * @enum {string}
+         */
+        ExperimentStatus: "DRAFT" | "PUBLISHED" | "CLOSED" | "ARCHIVED";
+        /**
+         * ExportFormat
+         * @enum {string}
+         */
+        ExportFormat: "XLSX" | "CSV";
+        /**
+         * ExportRead
+         * @description 导出任务状态；``SUCCEEDED`` 时同框返回签名下载地址（第 10 节：签名地址只出现在取用响应）。
+         */
+        ExportRead: {
+            /** Class Id */
+            class_id: number | null;
+            /** Created At */
+            created_at: string;
+            /** Download Url */
+            download_url: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Experiment Id */
+            experiment_id: number | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** File Id */
+            file_id: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Format */
+            format: string;
+            /** Id */
+            id: number;
+            /** Include Comments */
+            include_comments: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+        };
         /** ExtractedUncertaintySignal */
         ExtractedUncertaintySignal: {
             /** Anchors */
@@ -1773,6 +3263,33 @@ export interface components {
             materials: components["schemas"]["ParsedMaterialDocument"][];
             /** Model */
             model?: string | null;
+        };
+        /** GradeDistributionRead */
+        GradeDistributionRead: {
+            /** Bins */
+            bins: components["schemas"]["DistributionBinRead"][];
+            /** Class Id */
+            class_id: number | null;
+            /** Experiment Id */
+            experiment_id: number;
+            totals: components["schemas"]["ScoreStatsRead"];
+        };
+        /** GradeSummaryRead */
+        GradeSummaryRead: {
+            /** Class Id */
+            class_id: number | null;
+            coverage: components["schemas"]["CoverageRead"];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+            /** Dimensions */
+            dimensions?: components["schemas"]["DimensionStatRead"][];
+            /** Experiment Id */
+            experiment_id: number;
+            /** Pass Ratio */
+            pass_ratio: string;
+            totals: components["schemas"]["ScoreStatsRead"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1976,6 +3493,34 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * MaterialKind
+         * @enum {string}
+         */
+        MaterialKind: "COURSEWARE" | "GUIDE" | "REFERENCE" | "DATASET";
+        /** MaterialOut */
+        MaterialOut: {
+            /** Content Type */
+            content_type: string | null;
+            /** Created At */
+            created_at: string;
+            /** Experiment Id */
+            experiment_id: number;
+            /** File Id */
+            file_id: number | null;
+            /** File Name */
+            file_name: string | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Title */
+            title: string;
+        };
         /** MetaInfo */
         MetaInfo: {
             /** Api Prefix */
@@ -2032,6 +3577,72 @@ export interface components {
              */
             within_tolerance_count: number;
         };
+        /** PageData[ClassStudentOut] */
+        PageData_ClassStudentOut_: {
+            /** Items */
+            items: components["schemas"]["ClassStudentOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[CourseOut] */
+        PageData_CourseOut_: {
+            /** Items */
+            items: components["schemas"]["CourseOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[EvidenceRecordRead] */
+        PageData_EvidenceRecordRead_: {
+            /** Items */
+            items: components["schemas"]["EvidenceRecordRead"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[ExperimentOut] */
+        PageData_ExperimentOut_: {
+            /** Items */
+            items: components["schemas"]["ExperimentOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[MaterialOut] */
+        PageData_MaterialOut_: {
+            /** Items */
+            items: components["schemas"]["MaterialOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[QueueItemRead] */
+        PageData_QueueItemRead_: {
+            /** Items */
+            items: components["schemas"]["QueueItemRead"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** PageData[ReportAnomalyOut] */
         PageData_ReportAnomalyOut_: {
             /** Items */
@@ -2080,6 +3691,50 @@ export interface components {
         PageData_RosterGapOut_: {
             /** Items */
             items: components["schemas"]["RosterGapOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[RubricRead] */
+        PageData_RubricRead_: {
+            /** Items */
+            items: components["schemas"]["RubricRead"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[StudentGradeRead] */
+        PageData_StudentGradeRead_: {
+            /** Items */
+            items: components["schemas"]["StudentGradeRead"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[TeachingClassOut] */
+        PageData_TeachingClassOut_: {
+            /** Items */
+            items: components["schemas"]["TeachingClassOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[UncertaintyRecordRead] */
+        PageData_UncertaintyRecordRead_: {
+            /** Items */
+            items: components["schemas"]["UncertaintyRecordRead"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -2236,6 +3891,105 @@ export interface components {
             /** Unreadable Reason */
             unreadable_reason?: string | null;
         };
+        /** PublicationDetailRead */
+        PublicationDetailRead: {
+            /** Class Id */
+            class_id: number | null;
+            /** Created At */
+            created_at: string;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Id */
+            id: number;
+            /** Items */
+            items?: components["schemas"]["PublicationItemRead"][];
+            /** Note */
+            note: string | null;
+            /** Published At */
+            published_at: string | null;
+            /** Publisher Id */
+            publisher_id: number;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Status */
+            status: string;
+            /** Total Count */
+            total_count: number;
+        };
+        /** PublicationItemRead */
+        PublicationItemRead: {
+            /** Report Id */
+            report_id: number;
+            /** Rubric Version Id */
+            rubric_version_id: number;
+            /** Student Id */
+            student_id: number;
+            /** Total Score */
+            total_score: string;
+        };
+        /** PublicationRead */
+        PublicationRead: {
+            /** Class Id */
+            class_id: number | null;
+            /** Created At */
+            created_at: string;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Id */
+            id: number;
+            /** Note */
+            note: string | null;
+            /** Published At */
+            published_at: string | null;
+            /** Publisher Id */
+            publisher_id: number;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Status */
+            status: string;
+            /** Total Count */
+            total_count: number;
+        };
+        /** PublishExperimentRequest */
+        PublishExperimentRequest: {
+            /**
+             * Class Ids
+             * @description 下发的目标教学班 ID 列表
+             */
+            class_ids: number[];
+        };
+        /**
+         * QueueItemRead
+         * @description 复核队列的一行：报告、发起会话情况与闸门计数，前端据此排优先级。
+         */
+        QueueItemRead: {
+            /** Ai Result Id */
+            ai_result_id: number;
+            /** Experiment Id */
+            experiment_id: number;
+            /** Needs Human Review Count */
+            needs_human_review_count: number;
+            /** Report Id */
+            report_id: number;
+            /** Report Status */
+            report_status: string;
+            /** Review Id */
+            review_id: number | null;
+            /** Review Status */
+            review_status: string | null;
+            /** Student Id */
+            student_id: number;
+            /** Student Name */
+            student_name: string;
+            /** Submitted Version */
+            submitted_version: number;
+            /** Suggested Total Score */
+            suggested_total_score: string | null;
+            /** Unresolved High Count */
+            unresolved_high_count: number;
+            /** Unresolved Medium Count */
+            unresolved_medium_count: number;
+        };
         /**
          * ReportAnomalyKind
          * @description 需要教师集中处理的业务面。
@@ -2368,6 +4122,26 @@ export interface components {
             updated_at: string;
         };
         /**
+         * ReportReviewSnapshotRead
+         * @description 聚合视图里的报告头：只给工作台需要的最小集，正文由 #29 另走 reports 接口。
+         */
+        ReportReviewSnapshotRead: {
+            /** Experiment Id */
+            experiment_id: number;
+            /** Report Id */
+            report_id: number;
+            /** Status */
+            status: string;
+            /** Student Id */
+            student_id: number;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted Version */
+            submitted_version: number;
+            /** Title */
+            title: string;
+        };
+        /**
          * ReportSource
          * @enum {string}
          */
@@ -2453,6 +4227,16 @@ export interface components {
             note?: string | null;
         };
         /**
+         * ResolveUncertaintyRequest
+         * @description 教师对不确定项的裁决。``UNRESOLVED`` 不许被写回——那是 AI 产出的初始态。
+         */
+        ResolveUncertaintyRequest: {
+            /** Note */
+            note?: string | null;
+            /** Status */
+            status: string;
+        };
+        /**
          * ResultStatus
          * @enum {string}
          */
@@ -2483,6 +4267,41 @@ export interface components {
              */
             note?: string | null;
         };
+        /** ReviewDetailRead */
+        ReviewDetailRead: {
+            ai_result: components["schemas"]["EvidenceAnalysisResultRead"];
+            /** Comments */
+            comments?: components["schemas"]["CommentRead"][];
+            gate: components["schemas"]["ReviewGateRead"];
+            report: components["schemas"]["ReportReviewSnapshotRead"];
+            review: components["schemas"]["ReviewSessionRead"] | null;
+            /** Teacher Scores */
+            teacher_scores?: components["schemas"]["TeacherDimensionScoreRead"][];
+        };
+        /** ReviewGateRead */
+        ReviewGateRead: {
+            /**
+             * Ai Result Stale
+             * @default false
+             */
+            ai_result_stale: boolean;
+            /** Can Confirm */
+            can_confirm: boolean;
+            /** Missing Dimension Ids */
+            missing_dimension_ids?: number[];
+            /** Reasons */
+            reasons?: string[];
+            /**
+             * Rubric Version Stale
+             * @default false
+             */
+            rubric_version_stale: boolean;
+            /**
+             * Unresolved High Count
+             * @default 0
+             */
+            unresolved_high_count: number;
+        };
         /**
          * ReviewJobOut
          * @description 任务状态快照，同时是 SSE ``progress`` 事件的 data 结构（规范第 9 节）。
@@ -2510,6 +4329,48 @@ export interface components {
             total: number;
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * ReviewMode
+         * @description 逐项完整复核 / 重点疑点复核（契约 ``GET /reviews/queue?mode=``）。
+         * @enum {string}
+         */
+        ReviewMode: "FULL" | "FOCUS";
+        /**
+         * ReviewSessionRead
+         * @description 响应里的会话形状。
+         *
+         *     ``started_at`` 可空是刻意的：Core 条件更新（防并发那次 ``UPDATE``）只写显式列，
+         *     ORM 的 ``onupdate`` 管不到它——若把 ``updated_at`` 定成必填，确认后的自校验会炸一个
+         *     "响应缺字段"，把成功的确认变成 500。
+         */
+        ReviewSessionRead: {
+            /** Ai Result Id */
+            ai_result_id: number | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Experiment Id */
+            experiment_id: number;
+            mode: components["schemas"]["ReviewMode"];
+            /** Note */
+            note: string | null;
+            /** Report Id */
+            report_id: number;
+            /** Review Id */
+            review_id: number;
+            /** Reviewer Id */
+            reviewer_id: number;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Total Score */
+            total_score: string | null;
+        };
+        /** RevokePublicationRequest */
+        RevokePublicationRequest: {
+            /** Note */
+            note?: string | null;
         };
         /**
          * RoleChangeOut
@@ -2557,6 +4418,166 @@ export interface components {
             /** Student No */
             student_no: string | null;
         };
+        /** RubricCheckItemInput */
+        RubricCheckItemInput: {
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Required
+             * @default true
+             */
+            required: boolean;
+            /** @default MINOR */
+            severity: components["schemas"]["CheckItemSeverity"];
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** RubricCheckItemRead */
+        RubricCheckItemRead: {
+            /** Description */
+            description: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            severity: components["schemas"]["CheckItemSeverity"];
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** RubricDimensionInput */
+        RubricDimensionInput: {
+            /** Check Items */
+            check_items?: components["schemas"]["RubricCheckItemInput"][];
+            /** Description */
+            description?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /** Max Score */
+            max_score?: number | string | null;
+            /** Name */
+            name: string;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Weight Percent */
+            weight_percent: number | string;
+        };
+        /** RubricDimensionRead */
+        RubricDimensionRead: {
+            /** Check Items */
+            check_items?: components["schemas"]["RubricCheckItemRead"][];
+            /** Description */
+            description: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            /** Max Score */
+            max_score: string | null;
+            /** Name */
+            name: string;
+            /** Sort Order */
+            sort_order: number;
+            /** Weight Percent */
+            weight_percent: string;
+        };
+        /** RubricRead */
+        RubricRead: {
+            /** Course Id */
+            course_id: number | null;
+            /** Created At */
+            created_at: string;
+            /** Description */
+            description: string | null;
+            /** Experiment Id */
+            experiment_id: number | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Owner Id */
+            owner_id: number | null;
+            status: components["schemas"]["RubricStatus"];
+            /** Updated At */
+            updated_at: string;
+        };
+        /**
+         * RubricStatus
+         * @enum {string}
+         */
+        RubricStatus: "ACTIVE" | "ARCHIVED";
+        /** RubricVersionDetailRead */
+        RubricVersionDetailRead: {
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By */
+            confirmed_by: number | null;
+            /** Dimensions */
+            dimensions?: components["schemas"]["RubricDimensionRead"][];
+            /** Id */
+            id: number;
+            /** Rubric Id */
+            rubric_id: number;
+            status: components["schemas"]["RubricVersionStatus"];
+            /** Total Score */
+            total_score: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * RubricVersionInput
+         * @description 新版本入参。``dimensions`` 省略时复制最近一版；首版省略则落默认五维（建设目标 5）。
+         */
+        RubricVersionInput: {
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            } | null;
+            /** Dimensions */
+            dimensions?: components["schemas"]["RubricDimensionInput"][] | null;
+            /**
+             * Total Score
+             * @default 100.00
+             */
+            total_score: number | string;
+        };
+        /** RubricVersionRead */
+        RubricVersionRead: {
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By */
+            confirmed_by: number | null;
+            /** Id */
+            id: number;
+            /** Rubric Id */
+            rubric_id: number;
+            status: components["schemas"]["RubricVersionStatus"];
+            /** Total Score */
+            total_score: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * RubricVersionStatus
+         * @enum {string}
+         */
+        RubricVersionStatus: "DRAFT" | "ACTIVE" | "SUPERSEDED";
         /**
          * SaveDraftRequest
          * @description 自动保存的正文。
@@ -2574,11 +4595,56 @@ export interface components {
             };
         };
         /**
+         * ScoreStatsRead
+         * @description 一组分数的统计量。比例口径见 stats.DEFINITIONS，空总体全部为 ``null``。
+         */
+        ScoreStatsRead: {
+            /** Count */
+            count: number;
+            /** Max Score */
+            max_score: number | null;
+            /** Mean */
+            mean: number | null;
+            /** Median */
+            median: number | null;
+            /** Min Score */
+            min_score: number | null;
+            /** Pass Count */
+            pass_count: number;
+            /** Pass Rate */
+            pass_rate: number | null;
+            /** Q1 */
+            q1: number | null;
+            /** Q3 */
+            q3: number | null;
+            /** Std Dev */
+            std_dev: number | null;
+        };
+        /**
+         * ScoreVerdict
+         * @description 无法可靠判断的维度显式标记需人工复核，不得由后端或前端补默认分。
+         * @enum {string}
+         */
+        ScoreVerdict: "SUGGEST" | "NEEDS_HUMAN_REVIEW";
+        /**
          * SectionAnswerType
          * @description 报告章节的作答类型，同时是编辑器（#21/#22）的插入能力清单。
          * @enum {string}
          */
         SectionAnswerType: "TEXT" | "FORMULA" | "DATA_TABLE" | "CIRCUIT_IMAGE" | "WAVEFORM_IMAGE" | "CODE" | "ATTACHMENT";
+        /** SetClassStudentsRequest */
+        SetClassStudentsRequest: {
+            /**
+             * Student Ids
+             * @description 全量在册学生 ID 列表
+             */
+            student_ids: number[];
+        };
+        /** SetClassTeachersRequest */
+        SetClassTeachersRequest: {
+            /** Teachers */
+            teachers: components["schemas"]["ClassTeacherInput"][];
+        };
         /**
          * SignedUrlOut
          * @description 带有效期的签名地址。响应只在这里出现 ``url``。
@@ -2599,6 +4665,61 @@ export interface components {
             purpose: "DOWNLOAD" | "PREVIEW";
             /** Url */
             url: string;
+        };
+        /** StartReviewRequest */
+        StartReviewRequest: {
+            /** @default FULL */
+            mode: components["schemas"]["ReviewMode"];
+        };
+        /** StudentCommentRead */
+        StudentCommentRead: {
+            /** Content */
+            content: string;
+            /** Section Key */
+            section_key: string | null;
+        };
+        /** StudentGradeDimensionRead */
+        StudentGradeDimensionRead: {
+            /** Key */
+            key: string;
+            /** Max Score */
+            max_score: string | null;
+            /** Name */
+            name: string;
+            /** Score */
+            score: string;
+            /** Weight Percent */
+            weight_percent: string;
+        };
+        /**
+         * StudentGradeRead
+         * @description 学生只见生效发布的内容：维度分是教师确认分，评语只含 ``STUDENT`` 可见批语。
+         *
+         *     AI 建议分、置信度与不确定项不对学生开放——spec 的"教师主导"原则在数据面上落地。
+         */
+        StudentGradeRead: {
+            /** Comments */
+            comments?: components["schemas"]["StudentCommentRead"][];
+            /** Course Id */
+            course_id: number;
+            /** Dimensions */
+            dimensions?: components["schemas"]["StudentGradeDimensionRead"][];
+            /** Experiment Id */
+            experiment_id: number;
+            /** Experiment Title */
+            experiment_title: string;
+            /** Publication Id */
+            publication_id: number;
+            /** Published At */
+            published_at: string;
+            /** Report Id */
+            report_id: number;
+            /** Report Title */
+            report_title: string;
+            /** Rubric Total Score */
+            rubric_total_score: string;
+            /** Total Score */
+            total_score: string;
         };
         /** TableCellLocation */
         TableCellLocation: {
@@ -2678,6 +4799,25 @@ export interface components {
          * @enum {string}
          */
         TaskFieldStatus: "PRESENT" | "MISSING" | "UNCERTAIN";
+        /** TeacherDimensionScoreRead */
+        TeacherDimensionScoreRead: {
+            /** Ai Score */
+            ai_score: string | null;
+            /** Dimension Id */
+            dimension_id: number;
+            /** Is Overridden */
+            is_overridden: boolean;
+            /** Key */
+            key: string;
+            /** Max Score */
+            max_score: string | null;
+            /** Name */
+            name: string;
+            /** Score */
+            score: string | null;
+            /** Verdict */
+            verdict: string | null;
+        };
         /** TeacherFieldUpdateInput */
         TeacherFieldUpdateInput: {
             /** Confidence */
@@ -2691,6 +4831,29 @@ export interface components {
             /** Uncertainty Reason */
             uncertainty_reason?: string | null;
         };
+        /** TeachingClassOut */
+        TeachingClassOut: {
+            /** Course Id */
+            course_id: number;
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Teachers */
+            teachers: components["schemas"]["ClassTeacherOut"][];
+            /** Updated At */
+            updated_at: string;
+        };
+        /**
+         * TeachingStatus
+         * @description 课程与教学班共用的生命周期。
+         * @enum {string}
+         */
+        TeachingStatus: "ACTIVE" | "ARCHIVED";
         /** TemplateDraftPayload */
         TemplateDraftPayload: {
             /** Instructions */
@@ -2780,6 +4943,17 @@ export interface components {
              */
             tolerance_percent: number;
         };
+        /** UncertaintyHeatRead */
+        UncertaintyHeatRead: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Sample Reason */
+            sample_reason: string | null;
+            /** Share */
+            share: number | null;
+        };
         /** UncertaintyRecordRead */
         UncertaintyRecordRead: {
             /** Code */
@@ -2805,6 +4979,17 @@ export interface components {
             result_id: number;
             severity: components["schemas"]["UncertaintySeverity"];
             status: components["schemas"]["UncertaintyStatus"];
+        };
+        /** UncertaintyResolutionRead */
+        UncertaintyResolutionRead: {
+            /** Id */
+            id: number;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By */
+            resolved_by: number | null;
+            /** Status */
+            status: string;
         };
         /**
          * UncertaintySeverity
@@ -2863,6 +5048,60 @@ export interface components {
          * @enum {string}
          */
         UnderstandingJobStatus: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+        /** UpdateClassRequest */
+        UpdateClassRequest: {
+            /** Name */
+            name?: string | null;
+            status?: components["schemas"]["TeachingStatus"] | null;
+        };
+        /** UpdateCourseRequest */
+        UpdateCourseRequest: {
+            /** Academic Year */
+            academic_year?: string | null;
+            /** Department */
+            department?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Semester */
+            semester?: number | null;
+            status?: components["schemas"]["TeachingStatus"] | null;
+        };
+        /**
+         * UpdateDimensionScoresRequest
+         * @description 全量提交本会话的维度分（PUT 语义）：漏一个维度就是缺一个 400，不做部分合并。
+         */
+        UpdateDimensionScoresRequest: {
+            /** Scores */
+            scores: components["schemas"]["DimensionScoreUpdate"][];
+        };
+        /** UpdateExperimentRequest */
+        UpdateExperimentRequest: {
+            /** Description */
+            description?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /** Max Score */
+            max_score?: number | string | null;
+            status?: components["schemas"]["ExperimentStatus"] | null;
+            /** Summary */
+            summary?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * UpdateRubricRequest
+         * @description 全量可写字段（接口规范第 6 节 PUT 语义）；归属不在此列，换绑走"建新量规"。
+         */
+        UpdateRubricRequest: {
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** @default ACTIVE */
+            status: components["schemas"]["RubricStatus"];
+        };
         /** UpdateTaskDraftRequest */
         UpdateTaskDraftRequest: {
             /** Fields */
@@ -3144,6 +5383,12 @@ export interface operations {
         parameters: {
             query?: {
                 report_version?: number | null;
+                dimension_id?: number | null;
+                kind?: components["schemas"]["EvidenceKind"] | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
             };
             header?: {
                 authorization?: string | null;
@@ -3161,7 +5406,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_EvidenceRecordRead__"];
+                    "application/json": components["schemas"]["ApiResponse_PageData_EvidenceRecordRead__"];
                 };
             };
             /** @description Validation Error */
@@ -3215,7 +5460,9 @@ export interface operations {
     };
     get_report_evidence_result_api_v1_ai_reviews_reports__report_id__result_get: {
         parameters: {
-            query?: never;
+            query?: {
+                result_id?: number | null;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -3250,6 +5497,12 @@ export interface operations {
         parameters: {
             query?: {
                 report_version?: number | null;
+                status?: components["schemas"]["UncertaintyStatus"] | null;
+                severity?: components["schemas"]["UncertaintySeverity"] | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
             };
             header?: {
                 authorization?: string | null;
@@ -3267,7 +5520,320 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_UncertaintyRecordRead__"];
+                    "application/json": components["schemas"]["ApiResponse_PageData_UncertaintyRecordRead__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rubrics_api_v1_ai_reviews_rubrics_get: {
+        parameters: {
+            query?: {
+                experiment_id?: number | null;
+                course_id?: number | null;
+                status?: components["schemas"]["RubricStatus"] | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_RubricRead__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rubric_api_v1_ai_reviews_rubrics_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRubricRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RubricRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rubric_api_v1_ai_reviews_rubrics__rubric_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rubric_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RubricRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rubric_api_v1_ai_reviews_rubrics__rubric_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rubric_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRubricRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RubricRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_rubric_api_v1_ai_reviews_rubrics__rubric_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rubric_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rubric_versions_api_v1_ai_reviews_rubrics__rubric_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rubric_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_RubricVersionRead__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rubric_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RubricVersionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RubricVersionDetailRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rubric_id: number;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RubricVersionDetailRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_rubric_version_api_v1_ai_reviews_rubrics__rubric_id__versions__version__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rubric_id: number;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RubricVersionRead_"];
                 };
             };
             /** @description Validation Error */
@@ -3361,6 +5927,324 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_Identity_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_experiments_api_v1_experiments_get: {
+        parameters: {
+            query?: {
+                course_id?: number | null;
+                status?: components["schemas"]["ExperimentStatus"] | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_ExperimentOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_experiment_api_v1_experiments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExperimentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ExperimentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_experiment_api_v1_experiments__experiment_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ExperimentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_experiment_api_v1_experiments__experiment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_experiment_api_v1_experiments__experiment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExperimentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ExperimentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_materials_api_v1_experiments__experiment_id__materials_get: {
+        parameters: {
+            query?: {
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_MaterialOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_material_api_v1_experiments__experiment_id__materials_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMaterialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MaterialOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_material_api_v1_experiments__experiment_id__materials__material_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_experiment_api_v1_experiments__experiment_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishExperimentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ExperimentOut_"];
                 };
             };
             /** @description Validation Error */
@@ -3818,6 +6702,223 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_SignedUrlOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_common_issues_api_v1_grades_experiments__experiment_id__common_issues_get: {
+        parameters: {
+            query?: {
+                class_id?: number | null;
+                /** @description 及格线（得分率），默认 0.6 */
+                pass_ratio?: number | string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CommonIssuesRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_distribution_api_v1_grades_experiments__experiment_id__distribution_get: {
+        parameters: {
+            query?: {
+                class_id?: number | null;
+                /** @description 及格线（得分率），默认 0.6 */
+                pass_ratio?: number | string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_GradeDistributionRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_summary_api_v1_grades_experiments__experiment_id__summary_get: {
+        parameters: {
+            query?: {
+                class_id?: number | null;
+                /** @description 及格线（得分率），默认 0.6 */
+                pass_ratio?: number | string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experiment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_GradeSummaryRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_export_api_v1_grades_exports_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 重复提交拿回同一个导出任务 */
+                "Idempotency-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ExportRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_api_v1_grades_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                export_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ExportRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_grades_api_v1_grades_me_get: {
+        parameters: {
+            query?: {
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_StudentGradeRead__"];
                 };
             };
             /** @description Validation Error */
@@ -4491,6 +7592,865 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_ReportOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_publication_batch_api_v1_reviews_batches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 重复提交拿回同一草稿批次 */
+                "Idempotency-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePublicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PublicationDetailRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_publication_batch_api_v1_reviews_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PublicationDetailRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_batch_api_v1_reviews_batches__batch_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PublicationRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_batch_api_v1_reviews_batches__batch_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokePublicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PublicationRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_queue_api_v1_reviews_queue_get: {
+        parameters: {
+            query: {
+                experiment_id: number;
+                mode?: components["schemas"]["ReviewMode"];
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_QueueItemRead__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_review_detail_api_v1_reviews_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReviewDetailRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_comment_api_v1_reviews_reports__report_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CommentRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_review_api_v1_reviews_reports__report_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReviewSessionRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_dimension_scores_api_v1_reviews_reports__report_id__dimension_scores_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDimensionScoresRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReviewSessionRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_review_api_v1_reviews_reports__report_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReviewSessionRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_uncertainty_api_v1_reviews_reports__report_id__uncertainties__uncertainty_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: number;
+                uncertainty_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveUncertaintyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UncertaintyResolutionRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_classes_api_v1_teaching_classes_get: {
+        parameters: {
+            query?: {
+                course_id?: number | null;
+                status?: components["schemas"]["TeachingStatus"] | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_TeachingClassOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_class_api_v1_teaching_classes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateClassRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TeachingClassOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_class_api_v1_teaching_classes__class_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                class_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TeachingClassOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_class_api_v1_teaching_classes__class_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                class_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_class_api_v1_teaching_classes__class_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                class_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClassRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TeachingClassOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_class_students_api_v1_teaching_classes__class_id__students_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["EnrollmentStatus"] | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                class_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_ClassStudentOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_class_students_api_v1_teaching_classes__class_id__students_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                class_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetClassStudentsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ClassStudentsSyncOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_class_teachers_api_v1_teaching_classes__class_id__teachers_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                class_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetClassTeachersRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ClassTeacherOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_courses_api_v1_teaching_courses_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["TeachingStatus"] | null;
+                academic_year?: string | null;
+                semester?: number | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_CourseOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_course_api_v1_teaching_courses_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCourseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CourseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_course_api_v1_teaching_courses__course_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                course_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CourseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_course_api_v1_teaching_courses__course_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                course_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_course_api_v1_teaching_courses__course_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                course_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CourseOut_"];
                 };
             };
             /** @description Validation Error */
