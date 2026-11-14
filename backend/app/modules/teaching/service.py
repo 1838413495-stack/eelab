@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -58,6 +60,25 @@ class TeachingService:
             .where(TeachingClass.id.in_(class_ids))
             .distinct()
             .order_by(TeachingClass.course_id)
+        )
+        return tuple(self.db.scalars(stmt))
+
+    def active_student_ids(self, class_ids: Sequence[int]) -> tuple[int, ...]:
+        """班内在册学生 ID（#9 的"未提交名单"以这份名单为分母）。
+
+        与 :meth:`member_ids_in_classes` 分开是因为口径不同：成员含教师，而"应交未交"只能
+        以学生为分母；转班留下的 ``REMOVED`` 行属于历史，不该再被算进欠交名单。
+        """
+        if not class_ids:
+            return ()
+        stmt = (
+            select(ClassStudent.student_id)
+            .where(
+                ClassStudent.class_id.in_(list(class_ids)),
+                ClassStudent.status == EnrollmentStatus.ACTIVE,
+            )
+            .distinct()
+            .order_by(ClassStudent.student_id)
         )
         return tuple(self.db.scalars(stmt))
 

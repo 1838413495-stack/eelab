@@ -12,6 +12,7 @@
 | `POST /auth/login`、`POST /auth/logout`、`GET /auth/me` | #6 已实现 |
 | `GET/POST /users`、`GET/PATCH /users/{user_id}`、`PATCH /users/{user_id}/role` | #6 已实现；批量导入归 #31 |
 | `POST /ai-reviews/jobs`、`GET /ai-reviews/jobs/{job_id}`、`GET /ai-reviews/jobs/{job_id}/events`、`POST /ai-reviews/jobs/{job_id}/resume` | #10 已实现（受理、快照、SSE 进度流、中断恢复）；评阅结果与量规归 #11–#15 |
+| `POST/PATCH/GET /reports*`、`POST /reports/import`、`GET /reports/anomalies`、`GET /reports/roster-gaps` | #9 已实现（编写、提交、版本、导入、异常与未提交名单）；解析原件归 #11，辅助检查归 #24 |
 | 其余全部 | 草案 |
 
 ---
@@ -80,21 +81,39 @@
 | `POST /api/v1/experiments/{experiment_id}/template/confirm` | 教师确认模板 |
 | `POST /api/v1/experiments/{experiment_id}/publish` | 下发任务与学生可见范围 |
 
-## 6. 报告编写、提交与版本（#9）
+## 6. 报告编写、提交与版本（#9 已实现）
 
-| 方法与路径 | 用途 |
-|---|---|
-| `GET /api/v1/reports?experiment_id=&status=&page=` | 教师端报告列表 |
-| `POST /api/v1/reports` | 学生按模板创建报告草稿 |
-| `GET /api/v1/reports/{report_id}` | 报告详情（含结构化内容） |
-| `PATCH /api/v1/reports/{report_id}/draft` | 保存草稿内容（自动保存高频，需限流） |
-| `POST /api/v1/reports/{report_id}/checks` | 格式与完整性辅助检查（#24） |
-| `POST /api/v1/reports/{report_id}/submit` | 提交，带 `Idempotency-Key` |
-| `GET /api/v1/reports/{report_id}/versions` | 版本历史 |
-| `POST /api/v1/reports/import` | 教师单份/批量导入已有报告 |
-| `GET /api/v1/reports/anomalies` | 未提交、重复提交、解析异常集中处理视图 |
+| 方法与路径 | 用途 | 成功码 |
+|---|---|---|
+| `POST /api/v1/reports` | 学生按实验任务开一份报告（一人一实验一份，重复调用返回同一行） | 201 |
+| `GET /api/v1/reports?experiment_id=&status=&source=&has_anomaly=&page=` | 报告列表（学生看自己、教师看下发范围、管理员看全部） | 200 |
+| `GET /api/v1/reports/{report_id}` | 报告详情：最新一版正文 + 未处理异常 | 200 |
+| `PATCH /api/v1/reports/{report_id}/draft` | 自动保存（两道闸：429 限流 + 草稿合并窗口） | 200 |
+| `POST /api/v1/reports/{report_id}/submit` | 提交，钉一个不可变快照并投递解析，可带 `Idempotency-Key` | 200 |
+| `POST /api/v1/reports/{report_id}/withdraw` | 学生撤回（只对未进管线的报告开放） | 200 |
+| `POST /api/v1/reports/{report_id}/rollback` | 回到某一版：复制成新版本，历史不删 | 200 |
+| `POST /api/v1/reports/{report_id}/return` | 教师退回学生修改 | 200 |
+| `POST /api/v1/reports/{report_id}/confirm` | 教师确认结论（只认 `AWAITING_REVIEW`） | 200 |
+| `POST /api/v1/reports/{report_id}/reparse` | 重新解析：送回队列并清零重试预算 | 202 |
+| `GET /api/v1/reports/{report_id}/versions` | 版本历史（只有元信息，不带正文） | 200 |
+| `GET /api/v1/reports/{report_id}/versions/{version}` | 某一版的正文（提交快照可回放） | 200 |
+| `GET /api/v1/reports/{report_id}/events` | 流转轨迹，投影自 `operation_logs` | 200 |
+| `POST /api/v1/reports/import` | 教师单份/批量导入与历史报告导入，可带 `Idempotency-Key` | **200** |
+| `GET /api/v1/reports/import/batches/{batch_id}` | 批次历史与逐条结果 | 200 |
+| `GET /api/v1/reports/anomalies?kind=&status=&experiment_id=&report_id=` | 异常集中视图（重复提交、解析失败两类） | 200 |
+| `POST /api/v1/reports/anomalies/{anomaly_id}/resolve` | 标记异常已处理（异常行不删） | 200 |
+| `GET /api/v1/reports/roster-gaps?experiment_id=` | 未提交名单：下发班级在册名单减有效提交 | 200 |
 
-报告状态机枚举由 #9 定稿后写入 `docs/api-conventions.md` 第 13 节。
+字段、状态机八值与全部边、幂等与导入的两层闸门、解析接缝口径见
+[api-conventions.md](api-conventions.md) 第 13 节；错误码见 [error-codes.md](error-codes.md)。
+本节只留三条最容易记错的：
+
+- `POST /reports/import` 用 **200** 而不是 201：响应体是这批的处理结果（含逐条失败原因），
+  部分失败不改变"这批我们收下了"这件事。
+- 草案里的 `POST /reports/{report_id}/checks`（格式与完整性辅助检查）**不属于 #9**，
+  仍归 #24；#9 交付的解析接缝（`modules/reports/parsing.py`）只做结构校验，不产生检查结论。
+- 报告的 `source` 只有 `ONLINE`/`IMPORTED` 两值，`import_batch_id` 只在导入来的报告上非空；
+  教师导入一份学生已开的 `DRAFT` 时 `source` 会跟着交付物变成 `IMPORTED`——真相在文件里。
 
 ## 7. 文件服务（#8）
 
@@ -226,7 +245,7 @@ HTTP/1.1 202 Accepted
 中断恢复的入口是给"批次跑到一半 Worker 挂了"准备的：正在算的行不动，只重排 `QUEUED`、预算内的 `FAILED`
 和超过 `CELERY_ITEM_STALE_AFTER_S` 判定为卡死的行。没有可重放的行时返回 `409 AI_JOB_NOT_RESUMABLE`。
 
-## 12. 示例：状态冲突错误
+## 12. 示例：状态冲突错误（#9 已实现）
 
 ```http
 POST /api/v1/reports/18/submit
@@ -237,9 +256,14 @@ HTTP/1.1 409 Conflict
   "code": "REPORT_ALREADY_SUBMITTED",
   "message": "该报告已提交，如需修改请先撤回",
   "data": null,
-  "details": { "submitted_at": "2026-11-13T14:00:02.000Z" },
+  "details": {
+    "report_id": 18,
+    "status": "SUBMITTED",
+    "submitted_at": "2026-11-13T14:00:02.000Z"
+  },
   "request_id": "..."
 }
 ```
 
 `REPORT_ALREADY_SUBMITTED` 由 #9 在 `modules/reports/errors.py` 定义并登记到 [error-codes.md](error-codes.md)。
+文案与 `details` 的三个键都是契约的一部分：前端据此显示"先撤回"的按钮，并把上次提交时间原样报出来。

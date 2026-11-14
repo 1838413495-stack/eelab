@@ -1,6 +1,44 @@
 {
   "components": {
     "schemas": {
+      "AnomalyStatus": {
+        "enum": [
+          "OPEN",
+          "RESOLVED"
+        ],
+        "title": "AnomalyStatus",
+        "type": "string"
+      },
+      "ApiResponse_DraftOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[DraftOut]",
+        "type": "object"
+      },
       "ApiResponse_FileOut_": {
         "properties": {
           "code": {
@@ -59,6 +97,66 @@
           }
         },
         "title": "ApiResponse[Identity]",
+        "type": "object"
+      },
+      "ApiResponse_ImportBatchOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportBatchOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ImportBatchOut]",
+        "type": "object"
+      },
+      "ApiResponse_ImportOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ImportOut]",
         "type": "object"
       },
       "ApiResponse_LoginData_": {
@@ -121,6 +219,156 @@
         "title": "ApiResponse[MetaInfo]",
         "type": "object"
       },
+      "ApiResponse_PageData_ReportAnomalyOut__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_ReportAnomalyOut_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[ReportAnomalyOut]]",
+        "type": "object"
+      },
+      "ApiResponse_PageData_ReportEventOut__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_ReportEventOut_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[ReportEventOut]]",
+        "type": "object"
+      },
+      "ApiResponse_PageData_ReportOut__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_ReportOut_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[ReportOut]]",
+        "type": "object"
+      },
+      "ApiResponse_PageData_ReportVersionOut__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_ReportVersionOut_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[ReportVersionOut]]",
+        "type": "object"
+      },
+      "ApiResponse_PageData_RosterGapOut__": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageData_RosterGapOut_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[PageData[RosterGapOut]]",
+        "type": "object"
+      },
       "ApiResponse_PageData_UserOut__": {
         "properties": {
           "code": {
@@ -149,6 +397,126 @@
           }
         },
         "title": "ApiResponse[PageData[UserOut]]",
+        "type": "object"
+      },
+      "ApiResponse_ReportAnomalyOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportAnomalyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ReportAnomalyOut]",
+        "type": "object"
+      },
+      "ApiResponse_ReportDetailOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportDetailOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ReportDetailOut]",
+        "type": "object"
+      },
+      "ApiResponse_ReportOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ReportOut]",
+        "type": "object"
+      },
+      "ApiResponse_ReportVersionDetailOut_": {
+        "properties": {
+          "code": {
+            "default": "OK",
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportVersionDetailOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "default": "success",
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "title": "ApiResponse[ReportVersionDetailOut]",
         "type": "object"
       },
       "ApiResponse_ResumeReviewJobOut_": {
@@ -361,6 +729,35 @@
         "title": "ChangeRoleRequest",
         "type": "object"
       },
+      "CreateReportRequest": {
+        "description": "按实验任务开一份报告。\n\n没有 ``template_id``：模板由实验任务的生效版本决定，让学生挑模板等于让同一批报告\n按不同结构交上来，量规与比对都没法解释结果。",
+        "properties": {
+          "experiment_id": {
+            "description": "实验任务 ID",
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "报告标题，省略则用任务名",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "experiment_id"
+        ],
+        "title": "CreateReportRequest",
+        "type": "object"
+      },
       "CreateReviewJobRequest": {
         "description": "批量评阅受理入参。\n\n不带 ``experiment_id``：实验任务由报告反推并要求全体一致，否则\"跨实验的一批\"会造出一个\n没有归属、量规与成本都无法解释的任务。",
         "properties": {
@@ -513,6 +910,39 @@
           "password"
         ],
         "title": "CreateUserRequest",
+        "type": "object"
+      },
+      "DraftOut": {
+        "description": "自动保存结果。``coalesced`` 告诉编辑器这一版是原地更新还是新行，本地历史因此少一次回读。",
+        "properties": {
+          "coalesced": {
+            "title": "Coalesced",
+            "type": "boolean"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "saved_at": {
+            "title": "Saved At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "report_id",
+          "version",
+          "coalesced",
+          "status",
+          "saved_at"
+        ],
+        "title": "DraftOut",
         "type": "object"
       },
       "FileCategory": {
@@ -685,6 +1115,288 @@
         "title": "Identity",
         "type": "object"
       },
+      "ImportBatchOut": {
+        "description": "批次历史。``replayed`` 不在这里——它是\"这次请求\"的属性，不是批次的。",
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "imported_by": {
+            "title": "Imported By",
+            "type": "integer"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ImportItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_id",
+          "imported_by",
+          "idempotency_key",
+          "total",
+          "created",
+          "failed",
+          "created_at"
+        ],
+        "title": "ImportBatchOut",
+        "type": "object"
+      },
+      "ImportFailedItemOut": {
+        "properties": {
+          "error_code": {
+            "title": "Error Code",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "student_no": {
+            "title": "Student No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_no",
+          "file_id",
+          "error_code",
+          "reason"
+        ],
+        "title": "ImportFailedItemOut",
+        "type": "object"
+      },
+      "ImportItemOut": {
+        "description": "批次详情里的一条，成功与失败都在。",
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportItemOutcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "student_no": {
+            "title": "Student No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "student_no",
+          "student_id",
+          "file_id",
+          "report_id",
+          "outcome",
+          "error_code",
+          "reason"
+        ],
+        "title": "ImportItemOut",
+        "type": "object"
+      },
+      "ImportItemOutcome": {
+        "enum": [
+          "CREATED",
+          "FAILED"
+        ],
+        "title": "ImportItemOutcome",
+        "type": "string"
+      },
+      "ImportItemRequest": {
+        "properties": {
+          "file_id": {
+            "description": "已上传的报告原件（files.id，类别须为 REPORT）",
+            "title": "File Id",
+            "type": "integer"
+          },
+          "student_no": {
+            "description": "学号，按账号原样比对",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Student No",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "历史报告的原始提交时间；省略则按本次导入时间记录（接口规范第 5 节：UTC）",
+            "title": "Submitted At"
+          }
+        },
+        "required": [
+          "student_no",
+          "file_id"
+        ],
+        "title": "ImportItemRequest",
+        "type": "object"
+      },
+      "ImportOut": {
+        "description": "导入结果：部分失败仍然 200，逐条原因在 ``failed_items``（规范第 4 节）。",
+        "properties": {
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "integer"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "failed_items": {
+            "items": {
+              "$ref": "#/components/schemas/ImportFailedItemOut"
+            },
+            "title": "Failed Items",
+            "type": "array"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batch_id",
+          "experiment_id",
+          "total",
+          "created",
+          "failed",
+          "replayed",
+          "failed_items"
+        ],
+        "title": "ImportOut",
+        "type": "object"
+      },
+      "ImportRequest": {
+        "description": "教师单份/批量导入与历史报告导入。\n\n只约束\"至少一条\"：条数上限是运维参数（``REPORT_IMPORT_MAX_ITEMS``），由 service 判定，\n写死在这里的话调大上限还得改代码。",
+        "properties": {
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "items": {
+            "description": "逐条 {学号, 文件, 原始时间}",
+            "items": {
+              "$ref": "#/components/schemas/ImportItemRequest"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment_id",
+          "items"
+        ],
+        "title": "ImportRequest",
+        "type": "object"
+      },
       "LoginData": {
         "properties": {
           "expires_at": {
@@ -800,6 +1512,161 @@
         "title": "ModuleInfo",
         "type": "object"
       },
+      "PageData_ReportAnomalyOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportAnomalyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[ReportAnomalyOut]",
+        "type": "object"
+      },
+      "PageData_ReportEventOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportEventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[ReportEventOut]",
+        "type": "object"
+      },
+      "PageData_ReportOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[ReportOut]",
+        "type": "object"
+      },
+      "PageData_ReportVersionOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportVersionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[ReportVersionOut]",
+        "type": "object"
+      },
+      "PageData_RosterGapOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RosterGapOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PageData[RosterGapOut]",
+        "type": "object"
+      },
       "PageData_UserOut_": {
         "properties": {
           "items": {
@@ -829,6 +1696,592 @@
           "page_size"
         ],
         "title": "PageData[UserOut]",
+        "type": "object"
+      },
+      "ReportAnomalyKind": {
+        "description": "需要教师集中处理的业务面。\n\n异常是\"面\"不是\"环节\"：做成状态会让流转表乘一倍，做成标记则状态机与筛选互不干扰。\n\"未提交\"不在这里——它能由状态与名单现算，不该复制成第二份账。",
+        "enum": [
+          "DUPLICATE_SUBMISSION",
+          "PARSE_FAILED"
+        ],
+        "title": "ReportAnomalyKind",
+        "type": "string"
+      },
+      "ReportAnomalyOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReportAnomalyKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnomalyStatus"
+          }
+        },
+        "required": [
+          "id",
+          "report_id",
+          "kind",
+          "status",
+          "error_code",
+          "note",
+          "resolved_at",
+          "resolved_by",
+          "created_at"
+        ],
+        "title": "ReportAnomalyOut",
+        "type": "object"
+      },
+      "ReportDetailOut": {
+        "description": "详情：最新一版正文 + 未处理异常，一次请求够编辑器与复核页用。\n\n两个字段都由路由从 service 的 ``detail`` 结果填：报告行本身没有正文，也没有异常。",
+        "properties": {
+          "anomalies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReportAnomalyOut"
+            },
+            "title": "Anomalies",
+            "type": "array"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "import_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Batch Id"
+          },
+          "latest_version": {
+            "title": "Latest Version",
+            "type": "integer"
+          },
+          "parse_attempts": {
+            "title": "Parse Attempts",
+            "type": "integer"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ReportSource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "student_id": {
+            "title": "Student Id",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted Version"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_id",
+          "student_id",
+          "template_id",
+          "title",
+          "status",
+          "source",
+          "latest_version",
+          "submitted_version",
+          "parse_attempts",
+          "submitted_at",
+          "returned_at",
+          "import_batch_id",
+          "updated_at",
+          "created_at"
+        ],
+        "title": "ReportDetailOut",
+        "type": "object"
+      },
+      "ReportEventOut": {
+        "description": "流转轨迹的一行，直接投影自 ``operation_logs``。\n\n``actor_user_id`` 为空表示这一步是 Worker 推进的（解析结果落库），与人工动作区分开。",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Role"
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor_user_id",
+          "actor_role",
+          "request_id",
+          "detail",
+          "created_at"
+        ],
+        "title": "ReportEventOut",
+        "type": "object"
+      },
+      "ReportOut": {
+        "description": "列表与写操作响应共用的报告视图（不含正文）。",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "import_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Batch Id"
+          },
+          "latest_version": {
+            "title": "Latest Version",
+            "type": "integer"
+          },
+          "parse_attempts": {
+            "title": "Parse Attempts",
+            "type": "integer"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ReportSource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "student_id": {
+            "title": "Student Id",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted Version"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_id",
+          "student_id",
+          "template_id",
+          "title",
+          "status",
+          "source",
+          "latest_version",
+          "submitted_version",
+          "parse_attempts",
+          "submitted_at",
+          "returned_at",
+          "import_batch_id",
+          "updated_at",
+          "created_at"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportSource": {
+        "enum": [
+          "ONLINE",
+          "IMPORTED"
+        ],
+        "title": "ReportSource",
+        "type": "string"
+      },
+      "ReportStatus": {
+        "description": "#9 定稿的报告状态机取值，词表与流转表见 docs/api-conventions.md 第 13 节。",
+        "enum": [
+          "DRAFT",
+          "SUBMITTED",
+          "PARSING",
+          "AWAITING_REVIEW",
+          "CONFIRMED",
+          "RETURNED",
+          "PUBLISHED",
+          "WITHDRAWN"
+        ],
+        "title": "ReportStatus",
+        "type": "string"
+      },
+      "ReportVersionDetailOut": {
+        "properties": {
+          "content": {
+            "additionalProperties": true,
+            "title": "Content",
+            "type": "object"
+          },
+          "content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Hash"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VersionKind"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "kind",
+          "content_hash",
+          "file_id",
+          "created_by",
+          "updated_at",
+          "created_at",
+          "content"
+        ],
+        "title": "ReportVersionDetailOut",
+        "type": "object"
+      },
+      "ReportVersionOut": {
+        "description": "版本历史的一行：谁在什么时候因为什么产生了一版，正文要另开一个请求取。",
+        "properties": {
+          "content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Hash"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VersionKind"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "kind",
+          "content_hash",
+          "file_id",
+          "created_by",
+          "updated_at",
+          "created_at"
+        ],
+        "title": "ReportVersionOut",
+        "type": "object"
+      },
+      "ResolveAnomalyRequest": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "处理说明；留档而不是抹掉异常",
+            "title": "Note"
+          }
+        },
+        "title": "ResolveAnomalyRequest",
         "type": "object"
       },
       "ResumeReviewJobOut": {
@@ -868,6 +2321,25 @@
           "status"
         ],
         "title": "ResumeReviewJobOut",
+        "type": "object"
+      },
+      "ReturnRequest": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "退回理由，写进审计与异常备注",
+            "title": "Note"
+          }
+        },
+        "title": "ReturnRequest",
         "type": "object"
       },
       "ReviewJobOut": {
@@ -1011,6 +2483,91 @@
           "created_at"
         ],
         "title": "RoleChangeOut",
+        "type": "object"
+      },
+      "RollbackRequest": {
+        "properties": {
+          "to_version": {
+            "description": "回到哪一版；产生 ROLLBACK 新版本而不是删历史",
+            "minimum": 1.0,
+            "title": "To Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "to_version"
+        ],
+        "title": "RollbackRequest",
+        "type": "object"
+      },
+      "RosterGapOut": {
+        "description": "未提交名单的一行。\n\n``report_id`` 为空表示从没开过报告；有 ID 但状态是 ``WITHDRAWN`` 表示交了又撤回。\n两者对教师是不同的事，所以这里把报告行本身带出来而不是只给一个\"未提交\"布尔值。",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "report_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "student_id": {
+            "title": "Student Id",
+            "type": "integer"
+          },
+          "student_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student No"
+          }
+        },
+        "required": [
+          "student_id",
+          "name",
+          "student_no",
+          "report_id",
+          "report_status"
+        ],
+        "title": "RosterGapOut",
+        "type": "object"
+      },
+      "SaveDraftRequest": {
+        "description": "自动保存的正文。\n\n只要求最外层是对象：章节结构随模板变化，逐节校验属于解析（#11）与辅助检查（#24）的活，\n自动保存路径上拦得太细，学生写一半就存不下去。",
+        "properties": {
+          "content": {
+            "additionalProperties": true,
+            "description": "报告正文，结构随生效模板变化",
+            "title": "Content",
+            "type": "object"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "SaveDraftRequest",
         "type": "object"
       },
       "SignedUrlOut": {
@@ -1283,6 +2840,17 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VersionKind": {
+        "description": "版本快照的产生原因，历史可解释而不只是内容堆栈。",
+        "enum": [
+          "DRAFT",
+          "SUBMISSION",
+          "IMPORTED",
+          "ROLLBACK"
+        ],
+        "title": "VersionKind",
+        "type": "string"
       }
     }
   },
@@ -1994,6 +3562,1412 @@
         "summary": "Read Meta",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "description": "学生看自己的，教师看下发班级名单内的（已撤回的不出现），管理员看全部。",
+        "operationId": "list_reports_api_v1_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "experiment_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "description": "报告状态，见规范第 13 节",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReportStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "报告状态，见规范第 13 节",
+              "title": "Status"
+            }
+          },
+          {
+            "description": "ONLINE / IMPORTED",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReportSource"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ONLINE / IMPORTED",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "true 只看带未处理异常的，false 只看干净的",
+            "in": "query",
+            "name": "has_anomaly",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true 只看带未处理异常的，false 只看干净的",
+              "title": "Has Anomaly"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_ReportOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Reports",
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "description": "按实验任务开一份报告。\n\n一人一实验一份：已经有就返回同一份（仍是 201）。客户端只关心拿到 ID 好进编辑器，\n把\"重复打开报告\"做成一次失败会让刷新页面变成一次报错。",
+        "operationId": "create_report_api_v1_reports_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/anomalies": {
+      "get": {
+        "description": "异常队列（验收项\"异常报告可集中筛选\"）。\n\n只有两类落库的异常：重复提交与解析异常。\"未提交\"走 ``GET /reports/roster-gaps``——\n它能由名单与状态现算，复制成异常表就是第二份迟早对不上的账。",
+        "operationId": "list_anomalies_api_v1_reports_anomalies_get",
+        "parameters": [
+          {
+            "description": "DUPLICATE_SUBMISSION / PARSE_FAILED",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReportAnomalyKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "DUPLICATE_SUBMISSION / PARSE_FAILED",
+              "title": "Kind"
+            }
+          },
+          {
+            "description": "异常待办传 OPEN；省略则连已处理的历史一起返回。缺省不过滤而不是默认 OPEN：查询参数要能表达全部三种取值，而 ``null`` 在 URL 里没法写，默认成 OPEN 就等于把历史记录封在库里。",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AnomalyStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "异常待办传 OPEN；省略则连已处理的历史一起返回。缺省不过滤而不是默认 OPEN：查询参数要能表达全部三种取值，而 ``null`` 在 URL 里没法写，默认成 OPEN 就等于把历史记录封在库里。",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "experiment_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Report Id"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_ReportAnomalyOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Anomalies",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/anomalies/{anomaly_id}/resolve": {
+      "post": {
+        "description": "标记异常已处理。异常行不删：处理记录本身就是追溯的一部分。",
+        "operationId": "resolve_anomaly_api_v1_reports_anomalies__anomaly_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "anomaly_id",
+            "required": true,
+            "schema": {
+              "title": "Anomaly Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveAnomalyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportAnomalyOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Anomaly",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/import": {
+      "post": {
+        "description": "教师单份/批量导入与历史报告导入。\n\n部分失败仍是 200：一份对不上学号不该挡住房间里另外四十份。整体不收的情况才用错误码\n（条数超限、文件 ID 不存在、实验任务没有生效模板）。",
+        "operationId": "import_reports_api_v1_reports_import_post",
+        "parameters": [
+          {
+            "description": "同一个键重放第一次的逐条结果，不会导第二遍",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "同一个键重放第一次的逐条结果，不会导第二遍",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ImportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Reports",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/import/batches/{batch_id}": {
+      "get": {
+        "description": "批次历史与逐条结果：导入之后回来查\"哪些进了、哪些为什么没进\"看这里。",
+        "operationId": "get_import_batch_api_v1_reports_import_batches__batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ImportBatchOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Import Batch",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/roster-gaps": {
+      "get": {
+        "description": "未提交名单：班级在册名单减去有有效提交的，撤回过的算未提交但带上状态。",
+        "operationId": "list_roster_gaps_api_v1_reports_roster_gaps_get",
+        "parameters": [
+          {
+            "description": "按实验任务看下发班级的在册名单",
+            "in": "query",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "description": "按实验任务看下发班级的在册名单",
+              "title": "Experiment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_RosterGapOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Roster Gaps",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}": {
+      "get": {
+        "description": "详情：最新一版正文 + 未处理异常。",
+        "operationId": "get_report_api_v1_reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportDetailOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/confirm": {
+      "post": {
+        "description": "确认评价结论（#16 写定分数后调用同一口径），报告离开待复核。",
+        "operationId": "confirm_report_api_v1_reports__report_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/draft": {
+      "patch": {
+        "description": "自动保存。合并窗口内原地更新同一个草稿版本，超窗才切新版本。\n\n频率上限（``REPORT_DRAFT_MIN_INTERVAL_S``）用 429 表达：请求本身没错，错的是节奏，\n用 422 会把\"存太快了\"混进\"正文写错了\"里去。",
+        "operationId": "save_draft_api_v1_reports__report_id__draft_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_DraftOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Draft",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/events": {
+      "get": {
+        "description": "流转轨迹（验收项\"状态流转全程可追溯\"）。\n\n``actor_user_id`` 为空的行是 Worker 推进的，与人工动作区分得开。",
+        "operationId": "list_events_api_v1_reports__report_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_ReportEventOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Events",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/reparse": {
+      "post": {
+        "description": "重新解析：把报告送回队列，同时清零重试预算。\n\n202 与 #10 的受理同理——返回时什么都还没算，进度看 ``GET /reports/{id}`` 的状态与异常。\n#11 接入文件解析后，积压的 ``REPORT_PARSE_UNWIRED`` 异常就是靠这个入口补算的。",
+        "operationId": "reparse_report_api_v1_reports__report_id__reparse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reparse Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/return": {
+      "post": {
+        "description": "退回学生修改。正在解析的报告不收：那一版马上要有结果，中途退回会丢解析结论。",
+        "operationId": "return_report_api_v1_reports__report_id__return_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Return Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/rollback": {
+      "post": {
+        "description": "回到某一版：复制成新的可编辑版本，历史一行都不删。",
+        "operationId": "rollback_report_api_v1_reports__report_id__rollback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rollback Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/submit": {
+      "post": {
+        "description": "提交当前草稿：钉一个不可变版本，进入解析队列。\n\n响应带正文与未处理异常，学生因此能当场看到\"这次被判成重复提交\"，而不是等教师来问。",
+        "operationId": "submit_report_api_v1_reports__report_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "网络重试不交第二遍；键代表这次提交动作，全局唯一",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "网络重试不交第二遍；键代表这次提交动作，全局唯一",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportDetailOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/versions": {
+      "get": {
+        "description": "版本历史，新版在前。正文要按版本号另取，翻页不拖 JSON。",
+        "operationId": "list_versions_api_v1_reports__report_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "页码，从 1 开始",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "每页条数",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "每页条数",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PageData_ReportVersionOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Versions",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/versions/{version}": {
+      "get": {
+        "description": "某一版的正文（验收项\"提交那一刻的正文可回放\"）。",
+        "operationId": "get_version_api_v1_reports__report_id__versions__version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportVersionDetailOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Version",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/withdraw": {
+      "post": {
+        "description": "撤回。已进管线的报告要先由教师退回，撤回不能把正在算的工作甩掉。",
+        "operationId": "withdraw_report_api_v1_reports__report_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Report",
+        "tags": [
+          "reports"
         ]
       }
     },

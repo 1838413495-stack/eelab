@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -33,9 +34,11 @@ from app.modules.users.models import User, UserRole, UserRoleChange, UserStatus
 
 @dataclass(frozen=True, slots=True)
 class Principal:
-    """认证与鉴权需要的最小账号信息。
+    """认证与展示需要的最小账号信息。
 
     交出数据类而不是 ORM 行，``auth`` 模块因此不依赖本模块的表结构。
+    ``student_no`` 是给"名单要显示学号"一类的读侧视图（#9 的未提交名单）留的，登录匹配本身
+    不用它——那条路径走 :meth:`principal_for_login`。
     """
 
     user_id: int
@@ -43,6 +46,7 @@ class Principal:
     role: str
     status: str
     password_hash: str | None
+    student_no: str | None = None
 
 
 class UserService:
@@ -67,6 +71,31 @@ class UserService:
         stmt = select(User).where(or_(User.student_no == value, User.email == value)).limit(1)
         row = self.db.scalars(stmt).first()
         return None if row is None else _principal(row)
+
+    def principals(self, user_ids: Sequence[int]) -> dict[int, Principal]:
+        """批量取账号摘要，给"名单 + 姓名"一类的展示拼装用（#9 的未提交名单就是这种视图）。
+
+        缺席的 ID 表示账号不存在，调用方不需要为每个学生发一次查询。
+        """
+        if not user_ids:
+            return {}
+        rows = self.db.scalars(select(User).where(User.id.in_(list(user_ids)))).all()
+        return {row.id: _principal(row) for row in rows}
+
+    def students_by_numbers(self, student_nos: Sequence[str]) -> dict[str, Principal]:
+        """按学号批量取学生账号（#9 的历史报告导入按学号认人）。
+
+        只认 ``role=STUDENT``：学号字段本身只有学生会有，但角色判定留在这里，
+        免得调用方拿教师 ID 建出一份归属错误的报告。键是去掉首尾空白的原样学号，
+        与 :meth:`principal_for_login` 的比对口径一致。
+        """
+        wanted = [value.strip() for value in student_nos if value.strip()]
+        if not wanted:
+            return {}
+        rows = self.db.scalars(
+            select(User).where(User.student_no.in_(wanted), User.role == UserRole.STUDENT)
+        ).all()
+        return {(row.student_no or "").strip(): _principal(row) for row in rows}
 
     def touch_last_login(self, user_id: int) -> None:
         row = self.db.get(User, user_id)
@@ -280,6 +309,7 @@ def _principal(row: User) -> Principal:
         role=row.role.value,
         status=row.status.value,
         password_hash=row.password_hash,
+        student_no=row.student_no,
     )
 
 

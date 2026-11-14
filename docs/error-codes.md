@@ -16,7 +16,7 @@
 | `COMMON_VALIDATION_ERROR` | 422 | 请求体/参数结构校验失败 | `{"fields": [{"field","message","type"}]}` |
 | `COMMON_NOT_FOUND` | 404 | 资源不存在 | `null` 或 `{"id": ...}` |
 | `COMMON_METHOD_NOT_ALLOWED` | 405 | 方法不允许 | `null` |
-| `COMMON_RATE_LIMITED` | 429 | 触发限流（预留） | `{"retry_after": <秒>}` |
+| `COMMON_RATE_LIMITED` | 429 | 触发限流：#9 的草稿自动保存已用，响应同时带 `Retry-After` 头 | `{"retry_after": <秒>}` 外加模块自己的键 |
 | `COMMON_SERVICE_UNAVAILABLE` | 503 | 依赖不可用 | `{"checks": {...}}` |
 
 ## 认证与权限（`AUTH_`，#6 已实现）
@@ -95,6 +95,61 @@
 与"没资格看这份报告"是同一类判定，前端只分支一次。`details` 读时是 `{"file_id", "visibility"}`、
 发起时是 `{"class_ids": [...]}`。对象存储不可达用 `COMMON_SERVICE_UNAVAILABLE` + 503，不伪装成 500。
 
+## 报告（`REPORT_`，#9 已实现，定义在 `app/modules/reports/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `REPORT_NOT_FOUND` | 404 | `reports` 里没有这一行 | `{"report_id": 18}` |
+| `REPORT_VERSION_NOT_FOUND` | 404 | 版本回放到一个没存在过的版本号；回滚与版本详情共用 | `{"report_id": 18, "version": 99}` |
+| `REPORT_ANOMALY_NOT_FOUND` | 404 | 异常行不存在（异常只标记不删除，所以不会出现"已被别人删掉"） | `{"report_anomaly_id": 4021}` |
+| `REPORT_IMPORT_BATCH_NOT_FOUND` | 404 | 批次不存在，或整批被拒过（被拒的请求不建批次行） | `{"batch_id": 77}` |
+| `REPORT_STATE_INVALID` | 409 | 当前状态不允许这个动作；`action` 用接口名，排障时一眼对得上 | `{"report_id": 18, "status": "SUBMITTED", "action": "confirm"}` |
+| `REPORT_ALREADY_SUBMITTED` | 409 | 重复提交。单独成码而不复用 `STATE_INVALID`：它是网络重试最常撞上的一种，前端要给的下一步动作也具体（先撤回再改） | `{"report_id", "status", "submitted_at"}` |
+| `REPORT_EXPERIMENT_NOT_OPEN` | 409 | 实验任务不在可提交阶段（未发布、已归档） | `{"experiment_id": 3, "status": "ARCHIVED"}` |
+| `REPORT_DEADLINE_PASSED` | 409 | 已过截止时间。教师退回之后的再交不算迟交，所以这条只拦在线提交那一次 | `{"experiment_id": 3, "due_at": "..."}` |
+| `REPORT_TEMPLATE_MISSING` | 409 | 实验任务没有已确认的模板：报告结构没有依据，开写与导入都不收 | `{"experiment_id": 3}` |
+| `REPORT_CONTENT_EMPTY` | 400 | 正文为空或没有任何文本，提交无内容可钉快照 | `{"report_id": 18}` |
+| `REPORT_IDEMPOTENCY_CONFLICT` | 409 | 同一个 `Idempotency-Key` 被**别人**用过（唯一索引是全局的，不能顶用） | `{"idempotency_key": "..."}` |
+| `REPORT_IMPORT_LIMIT_EXCEEDED` | 400 | 单次导入条数超 `REPORT_IMPORT_MAX_ITEMS`。整体拒绝而不是截断执行：少导几十份教师不会发现，只会当成学生没交 | `{"count": 300, "limit": 100}` |
+| `REPORT_IMPORT_FAILED` | 400 | 导入引用的文件不可用（不存在 / 还在 `PENDING` / 类别不是 `REPORT` / 不是发起人上传的），整批不收 | `{"files": [{"file_id": 4311, "reason": "..."}]}` |
+
+三条口径值得单独说：
+
+- **400 与 409 的分界沿用规范第 4 节**：状态机冲突用 409（改一改状态就能重放），
+  请求本身的参数逻辑不成立用 400（重试一百次也是那个结果）。
+- **越界不另立 `REPORT_` 码**，复用 `AUTH_FORBIDDEN`（#6/#8/#10 同一口径）：学生调教师动作是
+  `{"role": "STUDENT", "required": ["TEACHER", "ADMIN"]}`，看别人的报告是 `{"report_id": 18}`，
+  教师看一条已撤回的报告额外带 `{"status": "WITHDRAWN"}`——报告确实存在，说成 404 只会让人以为数据丢了。
+- **`REPORT_IMPORT_FAILED` 与逐条失败是两层**：能怪到具体某一条头上的（学号查不到人、不在名单、
+  同一批里重复、目标报告已定论）走 `200 + data.failed_items`，见[规范第 13.6 节](api-conventions.md)。
+
+下面两组值**不对应任何 HTTP 状态码**，与 #10 的 `FailureReason` 同类：它们落在
+`report_anomalies.error_code` 或 `report_import_items.error_code` 列里，描述"这一条/这一次为什么没成"。
+异常行要能被前端按码分支，所以库里只存码，不存供应商或解析器的原文。
+
+`ParseFailure`（`modules/reports/parsing.py` 与 `errors.py`）：
+
+| 值 | 含义 |
+|---|---|
+| `REPORT_PARSE_UNWIRED` | 该来源没登记解析器。#9 交付期只有 `ONLINE` 有实现，导入的报告因此带着它进待复核，#11 上线后点一次"重新解析"就补算 |
+| `REPORT_PARSE_INVALID_CONTENT` | 结构不完整：正文不是对象、章节容器形状不对、必填章节缺席、章节键长度非法 |
+| `REPORT_PARSE_FILE_UNREADABLE` | 原件读不出来（对象存储里没有这个键，或下载失败）。#9 只在契约里留出这个值，产生它的是 #11 |
+| `REPORT_PARSE_FAILED` | 解析器抛了没预料到的异常，堆栈进日志不进响应 |
+
+是否重投由解析器逐次标 `ParseOutcome.retryable`，**#9 内置的失败一律不重投**：结构问题要教师或学生
+先改，队列自己转圈只会烧预算。留给 #11 的正是另一类——版面还原撞上对象存储抖动值得退避重试，
+而"这份 PDF 根本不是报告"重试一百次也是那个结果。预算耗尽或不可重试的失败仍然让报告进
+`AWAITING_REVIEW` 并留下异常行，失败也因此看得见、处理得了。
+
+`ImportItemFailure`（逐条失败，随 `data.failed_items` 回给发起导入的教师）：
+
+| 值 | 含义 |
+|---|---|
+| `REPORT_IMPORT_STUDENT_NOT_FOUND` | 学号在 `users` 里查不到人 |
+| `REPORT_IMPORT_NOT_ENROLLED` | 这个人不在该实验任务的下发班级名单里 |
+| `REPORT_IMPORT_STATE_LOCKED` | 目标报告已 `CONFIRMED`/`PUBLISHED`：已定论的结论不能被一次导入顶掉 |
+| `REPORT_IMPORT_DUPLICATE` | 同一个批次里这个学号出现了两次 |
+
 ## 模块命名空间（待对应任务定稿）
 
 | 前缀 | 归属模块 / 任务 | 预留示例 |
@@ -102,7 +157,7 @@
 | `USER_` | `users` #31 | `USER_IMPORT_PARTIAL_FAILED`（#6 已定稿的三个码见上节） |
 | `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
 | `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_TEMPLATE_UNCONFIRMED` |
-| `REPORT_` | `reports` #9 | `REPORT_ALREADY_SUBMITTED`、`REPORT_STATE_INVALID`、`REPORT_DEADLINE_PASSED`、`REPORT_IMPORT_FAILED` |
+| `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
 | `FILE_` | `files` #8 | 已定稿，见上节 |
 | `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`（#10 已定稿的 `AI_JOB_*` 见上节） |
 | `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |

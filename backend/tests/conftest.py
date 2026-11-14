@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Iterator, Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
@@ -37,12 +37,16 @@ from app.modules.auth import models as _auth_models  # noqa: F401  建表需要 
 from app.modules.auth.models import AuthSession
 from app.modules.experiments.models import (
     Experiment,
+    ExperimentClassTarget,
     ExperimentStatus,
     ReportTemplate,
+    ReportTemplateSection,
+    SectionAnswerType,
     TemplateStatus,
 )
 from app.modules.grades import models as _grades_models  # noqa: F401
-from app.modules.reports.models import Report, ReportStatus
+from app.modules.reports.models import Report, ReportStatus, ReportVersion, VersionKind
+from app.modules.reports.service import ReportService
 from app.modules.review import models as _review_models  # noqa: F401
 from app.modules.teaching.models import (
     ClassStudent,
@@ -188,20 +192,113 @@ def bearer(db: Session) -> Callable[..., dict[str, str]]:
 
 @pytest.fixture
 def make_experiment(db: Session) -> Callable[..., Experiment]:
-    """在指定课程下建实验任务；``course_id`` 用 :func:`make_class` 返回值里的即可。"""
+    """在指定课程下建实验任务；``course_id`` 用 :func:`make_class` 返回值里的即可。
+
+    ``class_ids`` 写下发范围（``experiment_class_targets``）：#9 的可见范围、名单差分与
+    导入判定都以它为准，不传就等于一个班都没下发。
+    """
 
     def factory(
-        *, course_id: int, title: str | None = None, status: str = ExperimentStatus.PUBLISHED
+        *,
+        course_id: int,
+        title: str | None = None,
+        status: str = ExperimentStatus.PUBLISHED,
+        class_ids: Sequence[int] = (),
+        due_at: datetime | None = None,
     ) -> Experiment:
         ordinal = _next("experiment")
         experiment = Experiment(
             course_id=course_id,
             title=title or f"实验任务 {ordinal}",
             status=ExperimentStatus(status),
+            due_at=due_at,
         )
         db.add(experiment)
+        db.flush()
+        for class_id in class_ids:
+            db.add(ExperimentClassTarget(experiment_id=experiment.id, class_id=class_id))
         db.commit()
         return experiment
+
+    return factory
+
+
+@pytest.fixture
+def make_template(db: Session) -> Callable[..., ReportTemplate]:
+    """建一份模板及其章节，默认直接生效。
+
+    章节是 #9 结构校验的依据，所以键与"是否必填"要能被用例点名——只给一个空模板的话，
+    "缺必填章节"这类判定就没法写。
+    """
+
+    def factory(
+        *,
+        experiment_id: int,
+        sections: Sequence[tuple[str, bool]] = (("purpose", True), ("result", True)),
+        status: str = TemplateStatus.CONFIRMED,
+        version: int | None = None,
+    ) -> ReportTemplate:
+        template = ReportTemplate(
+            experiment_id=experiment_id,
+            version=version if version is not None else _next(f"template:{experiment_id}"),
+            name=f"测试模板{experiment_id}",
+            status=TemplateStatus(status),
+        )
+        db.add(template)
+        db.flush()
+        for order, (key, required) in enumerate(sections):
+            db.add(
+                ReportTemplateSection(
+                    template_id=template.id,
+                    key=key,
+                    title=f"章节 {key}",
+                    answer_type=SectionAnswerType.TEXT,
+                    required=required,
+                    sort_order=order,
+                )
+            )
+        db.commit()
+        return template
+
+    return factory
+
+
+@pytest.fixture
+def make_version(db: Session) -> Callable[..., ReportVersion]:
+    """直接塞一版正文。
+
+    状态机用例要的是"已经有内容"这个事实，而不是再走一遍自动保存；``updated_at`` 可以点名，
+    草稿合并窗口与提交限流才测得准。
+    """
+
+    def factory(
+        report: Report,
+        *,
+        version: int | None = None,
+        kind: str = VersionKind.DRAFT,
+        content: dict[str, object] | None = None,
+        file_id: int | None = None,
+        updated_at: datetime | None = None,
+    ) -> ReportVersion:
+        row = ReportVersion(
+            report_id=report.id,
+            version=version if version is not None else report.latest_version + 1,
+            kind=VersionKind(kind),
+            content=(
+                content
+                if content is not None
+                else {"sections": {"purpose": {"text": "目的"}, "result": {"text": "结论"}}}
+            ),
+            content_hash="0" * 64,
+            file_id=file_id,
+        )
+        db.add(row)
+        report.latest_version = row.version
+        db.flush()
+        if updated_at is not None:
+            row.updated_at = updated_at
+        db.commit()
+        return row
 
     return factory
 
@@ -255,14 +352,16 @@ def sent_tasks(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object,
     """截住队列投递。
 
     单元测试不开 broker（CI 也只有 MySQL service 容器），这里只记录"投了哪个任务、
-    带什么参数"，让受理与恢复的用例能断言投递本身。
+    带什么参数"，让受理与恢复的用例能断言投递本身。#9 的提交与导入同样会投递解析任务，
+    两个 service 一起换掉，用例才不会在 ``send_task`` 上撞连接超时。
     """
     calls: list[tuple[str, tuple[object, ...]]] = []
 
-    def fake_send(self: AiReviewService, task_name: str, *args: object) -> None:
+    def fake_send(self: object, task_name: str, *args: object) -> None:
         calls.append((task_name, args))
 
     monkeypatch.setattr(AiReviewService, "_send", fake_send)
+    monkeypatch.setattr(ReportService, "_send", fake_send)
     return calls
 
 

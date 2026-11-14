@@ -1,8 +1,8 @@
 """数据模型不变量（issue #5）。
 
-这些检查只读 ``Base.metadata``，不连数据库，因此在无 MySQL 的 CI 里也能挡住三类漂移：
+这些检查只读 ``Base.metadata``，不连数据库，因此在无 MySQL 的 CI 里也能挡住四类漂移：
 命名超出 MySQL 64 字符标识符上限、JSON 字段越出"报告内容与动态量规"的授权范围、
-以及新增枚举值写成小写导致状态值与接口契约不一致。
+新增枚举值写成小写导致状态值与接口契约不一致，以及手写迁移里的 ENUM 词表顺序与模型错位。
 """
 
 from __future__ import annotations
@@ -159,6 +159,21 @@ def test_enum_values_are_upper_snake_case() -> None:
                 assert not bad, f"{table.name}.{column.name} 枚举值不合规: {bad}"
 
 
+def test_migration_enum_word_table_matches_the_model_order() -> None:
+    """MySQL 的 ENUM 按位置存取：#9 手写的词表与模型声明顺序差一项，历史行就静默读成另一个状态，
+    而测试用的 SQLite 把 ENUM 存成 VARCHAR，事后看不出错位。"""
+    source = (
+        BACKEND_ROOT / "alembic" / "versions" / "b7e91f4d2a6c_report_submission.py"
+    ).read_text(encoding="utf-8")
+    block = re.search(r"STATUS_NEW = \((.*?)\)", source, re.DOTALL)
+    assert block, "迁移里找不到 STATUS_NEW，词表若换了写法需同步这条检查"
+    declared = re.findall(r'"([A-Z][A-Z0-9_]*)"', block.group(1))
+    status_column = Base.metadata.tables["reports"].columns["status"]
+    assert declared == list(status_column.type.enums), (
+        f"迁移词表 {declared} 与模型 {list(status_column.type.enums)} 顺序不一致"
+    )
+
+
 def test_time_columns_use_the_utc_type() -> None:
     """DATETIME 裸列会写进本机时区，读出来就是错的时间。"""
     for table in Base.metadata.tables.values():
@@ -201,6 +216,7 @@ def test_unique_constraints_cover_business_keys() -> None:
         ("class_teachers", ("class_id", "teacher_id")),
         ("experiment_class_targets", ("experiment_id", "class_id")),
         ("grade_publication_items", ("publication_id", "report_id")),
+        ("report_import_batches", ("idempotency_key",)),
         ("report_submissions", ("idempotency_key",)),
         ("report_template_sections", ("template_id", "key")),
         ("report_templates", ("experiment_id", "version")),
@@ -217,7 +233,7 @@ def test_unique_constraints_cover_business_keys() -> None:
 def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
     """列表页与轮询按 (归属, 状态) 与 (状态, 时间) 过滤，索引必须已经建好。
 
-    三处 ``file_id`` 是反查方向——"这个文件被哪些导出/证据/材料引用"（#11 的保留期与
+    四处 ``file_id`` 是反查方向——"这个文件被哪些导出/证据/材料/导入版本引用"（#11 的保留期与
     #8 的删除保护都要走它），InnoDB 也会为外键自动补一个这种索引，但那个名字不在我们的
     元数据里，所以列在这里的是"由迁移显式建、名字由 NAMING_CONVENTION 定"。
     """
@@ -233,7 +249,14 @@ def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
         ("grade_publication_items", ("student_id", "created_at")),
         ("operation_logs", ("actor_user_id", "created_at")),
         ("operation_logs", ("target_type", "target_id", "created_at")),
+        ("report_anomalies", ("kind", "status")),
+        ("report_anomalies", ("report_id", "status")),
+        ("report_import_batches", ("experiment_id",)),
+        ("report_import_items", ("batch_id", "outcome")),
+        ("report_submissions", ("report_id", "submitted_at")),
+        ("report_versions", ("file_id",)),
         ("reports", ("experiment_id", "status")),
+        ("reports", ("import_batch_id",)),
         ("reports", ("student_id", "status")),
         ("teacher_reviews", ("reviewer_id", "status")),
     }
@@ -243,8 +266,8 @@ def test_indexes_back_the_query_shapes_named_in_the_contract() -> None:
 
 def test_column_count_matches_migration_baseline() -> None:
     """表数或列总数变化说明基线迁移需要重新生成或补一次手写迁移。"""
-    assert len(Base.metadata.tables) == 34
-    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 329
+    assert len(Base.metadata.tables) == 37
+    assert sum(len(table.columns) for table in Base.metadata.tables.values()) == 360
 
 
 def test_audit_table_carries_no_foreign_keys() -> None:

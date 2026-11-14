@@ -80,12 +80,14 @@ service 里的名字会各自漂移），所以 `worker.py` 导入 `modules`；�
 | `router.py` | 路由与请求/响应模型绑定，不写业务逻辑 |
 | `deps.py` | `get_<name>_service` 等装配点 |
 | `service.py` | 业务逻辑与事务边界 |
-| `models.py` | SQLAlchemy 表模型（#5 建了七个业务模块的表，#6 追加 `auth_sessions`，#8 追加 `files`；新增模块的 models.py 必须同步导入 `alembic/env.py`） |
+| `models.py` | SQLAlchemy 表模型（#5 建了七个业务模块的表，#6 追加 `auth_sessions`，#8 追加 `files`，#9 追加 `report_anomalies` 与导入批次/条目；新增模块的 models.py 必须同步导入 `alembic/env.py`） |
 | `errors.py` | 模块私有错误码常量 |
 | `tasks.py` | 模块私有 Celery 任务（#10 起） |
 
 除这些固定文件外，模块可以按需要追加私有协作件，它们不构成新模块的模板要求：`schemas.py`（请求/响应模型，#6 起）、
-#10 在 `ai_review` 里加的 `progress.py`（SSE 出帧）与 `steps.py`（评阅阶段注册表）。
+#10 在 `ai_review` 里加的 `progress.py`（SSE 出帧）与 `steps.py`（评阅阶段注册表）、
+#9 在 `reports` 里加的 `parsing.py`（按**来源**登记的解析器注册表，与 `steps.py` 同形状但键是 `ReportSource`——
+在线报告的"解析"是校验编辑器写好的结构化正文，导入文件的"解析"是把二进制还原成结构，同一阶段名下两个实现会互相覆盖）。
 
 边界规则（评审与实现都必须遵守）：
 
@@ -104,7 +106,7 @@ service 里的名字会各自漂移），所以 `worker.py` 导入 `modules`；�
 ## 7. 配置与密钥
 
 - 全部配置来自环境变量或 `.env`（`backend/.env.example` 是唯一模板，`.env` 不入库）。
-- `Settings` 按前缀划分命名空间：`APP_`、`API_`、`CORS_`、`LOG_`、`DB_`、`REDIS_`/`CELERY_`/`SSE_`（#10 追加）、`AUTH_`（#6 追加）、`S3_`（#8 追加）；#12 追加 `AI_`。
+- `Settings` 按前缀划分命名空间：`APP_`、`API_`、`CORS_`、`LOG_`、`DB_`、`REDIS_`/`CELERY_`/`SSE_`（#10 追加）、`AUTH_`（#6 追加）、`S3_`（#8 追加）、`REPORT_`（#9 追加）；#12 追加 `AI_`。
 - 密钥字段用 `SecretStr`，禁止整体打印 `Settings`。
 - `get_settings()` 带缓存；启动阶段校验环境相关约束，当前规则是**生产环境禁止通配 CORS**，违反即启动失败。
 - `APP_ENV=prod` 关闭 `/docs` 与 `/redoc`，保留 `/api/v1/openapi.json`。
@@ -143,13 +145,13 @@ POST /ai-reviews/jobs  →  写 ai_review_jobs + 每份报告一行 ai_review_jo
 
 | 位置 | 职责 |
 |---|---|
-| `worker.py` | Celery 引导、队列常量与 `task_routes`；**任务名从 `modules/ai_review/service.py` 导入**，路由表与投递处不可能各写各的 |
+| `worker.py` | Celery 引导、队列常量与 `task_routes`；**任务名从定义它的 `modules/<name>/service.py` 导入**（`ai_review` 两个、#9 的 `reports.process_submission` 一个），路由表与投递处不可能各写各的 |
 | `modules/ai_review/service.py` | 事务边界：受理（含幂等回放）、行抢占与收尾、批次聚合、快照、可见范围、恢复 |
 | `modules/ai_review/tasks.py` | 任务体：只做"取这一行 → 跑流水线 → 写回"，异常按瞬时/永久/未知三类分流 |
 | `modules/ai_review/steps.py` | 阶段注册表 `PIPELINE`（`MATERIAL_PARSE`→`EVIDENCE_EXTRACT`→`MODEL_CALL`→`SCORING`），#11/#12 在此挂实现 |
 | `modules/ai_review/progress.py` | 纯函数出帧：读快照 → 判指纹 → 发 `progress`/`done`/`failed`/心跳；时钟与 sleep 是注入的测试接缝 |
 
-四条约定评审时请重点看：
+五条约定评审时请重点看：
 
 - **抢占靠条件 UPDATE**（`WHERE status IN ('QUEUED','FAILED') AND attempts < max`）而不是分布式锁。
   影响行数 0 就说明别人已在跑，直接放弃——at-least-once 的重复投递因此无害。
@@ -163,6 +165,12 @@ POST /ai-reviews/jobs  →  写 ai_review_jobs + 每份报告一行 ai_review_jo
   阶段重复注册当场抛 `RuntimeError`——静默覆盖会让线上跑的是谁实现无从追查。
 - **恢复只碰确实没人管的行**：`RUNNING` 且超过 `CELERY_ITEM_STALE_AFTER_S` 判为卡死，退回 `QUEUED` 但**保留 `attempts`**
   （否则一批死循环的报告会永远重试下去），再与 `QUEUED`、预算内的 `FAILED` 一起重新投递；已在跑、已成功、预算耗尽的行不动。
+- **#9 的报告解析复用同一套抢占形状，但一个状态推进一个短事务**（`modules/reports/tasks.py`）：领取与写回同样是条件
+  `UPDATE`，解析器却跑在会话之外——#11 的文件解析要访问对象存储、耗时以秒计，把这段留在事务里，连接池会在高峰期被 Worker 占满。
+  退避重投前必须**先把行退回 `SUBMITTED` 再 `self.retry`**：顺序反过来，重投落在别的 Worker 上时那行还是 `PARSING`，
+  领取条件把它挡在外面，这份报告就永远解析不完。未预期异常不重投（只会撞在领取条件上空转），改为停在 `AWAITING_REVIEW`
+  并留一条 `OPEN` 异常行——失败因此看得见，教师点"重新解析"即可重跑。任务参数只有 `report_id`：
+  要解析哪一版写在行上的 `submitted_version` 里，把版本号塞进消息等于造出第二个真相，队列积压时它会先过期。
 
 ## 11. 部署
 
@@ -192,7 +200,7 @@ POST /ai-reviews/jobs  →  写 ai_review_jobs + 每份报告一行 ai_review_jo
 
 ## 12. 测试与 CI
 
-`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验，#5 的 `test_data_models.py`（元数据不变量）与 `test_migrations.py`（迁移重放），#6 的 `test_auth_api.py`（会话生命周期与口令原语）、`test_authz_matrix.py`（三类角色的越权拦截）、`test_users_api.py`（建档改档与留痕），#10 的 `test_review_pipeline.py`（受理、行状态机、聚合与恢复）、`test_task_queue.py`（任务体与 compose 队列漂移）、`test_progress_stream.py`（出帧规则、心跳与超时）、`test_ai_review_jobs_api.py`（四个端点的信封、权限与 SSE 响应头），以及 #8 的 `test_file_storage.py`（SigV4 签名逐字节对照手算向量、TTL 收敛、查询串排序、对象键拒绝、网关故障分类）与 `test_files_api.py`（两种上传策略、PENDING→READY、跨角色可见性矩阵）。除迁移重放外均不依赖 MySQL/Redis/S3，可在任意开发机与 CI 秒级执行。
+`backend/tests/` 覆盖：探针、元信息与模块注册、成功与分页信封、四类错误契约、`request_id` 链路、OpenAPI 快照、配置校验，#5 的 `test_data_models.py`（元数据不变量）与 `test_migrations.py`（迁移重放），#6 的 `test_auth_api.py`（会话生命周期与口令原语）、`test_authz_matrix.py`（三类角色的越权拦截）、`test_users_api.py`（建档改档与留痕），#10 的 `test_review_pipeline.py`（受理、行状态机、聚合与恢复）、`test_task_queue.py`（任务体与 compose 队列漂移）、`test_progress_stream.py`（出帧规则、心跳与超时）、`test_ai_review_jobs_api.py`（四个端点的信封、权限与 SSE 响应头），以及 #8 的 `test_file_storage.py`（SigV4 签名逐字节对照手算向量、TTL 收敛、查询串排序、对象键拒绝、网关故障分类）与 `test_files_api.py`（两种上传策略、PENDING→READY、跨角色可见性矩阵），还有 #9 的 `test_report_state_machine.py`（八值业务边逐状态点名、版本事实、异常标记叠加）、`test_report_parse.py`（按来源登记的接缝、内置结构校验、任务侧的领取与重投顺序）、`test_report_import.py`（整批拒与逐条拒的分界、历史时间戳、批次回放）与 `test_reports_api.py`（十八个端点的信封、角色与归属矩阵、`429` 的 `Retry-After`、静态路径不被 `/{report_id}` 吞）。除迁移重放外均不依赖 MySQL/Redis/S3，可在任意开发机与 CI 秒级执行。
 
 `conftest.py` 的 `db_client` 用 SQLite 内存库顶掉 `get_db`（`StaticPool` 保连接、`@compiles(BigInteger, "sqlite")`
 让自增主键成立），#6 之后三个夹具负责组装身份：`make_user(role)`、`make_class(students=, teachers=)`、
@@ -211,7 +219,7 @@ POST /ai-reviews/jobs  →  写 ai_review_jobs + 每份报告一行 ai_review_jo
 下的 canonical request 手工算成期望签名再逐字符比对——这条线在 CI 里跑，等价于把 `deploy/scripts/s3_check.py`
 的实机结论钉成了单元测试；实机验证（真实 PUT/GET/HEAD + 匿名拒绝）改完签名代码后仍要重跑一次。
 
-`test_data_models.py` 只读 `Base.metadata`，拦住四类漂移：标识符超 MySQL 64 字符上限、JSON 列越出白名单、枚举值不是大写蛇形、外键缺 `ondelete`/`onupdate`；它还会读 `alembic/env.py` 源码，确认每个 `modules/*/models.py` 都被导入（漏导入的表现是"迁移成功但库里没有这张表"）。
+`test_data_models.py` 只读 `Base.metadata`，拦住标识符超 MySQL 64 字符上限、JSON 列越出白名单、枚举值不是大写蛇形、外键缺 `ondelete`/`onupdate`；它还会读 `alembic/env.py` 源码，确认每个 `modules/*/models.py` 都被导入（漏导入的表现是"迁移成功但库里没有这张表"），并逐位比对 #9 迁移里手写的 `reports.status` 词表与模型声明顺序——SQLite 把 ENUM 存成 VARCHAR，库检不出错位。
 
 `test_migrations.py` 需要 `MIGRATION_TEST_URL` 指向一个可丢弃的空 schema，未设置时整体跳过——本地开发库 `eelab` 因此不会被降级。它跑 `upgrade head → check 无漂移 → downgrade base → upgrade head`，并从 DDL 反查外键与索引数量，同时校验双向 `--sql` 渲染。
 
@@ -227,6 +235,7 @@ CI（`.github/workflows/deploy.yml`）：`docker compose config` 校验开发层
 | #6 认证权限 | 已交付：`core/security.py`（原语与判定）、`modules/auth`（会话与身份）、`api/deps.py`（`get_current_user`/`require_roles` 装配点）、`modules/users`（建档、名单范围、角色变更留痕）、`alembic/versions/ff262f8ea87f_auth_sessions.py`；矩阵与 `details` 结构见 [api-conventions.md](api-conventions.md) 第 8 节、[error-codes.md](error-codes.md) |
 | #7/#9/#16/#20 等业务接口 | 鉴权不需要重新发明：注册表默认注入会话依赖，路由级用 `require_roles(...)`，数据级把 `actor.class_ids`/`actor.course_ids` 放进 WHERE，越界返回 403 而不是空列表 |
 | #8 文件服务 | 已交付：`core/storage.py`（标准库 SigV4：`put`/`head`/`presign_put`/`presign_get`，`StorageClient` 协议是测试接缝）、`modules/files/{service,router,schemas,models,errors,deps}.py`、`core/config.py` 的 `S3_` 字段、`alembic/versions/235951d8cbb9_files.py`、`deploy/docker-compose.yml` 的双端点注入；策略与错误码见 [api-conventions.md](api-conventions.md) 第 10 节、[error-codes.md](error-codes.md)。**下游不要自己拼签名地址**：业务模块要落文件就存 `file_id`，读取判定调 `FileService.readable(actor, file_id)`，取用地址只经 `signed_link` |
+| #9 报告提交与版本 | 已交付：`modules/reports/{service,router,schemas,models,errors,tasks}.py` 与 `parsing.py`（按**来源**登记的解析接缝）、`core/config.py` 的 `REPORT_` 字段、`worker.py` 的 `TASK_PROCESS_SUBMISSION → default`、`alembic/versions/b7e91f4d2a6c_report_submission.py`；状态机/幂等/限流/导入两层闸门见 [api-conventions.md](api-conventions.md) 第 13 节，十三个错误码见 [error-codes.md](error-codes.md)。**#11 只需登记解析器**：`@register(ReportSource.IMPORTED)` 里读 `report_versions.file_id` 并把结构回填进 `content`，不改状态机也不往 `status` 加值（异常是 `report_anomalies` 上的标记）；重试预算复用 `CELERY_MAX_RETRIES`/`CELERY_RETRY_BACKOFF_S`/`CELERY_RETRY_MAX_BACKOFF_S` |
 | #10 异步与进度 | 已交付：`worker.py`（两条队列与 `task_routes`）、`core/queue.py`（broker 就绪检查）、`modules/ai_review/{service,tasks,steps,progress,router,schemas,errors}.py`、`deploy/nginx.conf` 的 SSE location、`deploy/docker-compose.yml` 的 worker 命令；契约见 [api-conventions.md](api-conventions.md) 第 9 节。**没有新表，因此没有迁移**——批次与行由 #5 建好 |
 | #11/#12 评阅流水线 | 挂接缝就行：`modules/ai_review/steps.py::PIPELINE` 注册阶段实现（`register_stage` 装饰器，重复注册当场报错），瞬时故障抛 `StepTransientError` 交给退避、永久故障抛 `StepPermanentError` 并带上入库的 `FailureReason`。阶段耗时变长时调 `CELERY_ITEM_STALE_AFTER_S`，别改重试次数 |
 | #12 AI 适配层 | `core/config.py` 的 `AI_` 字段、新增适配层包、调用日志与成本记录 |

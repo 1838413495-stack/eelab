@@ -84,6 +84,18 @@ class Settings(BaseSettings):
     s3_proxy_max_bytes: int = 5 * 1024 * 1024
     s3_max_upload_bytes: int = 200 * 1024 * 1024
 
+    # #9：报告编写与提交的窗口参数。自动保存走"最小间隔 + 合并窗口"两个数：前者挡住
+    # 编辑器抖动打爆数据库，后者决定草稿版本多久才切一次新的，两者都可以独立调。
+    report_draft_min_interval_s: int = 2
+    report_draft_snapshot_interval_s: int = 300
+    # 正文按序列化后的字节数计；编辑器的富文本块本身远小于此，超了就是贴进了大段 base64。
+    report_content_max_bytes: int = 1 * 1024 * 1024
+    # "重复提交"的两条判据：间隔过短，或正文高度相似（0–1，字符二元组 Dice 系数）。
+    report_duplicate_window_s: int = 120
+    report_duplicate_similarity: float = 0.90
+    # 单次批量导入的条数上限；历史报告导入是教师手动挑选文件，不追求大批量吞吐。
+    report_import_max_items: int = 100
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

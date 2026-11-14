@@ -23,16 +23,20 @@ MAX_PAGE_SIZE = 100
 DEFAULT_PAGE_SIZE = 20
 
 
-def _utc_millis(value: datetime) -> str:
+def utc_millis_text(value: datetime) -> str:
     """接口规范第 5 节：ISO 8601 UTC、毫秒精度、以 ``Z`` 结尾。
 
     pydantic 默认按微秒位数省略尾零（``...17Z`` / ``...17.500000Z``），不满足固定宽度。
+    响应体外还有 ``AppError.details``——它走 ``json.dumps`` 而不是 pydantic 序列化，
+    装时间时调用同一个函数，两处才不会出现两种写法。
     """
     stamp = value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.")
     return f"{stamp}{value.microsecond // 1000:03d}Z"
 
 
-UtcDatetime = Annotated[datetime, PlainSerializer(_utc_millis, return_type=str, when_used="json")]
+UtcDatetime = Annotated[
+    datetime, PlainSerializer(utc_millis_text, return_type=str, when_used="json")
+]
 
 
 class ApiResponse[T](BaseModel):

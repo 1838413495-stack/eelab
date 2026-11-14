@@ -23,6 +23,7 @@ from app.core.security import ROLE_STUDENT, ROLE_TEACHER, CurrentUser
 from app.modules.ai_review import steps, tasks
 from app.modules.ai_review.models import AiReviewJobItem, JobItemStatus, JobStage, JobStatus
 from app.modules.ai_review.service import TASK_REVIEW_ITEM, TASK_RUN_JOB, AiReviewService
+from app.modules.reports.service import TASK_PROCESS_SUBMISSION
 from app.worker import CONSUMED_QUEUES, TASK_QUEUES, celery_app
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -114,10 +115,12 @@ def _row(scene, item_id: int | None = None) -> AiReviewJobItem:
 
 
 def test_every_routed_task_name_is_registered() -> None:
+    # 自动发现是惰性的，这里走 Worker 启动时的同一个入口，否则断言只覆盖"恰好被导入过"的模块。
+    celery_app.loader.import_default_modules()
     registered = set(celery_app.tasks)
     # 路由表的键写错一个字母，任务会被投进没人消费的队列然后静默卡死，只能靠断言挡住。
     assert TASK_QUEUES.keys() <= registered
-    assert {TASK_RUN_JOB, TASK_REVIEW_ITEM} == set(TASK_QUEUES)
+    assert {TASK_RUN_JOB, TASK_REVIEW_ITEM, TASK_PROCESS_SUBMISSION} == set(TASK_QUEUES)
 
 
 def test_worker_consumes_every_declared_queue() -> None:

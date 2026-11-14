@@ -30,6 +30,24 @@ EXPECTED_PATHS = {
     "/api/v1/files/uploads/{upload_id}/complete",
     "/api/v1/files/{file_id}/download-url",
     "/api/v1/files/{file_id}/preview-url",
+    # #9：报告编写与提交、教师侧状态推进、导入与集中视图、版本与轨迹
+    "/api/v1/reports",
+    "/api/v1/reports/{report_id}",
+    "/api/v1/reports/{report_id}/draft",
+    "/api/v1/reports/{report_id}/submit",
+    "/api/v1/reports/{report_id}/withdraw",
+    "/api/v1/reports/{report_id}/rollback",
+    "/api/v1/reports/{report_id}/return",
+    "/api/v1/reports/{report_id}/confirm",
+    "/api/v1/reports/{report_id}/reparse",
+    "/api/v1/reports/{report_id}/versions",
+    "/api/v1/reports/{report_id}/versions/{version}",
+    "/api/v1/reports/{report_id}/events",
+    "/api/v1/reports/import",
+    "/api/v1/reports/import/batches/{batch_id}",
+    "/api/v1/reports/anomalies",
+    "/api/v1/reports/anomalies/{anomaly_id}/resolve",
+    "/api/v1/reports/roster-gaps",
 }
 
 
