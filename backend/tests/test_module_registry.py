@@ -16,7 +16,12 @@ SERVICE_FACTORIES = {
     "ai_review": "get_ai_review_service",
     "review": "get_review_service",
     "grades": "get_grade_service",
+    "files": "get_file_service",
 }
+
+# 除 db 之外还需要协作对象的工厂；files 的存储客户端在测试里必须是假的，
+# 否则这条底座用例会真的去连 S3 网关。
+FACTORY_EXTRA_ARGS = {"files": {"storage": SimpleNamespace()}}
 
 
 def test_registry_covers_all_planned_modules() -> None:
@@ -40,7 +45,7 @@ def test_each_module_registers_its_service_dependency() -> None:
     for spec in MODULES:
         deps = importlib.import_module(f"app.modules.{spec.name}.deps")
         factory = getattr(deps, SERVICE_FACTORIES[spec.name])
-        service = factory(session)  # type: ignore[arg-type]
+        service = factory(session, **FACTORY_EXTRA_ARGS.get(spec.name, {}))  # type: ignore[arg-type]
         assert service.db is session
 
 
