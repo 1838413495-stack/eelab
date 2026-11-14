@@ -10,7 +10,7 @@
   body { background: var(--eelab-color-neutral-bg-layout); }
   .login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(420px, 46%) minmax(0, 1fr); }
 
-  /* 左侧：静态功能说明，不使用渐变、噪点或装饰动画。 */
+  /* 左侧：静态功能说明，不使用彩色背景或装饰动画。 */
   .login-context {
     display: flex; flex-direction: column;
     padding: 48px 56px;
@@ -254,7 +254,7 @@
     if (!ok) { (account.value.trim() ? password : account).focus(); return; }
 
     busy = true; submitBtn.disabled = true;
-    submitLabel.innerHTML = '<span class="spin" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span>正在识别身份…';
+    submitLabel.innerHTML = '<span class="spin" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span>正在登录…';
 
     setTimeout(function () {
       var user = USERS[account.value.trim()];

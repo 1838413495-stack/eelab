@@ -31,10 +31,14 @@ const STATIC_ROWS = [
   { key: "exp01", title: "实验 01 · 基本放大电路", meta: "第 4 周 · 10-18 评阅", status: ["已评阅", "92 / 100"], due: "10 月 7 日", dueSub: "23:59 · 已截止", action: "查看反馈 →", cls: "done" },
 ];
 
+const ICON_CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>';
+const ICON_PENDING = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>';
+const ICON_SUBMITTED = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="12" cy="12" r="5"/></svg>';
+
 const STATUS_ICON = {
-  todo: '<span class="check-icon todo">○</span>',
-  submitted: '<span class="check-icon todo" style="border-style:solid;color:var(--eelab-color-neutral-text-secondary)">●</span>',
-  done: '<span class="check-icon done">✓</span>',
+  todo: `<span class="check-icon todo">${ICON_PENDING}</span>`,
+  submitted: `<span class="check-icon todo">${ICON_SUBMITTED}</span>`,
+  done: `<span class="check-icon done">${ICON_CHECK}</span>`,
 };
 
 function statusTag(cls, text) {
@@ -190,7 +194,7 @@ function freeSectionHtml(f) {
 }
 function checkItemHtml(c) {
   return `<div class="check-item ${c.done ? "" : "missing"}" data-id="${c.id}">
-    <span class="check-icon ${c.done ? "done" : "todo"}">${c.done ? "✓" : "○"}</span>
+    <span class="check-icon ${c.done ? "done" : "todo"}">${c.done ? ICON_CHECK : ICON_PENDING}</span>
     <span style="flex:1">${c.label}${c.done ? ' <span class="tag tag-green" style="margin-left:6px">已完成</span>' : ' <span class="tag tag-warning" style="margin-left:6px">还差这一项</span>'}</span>
     <button class="btn btn-ghost btn-sm" data-locate="${CHECK_TARGET[c.id]}">定位</button>
     ${c.done ? "" : `<button class="btn btn-soft btn-sm" data-upload="${c.id}">上传（模拟）</button>`}
@@ -279,7 +283,7 @@ function renderSuccess() {
   const r5 = s.student.reports.exp05;
   app.innerHTML = `
     <div class="card" style="max-width:560px;margin:48px auto;padding:32px;text-align:center">
-      <span class="check-icon done" style="width:40px;height:40px;font-size:20px;margin:0 auto 12px">✓</span>
+      <span class="check-icon done" style="width:40px;height:40px;margin:0 auto 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span>
       <h2 style="margin:0 0 8px">提交成功</h2>
       <p class="secondary" style="margin:0 0 4px">实验 05 · 共射放大电路已于 ${r5.submittedAt} 提交</p>
       <p class="muted" style="margin:0 0 20px;font-size:13px">当前状态：已提交 · 解析中。系统解析完成后进入教师评阅，结果发布后会在列表中显示。</p>
