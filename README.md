@@ -8,8 +8,8 @@
 
 后端工程骨架与统一接口规范（issue #4）已落地：`backend/` 提供 FastAPI 模块化单体基座、统一响应与错误契约、健康检查、Alembic 与 Celery 接缝，接口契约见 `docs/`。
 部署与运维基线（issue #18 · P0 收口）已落地：`deploy/` 一键拉起 MySQL/Redis/SeaweedFS 对象存储/迁移/API/Worker/Nginx 开发环境，区分开发与生产两层，并配齐备份恢复与规模基线脚本。
-后端已交付 #5 数据模型、#6 认证与角色权限、#8 文件服务（上传策略与签名地址）、#10 评阅任务队列与 SSE 进度；
-前端、课程与报告业务接口、AI 评阅实现（#11–#15）尚未开始。
+后端已交付 #5 数据模型、#6 认证与角色权限、#8 文件服务（上传策略与签名地址）、#10 评阅任务队列与 SSE 进度；前端设计系统与 Ant Design 主题（issue #33）已作为独立交付就绪，接入方式见 `docs/design-system.md`。
+正式前端、课程与报告业务接口、AI 评阅实现（#11–#15）尚未开始。
 
 ## 文档
 
@@ -20,6 +20,7 @@
 | [docs/api-conventions.md](docs/api-conventions.md) | REST 接口规范（信封、错误码、分页、SSE 预留） |
 | [docs/api-contract-draft.md](docs/api-contract-draft.md) | 各模块端点契约草案 v0 |
 | [docs/data-model.md](docs/data-model.md) | 数据模型基线：表清单、JSON 白名单、迁移规则与下游接缝 |
+| [docs/design-system.md](docs/design-system.md) | 三端设计系统、Ant Design 主题、组件状态与可访问性基线 |
 | [docs/error-codes.md](docs/error-codes.md) | 错误码登记与命名规则 |
 | [docs/api/openapi.json](docs/api/openapi.json) | 自动生成的 OpenAPI 契约快照 |
 | [deploy/README.md](deploy/README.md) | 本地一键拉起、存储契约、备份恢复与规模基线 |
@@ -69,6 +70,7 @@
 ```
 eelab/
 ├── frontend/   # React 前端（学生 / 教师 / 管理员端）—— 待开发
+├── design/     # 三端设计 token、AntD 主题与组件预览 —— 已就绪（issue #33）
 ├── backend/    # FastAPI 业务服务 —— 骨架与接口契约已就绪（issue #4）
 ├── ai/         # AI 适配层与评阅服务模块 —— 待开发
 ├── deploy/     # Docker Compose / Nginx 部署配置 —— 编排、存储与备份基线已就绪（issue #18）
