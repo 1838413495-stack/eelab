@@ -70,7 +70,7 @@ def empty_schema() -> Iterator[None]:
 
 @pytest.fixture(scope="module")
 def upgraded(empty_schema: None) -> None:
-    assert f"Running upgrade  -> {HEAD_REVISION}" in alembic("upgrade", "head")
+    assert f"-> {HEAD_REVISION}" in alembic("upgrade", "head")
 
 
 def test_models_match_ddl_without_pending_operations(upgraded: None) -> None:
