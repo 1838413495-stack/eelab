@@ -26,7 +26,8 @@ qoder-trail/                    # 留痕包，规范 + 条目 + 证据 + 查看�
 ├── sessions/                 # 会话导出骨架（由 qoder_session_export.py 生成）
 │   ├── <sessionId>.skeleton.jsonl
 │   └── <sessionId>.summary.md
-├── receipts/                 # 部署与外部回执
+├── receipts/                 # 部署与外部回执，字段口径见 receipts/README.md
+│   ├── README.md             # 回执命名与必填字段
 │   └── sites-<YYYYMMDD>.json  # Qoder Sites 发布：站点名、operation id、预览 URL、时间戳
 ├── qoder_session_export.py   # 导出会话骨架、算链指纹
 └── qoder_trail_check.py      # 第 8 节七条规则的校验器
@@ -83,6 +84,7 @@ receipt: null                  # phase=deploy 时必填，指向 receipts/ 下�
 字段规则：
 
 - `id` 永不复用，历史条目**只追加不修改**。写错了就追加一条更正条目并 `refs` 指回。
+- `pr` 与 `commits` 只写条目落地那一刻已存在的锚点。条目先于 PR 落地时**不回改旧条目**，改由后续条目带上 PR 编号与此前 commit 的短 SHA，把链补上——宁可多一条条目，也不要让已入账的条目变成会动的东西。
 - `export.chain` 是骨架**前 `records` 条记录**的折叠指纹。会话是活的，条目落地前跑一次导出并冻结这四个数字；此后不追改。同一条会话的后续条目引用同一份骨架文件、写更大的 `records`，前缀指纹不受影响，因此历史条目永远有效。
 - `verify` 至少一项，且必须是别人克隆仓库后能直接执行的命令。写不出可重跑命令的验证不算验证。
 - `judgment` 是本规范存在的理由：它记录的是人的判断，包括**驳回 AI 产出**的部分。空着等于承认没有审阅。
@@ -107,7 +109,7 @@ git commit -m "frontend: 落地 Vite 工程骨架与请求层（#19）" \
 3. 用导出 JSON 里的真实数字填一条 `TRAIL.md` 条目。
 4. commit 带 `Qoder-Session` / `Qoder-Trail` trailer。
 5. PR 按后端线四段格式写正文，尾注追加 `留痕：T000N`。
-6. 部署后把 Sites 回执落进 `receipts/`，补一条 `phase: deploy` 条目。
+6. 部署后把 Sites 回执落进 `receipts/`，补一条 `phase: deploy` 条目；字段与命名按 [receipts/README.md](receipts/README.md)，没有真回执就不写 deploy 条目。
 
 ## 7. 脱敏红线
 

@@ -197,4 +197,91 @@ commits: []
 receipt: null
 ```
 
-搬家后的查看路径：`python qoder-trail/qoder_trail_check.py --root .` 看总账，`qoder-trail/TRAIL.md` 读条目，`qoder-trail/sessions/` 比对骨架，`qoder-trail/receipts/` 留部署回执（尚无 deploy 条目）。对大赛要求的实际缺口不在目录，而在两条：全部条目的 `pr`/`commits` 仍是空的，以及部署侧还没有任何 `phase: deploy` 条目与回执。
+搬家后的查看路径：`python qoder-trail/qoder_trail_check.py --root .` 看总账，`qoder-trail/TRAIL.md` 读条目，`qoder-trail/sessions/` 比对骨架，`qoder-trail/receipts/` 留部署回执（尚无 deploy 条目）。对大赛要求的实际缺口不在目录，而在两条：全部条目的 `pr`/`commits` 仍是空的，以及部署侧还没有任何 `phase: deploy` 条目与回执。这两条分别由 T0005 与 T0006 收口。
+
+追加 T0004 之后又跑了一次导出，骨架从 267 条涨到 352 条；涨完之后 T0004 的前 267 条前缀指纹仍然复现 `6a39fb4b…`，这是前缀折叠语义第一次在真数据上被验证，而不只是设计时的推测。
+
+---
+
+## T0005 · 把条目挂到 PR 与 commit 上
+
+```yaml
+id: T0005
+ts: 2026-11-14T10:29:10Z
+line: B
+issue: null
+refs: [54, T0001, T0002, T0003, T0004]
+phase: review
+intent: 让 T0001–T0004 有可反查的外部锚点：推送到已开的 PR #54，并把 PR 与 commit 记进条目
+session: df3383fb-83f3-4b0e-bdef-b86bbe6237ef
+export:
+  records: 352
+  chain: cd036d86073cd1945e881e43e69d44718193024f030c1913b7ac6dfad5e23408
+  prompts: 4
+  toolCalls: 110
+outputs:
+  - qoder-trail/TRAIL.md
+  - qoder-trail/README.md
+  - qoder-trail/sessions/df3383fb-83f3-4b0e-bdef-b86bbe6237ef.skeleton.jsonl
+  - qoder-trail/sessions/df3383fb-83f3-4b0e-bdef-b86bbe6237ef.summary.md
+verify:
+  - cmd: git show -s --format='%(trailers:key=Qoder-Trail,valueonly=true,only=true)' 29623abd39f48df5b600957f3eac5dd6f701e01e
+    result: T0003 与 T0004 两行 trailer，评审从 commit 反查条目不依赖本规范的文字
+  - cmd: python qoder-trail/qoder_trail_check.py --root . --since 0ecdba338034c012f2f4902ac3586f7f889c9afc --until 29623abd39f48df5b600957f3eac5dd6f701e01e
+    result: 错误 0、告警 0，规则6 对 bd9d11d 与本 commit 的 trailer 全部解析到条目
+  - cmd: git merge-base --is-ancestor 29623abd39f48df5b600957f3eac5dd6f701e01e origin/feat/qoder-trail
+    result: 退出码 0，条目引用的 commit 确实在远端分支上，不是本地自说自话
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 6，错误 0
+judgment:
+  - PR 编号与 commit 只写进新条目，不回改 T0001–T0004 的空 `pr`/`commits`：已入账条目一旦被编辑就不再是"当时说了什么"的证据；这条口径同步写进 README 第 4 节，避免下一个人顺手回填
+  - 沿用已开的 PR #54 而不是为搬家另开 PR：分支没变、评审上下文还在原处，拆成两条 PR 会让同一件事有两个讨论现场
+  - 规则6 只在 `--since`/`--until` 都是完整 40 位 SHA 时才真正执行，传短 SHA 会退化为"跳过 + 告警"。第一次用短 SHA 跑出一屏绿时容易误判成 trailer 校验通过，因此本条目的 verify 一律写完整 SHA
+  - PR 正文里的 `scripts/qoder_session_export.py`、`docs/qoder-trail/` 等描述随搬家失效，处理方式是重写正文而不是在条目流里追加一段更正：PR 是活文档，append-only 约束只加在条目流上
+pr: 54
+commits: [29623ab]
+receipt: null
+```
+
+与 T0006 共用同一次导出快照（`records: 352`）：两条条目落在同一个 commit，冻结点也只有一个，不必为第二条再导一次。
+
+---
+
+## T0006 · 部署回执口径与"今天没有部署证据"
+
+```yaml
+id: T0006
+ts: 2026-11-14T10:29:10Z
+line: B
+issue: 19
+refs: [54, T0004]
+phase: dev
+intent: 定下 receipts/ 的字段与命名口径，并把"部署留痕当前为零"写成事实而不是空缺
+session: df3383fb-83f3-4b0e-bdef-b86bbe6237ef
+export:
+  records: 352
+  chain: cd036d86073cd1945e881e43e69d44718193024f030c1913b7ac6dfad5e23408
+  prompts: 4
+  toolCalls: 110
+outputs:
+  - qoder-trail/receipts/README.md
+  - qoder-trail/README.md
+  - qoder-trail/TRAIL.md
+verify:
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 6，错误 0，规则5 因无 deploy 条目而不触发
+  - cmd: git ls-files qoder-trail/receipts
+    result: 只有 qoder-trail/receipts/README.md 一个文件，目录里没有任何伪造回执
+  - cmd: python -c "import glob;print(sorted(glob.glob('qoder-trail/receipts/*.json')))"
+    result: 空列表，部署条目与回执同时缺席是可核对的事实
+judgment:
+  - 本账号的 Qoder Sites 在 owned 与 shared 两个 scope 下都是 0 个站点，唯一现成可发的静态页是队友提交的门户 `site/web`；由 B 的账号替他人发布，归属和下架都说不清，因此不拿它凑一条 deploy 留痕
+  - 拒绝用"部署规划"冒充"部署证据"：receipts/README.md 明写只收已发生的事实，且 `checks[].expect` 必须写可观察现象（状态码、页面标题、接口字段）而不写"部署成功"
+  - 规则5 只能证明回执文件存在，证明不了它是真的。真伪靠 `previewUrl` 当场可访、`operationId` 对回 Qoder、`source.commit` 可解析三条交叉验证——这个能力边界写进 receipts/README.md 末段，不留给评审自己琢磨
+  - 部署留痕留到 #19 前端自己可发时真落回执，接受"作品帖里部署部分暂时是空的"这个代价，而不是先造一个看起来完整的目录
+pr: 54
+commits: []
+receipt: null
+```
+
+`receipts/README.md` 定的是三件事：回执命名（`sites-*` / `ci-*` / `manual-*`）、必填字段（`siteId` 与 `operationId` 缺一不可，`source.commit` 必须是可解析的完整 SHA）、以及 deploy 条目该带哪两条 verify 命令。等 #19 部署完成，落进来的是真 JSON 回执加一条 `phase: deploy` 条目，而不是把这份口径文档当成证据。
