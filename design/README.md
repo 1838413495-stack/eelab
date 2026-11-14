@@ -10,7 +10,7 @@ design/
 ├── tokens.ts            # 类型化导出 + 角色/状态元数据
 ├── antd-theme.ts        # Ant Design 6 ThemeConfig
 ├── tokens.css           # 由 tokens.json 生成，勿手改
-├── global.css           # 排版、焦点、容器、表格滚动、触摸基线
+├── global.css           # 排版、焦点与桌面端容器基线
 ├── scripts/
 │   ├── build-tokens-css.mjs
 │   └── check-contrast.mjs

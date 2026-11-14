@@ -1,4 +1,4 @@
-/* EELab 全局基线：字体、焦点、窄屏、触摸目标与减弱动效。依赖 tokens.css。 */
+/* EELab 全局基线：字体、焦点与减弱动效。依赖 tokens.css。 */
 
 *,
 *::before,
@@ -77,7 +77,6 @@ video {
   top: var(--eelab-space-3);
 }
 
-/* 页面容器：桌面 24px、平板 16px、窄屏 12px 内边距。 */
 .eelab-container {
   width: 100%;
   max-width: var(--eelab-layout-content-max);
@@ -89,47 +88,15 @@ video {
   max-width: var(--eelab-layout-reading-max);
 }
 
-@media (max-width: 991px) {
-  .eelab-container {
-    padding-inline: var(--eelab-layout-page-padding-compact);
-  }
-}
-
-@media (max-width: 575px) {
-  .eelab-container {
-    padding-inline: var(--eelab-layout-page-padding-narrow);
-  }
-}
-
-/* 自适应卡片网格：不依赖固定列数，320px 宽度下自动单列。 */
 .eelab-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: var(--eelab-space-4);
-}
-
-/* 宽表格在窄屏内横向滚动，避免整页出现横向滚动条。 */
-.eelab-table-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
 }
 
 /* 成绩、测量值与编号使用等宽数字，避免列跳动。 */
 .eelab-num {
   font-variant-numeric: tabular-nums;
-}
-
-/* 触摸设备上保证基础控件不少于 44px 高。 */
-@media (pointer: coarse) {
-  .ant-btn,
-  .ant-input,
-  .ant-input-affix-wrapper,
-  .ant-select-single .ant-select-selector,
-  .ant-picker,
-  .ant-input-number {
-    min-height: var(--eelab-layout-touch-target);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
