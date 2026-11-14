@@ -15,6 +15,7 @@ from app.modules.ai_review.models import (
     JobStage,
     JobStatus,
     ResultStatus,
+    ScoreVerdict,
     UncertaintySeverity,
     UncertaintyStatus,
 )
@@ -366,6 +367,22 @@ class EvidenceRecordRead(BaseModel):
     created_at: datetime
 
 
+class DimensionScoreRead(BaseModel):
+    """维度建议分（docs/evidence-schema.md 第 4 节）。
+
+    ``evidence_ids`` / ``uncertainty_ids`` 由服务端按 ``dimension_id`` 反查组装；
+    ``verdict=NEEDS_HUMAN_REVIEW`` 时 ``score`` 必须是 ``null``，前端不许显示成 0 分。
+    """
+
+    dimension_id: int
+    score: Decimal | None
+    confidence: Decimal | None
+    verdict: ScoreVerdict
+    rationale: str | None
+    evidence_ids: list[int] = Field(default_factory=list)
+    uncertainty_ids: list[int] = Field(default_factory=list)
+
+
 class UncertaintyRecordRead(BaseModel):
     id: int
     result_id: int
@@ -401,8 +418,10 @@ class EvidenceAnalysisResultRead(BaseModel):
     report_version: int
     rubric_version_id: int
     status: ResultStatus
+    suggested_total_score: Decimal | None = None
     overall_confidence: Decimal | None
     summary: str | None
+    scores: list[DimensionScoreRead] = Field(default_factory=list)
     evidences: list[EvidenceRecordRead]
     uncertainties: list[UncertaintyRecordRead]
     verification: NumericVerificationSummary | None = None

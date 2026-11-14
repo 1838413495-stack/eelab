@@ -1,0 +1,145 @@
+/* EELab 原型共享状态：localStorage 持久化，三端页面读写同一份数据。 */
+(function () {
+  const KEY = "eelab-proto-v2";
+
+  const seed = function () {
+    return {
+      student: {
+        reports: {
+          exp05: {
+            title: "实验 05 · 共射放大电路", week: "第 10 周 · 11-12 实验",
+            due: "11 月 18 日 23:59", dueShort: "11 月 18 日", rest: "还剩 4 天",
+            status: "draft", submittedAt: null,
+            checklist: [
+              { id: "qpoint", label: "静态工作点测量数据", done: true },
+              { id: "noload", label: "空载输出波形截图", done: true },
+              { id: "load", label: "负载输出波形截图", done: false },
+              { id: "conclusion", label: "数据分析与结论", done: true },
+            ],
+            templateVersion: 2,
+            lastSavedAt: "15:02",
+            sections: [
+              { key: "sec-aim", title: "一、实验目的与原理", blocks: [
+                { id: "blk-aim-text", kind: "text", state: "editing", locked: true, text: "掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响。" },
+              ] },
+              { key: "sec-qpoint", title: "二、静态工作点测量", blocks: [
+                { id: "blk-qpoint-text", kind: "text", state: "editing", locked: true, text: "UB=2.91V，UC=6.08V，UE=2.24V，UCE=3.84V，与理论估算基本一致。" },
+                { id: "blk-qpoint-table", kind: "table", state: "preview", locked: true, caption: "静态工作点测量", head: ["测量点", "UB/V", "UC/V", "UE/V", "UCE"], rows: [["Q1", "2.91", "6.08", "2.24", "3.84"], ["Q2", "2.88", "6.12", "2.21", ""]] },
+              ] },
+              { key: "sec-wave", title: "三、仿真与波形", blocks: [
+                { id: "blk-wave-text", kind: "text", state: "editing", locked: true, text: "空载输出波形见下图。" },
+                { id: "blk-wave-code", kind: "code", state: "preview", free: true, lang: "python", code: "import numpy as np\nt = np.linspace(0, 2e-3, 400)\nu_in = 0.01 * np.sin(2 * np.pi * 1000 * t)\nu_out = -95 * u_in  # 空载增益约 -95" },
+                { id: "blk-wave-noload", kind: "waveform", state: "preview", locked: true, variant: "noload", caption: "空载输出波形", file: { name: "waveform-noload.png", size: "248 KB" }, checklistId: "noload" },
+                { id: "blk-wave-load", kind: "waveform", state: "empty", locked: true, variant: "load", caption: "负载输出波形", file: null, checklistId: "load" },
+              ] },
+              { key: "sec-conc", title: "四、数据分析与结论", blocks: [
+                { id: "blk-conc-text", kind: "text", state: "editing", locked: true, text: "空载电压增益 Au≈-95，与理论值 -100 接近。" },
+                { id: "blk-conc-formula", kind: "formula", state: "preview", free: true, src: "A_u = -\\frac{\\beta (R_c \\parallel R_L)}{r_{be}} \\approx -100" },
+              ] },
+            ],
+            aux: [
+              { id: "aux-unit", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "数据单位", num: "table", label: "的 UCE 列未标注单位（V）", status: "open", ignoredAt: null },
+              { id: "aux-empty", sectionKey: "sec-qpoint", blockId: "blk-qpoint-table", kind: "表格完整性", num: "table", label: "存在空单元格（Q2 · UCE）", status: "open", ignoredAt: null },
+              { id: "aux-caption", sectionKey: "sec-wave", blockId: "blk-wave-noload", kind: "格式", num: "figure", label: "图注未注明仿真条件（空载/负载）", status: "open", ignoredAt: null },
+            ],
+            freeSections: [
+              { key: "free-err", title: "五、误差讨论", text: "电阻温漂与仪表读数误差是主要来源，后续可用温度补偿方案验证。" },
+            ],
+          },
+          exp04: {
+            title: "实验 04 · 差分放大电路", week: "第 9 周 · 11-12 退回",
+            due: "11 月 16 日 23:59", dueShort: "11 月 16 日", rest: "还剩 2 天",
+            status: "returned", returnedAt: "11-12",
+            annotations: [
+              { section: "二、静态工作点测量", text: "Q2 的 UCE 与理论值偏差超过 20%，请核对测量记录，或在报告中说明原因。" },
+              { section: "四、数据分析与结论", text: "结论没有回应「差分增益与单端增益的关系」，请补充分析。" },
+            ],
+          },
+        },
+      },
+      teacher: {
+        dims: [
+          { id: "d1", name: "原理掌握与方案设计", max: 25 },
+          { id: "d2", name: "实验实施与数据完整性", max: 25 },
+          { id: "d3", name: "结果分析与问题解决", max: 20 },
+          { id: "d4", name: "综合应用与工程实践", max: 15 },
+          { id: "d5", name: "报告规范与科学表达", max: 15 },
+        ],
+        queue: [
+          { id: "linxiao", name: "林晓", exp: "实验 05 · 共射放大电路", submittedAt: "11-14 09:12", onTime: true,
+            focus: { kind: "gap", text: "证据缺口：缺负载波形" }, ai: { d1: 22, d2: 19, d3: 16, d4: 13, d5: 12 },
+            rationale: {
+              d2: "报告中只有空载输出波形，缺少带载波形，带载增益无法核验，扣 6 分。",
+              d3: "数据分析只对比了理论值，未讨论波形失真的原因。",
+            },
+            gap: { title: "缺负载波形", body: "学生只提交了空载输出波形，无法核验带载增益。缺口已定位到原文第三部分。", anchor: "sec-wave" },
+            status: "pending", draft: null, published: null },
+          { id: "sutong", name: "苏雨桐", exp: "实验 05 · 共射放大电路", submittedAt: "11-13 22:40", onTime: true,
+            focus: { kind: "uncertain", text: "不确定项 2 处" }, ai: { d1: 21, d2: 20, d3: 15, d4: 12, d5: 12 },
+            rationale: { d3: "失真原因分析引用了一篇无法打开的链接，真实性待核。", d5: "数据表格单位标注不全。" },
+            gap: null, status: "pending", draft: null, published: null },
+          { id: "zhao", name: "赵启铭", exp: "实验 05 · 共射放大电路", submittedAt: "11-12 20:15", onTime: true,
+            focus: { kind: "gap", text: "证据缺口：缺静态工作点数据" }, ai: { d1: 22, d2: 20, d3: 16, d4: 14, d5: 13 },
+            rationale: { d2: "静态工作点表格为空，偏置合理性无法判断。" },
+            gap: { title: "缺静态工作点数据", body: "第二部分数据表为空，无法判断偏置设置是否合理。", anchor: "sec-qpoint" },
+            status: "pending", draft: null, published: null },
+          { id: "chen", name: "陈以恒", exp: "实验 05 · 共射放大电路", submittedAt: "11-14 08:57", onTime: false,
+            focus: { kind: "none", text: "无" }, ai: { d1: 20, d2: 19, d3: 15, d4: 13, d5: 11 },
+            rationale: {}, gap: null, status: "pending", draft: null, published: null },
+          { id: "han", name: "韩俊", exp: "实验 05 · 共射放大电路", submittedAt: "11-13 21:03", onTime: true,
+            focus: { kind: "none", text: "无" }, ai: { d1: 23, d2: 21, d3: 17, d4: 14, d5: 13 },
+            rationale: {}, gap: null, status: "pending", draft: null, published: null },
+        ],
+      },
+      admin: {
+        courses: [
+          { id: "ee201-2", name: "模拟电子技术", code: "EE201", cls: "电子信息工程 2 班", teacher: "陈老师", students: 48, status: "进行中",
+            issue: { kind: "ungrouped", level: "tip", text: "2 名学生未分组", impact: "不影响提交，可学期内处理", resolved: false } },
+          { id: "ee201-1", name: "模拟电子技术", code: "EE201", cls: "电子信息工程 1 班", teacher: "刘老师", students: 46, status: "进行中", issue: null },
+          { id: "ee203", name: "数字电子技术", code: "EE203", cls: "通信工程 1 班", teacher: "王老师", students: 50, status: "进行中",
+            issue: { kind: "inactive", level: "tip", text: "1 名教师账号未激活", impact: "该教师暂时无法登录", resolved: false } },
+          { id: "ee101", name: "电路分析基础", code: "EE101", cls: "电子信息工程 3 班", teacher: "孙老师", students: 44, status: "已结课", issue: null },
+          { id: "ee305", name: "高频电子线路", code: "EE305", cls: "通信工程 2 班", teacher: null, students: 0, status: "未开始",
+            issue: { kind: "no-teacher", level: "risk", text: "未指派任课教师", impact: "课程无法运行，需立即处理", resolved: false } },
+        ],
+      },
+    };
+  };
+
+  let memoryFallback = null;
+  function read() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* file:// 等场景降级为内存 */ }
+    if (memoryFallback) return memoryFallback;
+    memoryFallback = seed();
+    return memoryFallback;
+  }
+  function write(s) {
+    memoryFallback = s;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 同上 */ }
+  }
+
+  window.EELab = {
+    load: read,
+    save: write,
+    reset() { memoryFallback = seed(); try { localStorage.removeItem(KEY); } catch (e) {} },
+    findReport(id) { return read().teacher.queue.find((r) => r.id === id); },
+    saveReport(id, patch) {
+      const s = read();
+      const r = s.teacher.queue.find((x) => x.id === id);
+      if (r) Object.assign(r, patch);
+      write(s);
+      return r;
+    },
+    toast(msg) {
+      let el = document.querySelector(".toast");
+      if (!el) { el = document.createElement("div"); el.className = "toast"; document.body.appendChild(el); }
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    },
+  };
+})();

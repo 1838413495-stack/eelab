@@ -19,6 +19,18 @@ EXPECTED_PATHS = {
     "/api/v1/users",
     "/api/v1/users/{user_id}",
     "/api/v1/users/{user_id}/role",
+    # #7：课程、教学班与实验任务管理
+    "/api/v1/teaching/courses",
+    "/api/v1/teaching/courses/{course_id}",
+    "/api/v1/teaching/classes",
+    "/api/v1/teaching/classes/{class_id}",
+    "/api/v1/teaching/classes/{class_id}/teachers",
+    "/api/v1/teaching/classes/{class_id}/students",
+    "/api/v1/experiments",
+    "/api/v1/experiments/{experiment_id}",
+    "/api/v1/experiments/{experiment_id}/materials",
+    "/api/v1/experiments/{experiment_id}/materials/{material_id}",
+    "/api/v1/experiments/{experiment_id}/publish",
     # #10：批量评阅任务的受理、状态查询、SSE 进度流与中断恢复
     "/api/v1/ai-reviews/jobs",
     "/api/v1/ai-reviews/jobs/{job_id}",
@@ -59,6 +71,31 @@ EXPECTED_PATHS = {
     "/api/v1/ai-reviews/reports/{report_id}/result",
     "/api/v1/ai-reviews/reports/{report_id}/evidence",
     "/api/v1/ai-reviews/reports/{report_id}/uncertainties",
+    # #15：动态量规 CRUD、版本管理与确认（教师端量规设计器 #27 的数据源）
+    "/api/v1/ai-reviews/rubrics",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}",
+    "/api/v1/ai-reviews/rubrics/{rubric_id}/versions/{version}/confirm",
+    # #16：教师复核动线与发布批次（批阅工作台 #29 的后端）
+    "/api/v1/reviews/queue",
+    "/api/v1/reviews/reports/{report_id}",
+    "/api/v1/reviews/reports/{report_id}/start",
+    "/api/v1/reviews/reports/{report_id}/dimension-scores",
+    "/api/v1/reviews/reports/{report_id}/comments",
+    "/api/v1/reviews/reports/{report_id}/uncertainties/{uncertainty_id}/resolve",
+    "/api/v1/reviews/reports/{report_id}/confirm",
+    "/api/v1/reviews/batches",
+    "/api/v1/reviews/batches/{batch_id}",
+    "/api/v1/reviews/batches/{batch_id}/publish",
+    "/api/v1/reviews/batches/{batch_id}/revoke",
+    # #17：成绩读取、教学分析与异步导出（学生反馈页 #25 与教师图表 #30 的数据源）
+    "/api/v1/grades/me",
+    "/api/v1/grades/experiments/{experiment_id}/summary",
+    "/api/v1/grades/experiments/{experiment_id}/distribution",
+    "/api/v1/grades/experiments/{experiment_id}/common-issues",
+    "/api/v1/grades/exports",
+    "/api/v1/grades/exports/{export_id}",
 }
 
 

@@ -1,0 +1,29 @@
+{
+  "name": "eelab-design-system",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EELab 三端共用设计系统、Ant Design 主题与组件预览",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "preview:serve": "vite preview --port 4173 --strictPort",
+    "check": "npm run tokens:check && tsc -p tsconfig.json",
+    "tokens:build": "node scripts/build-tokens-css.mjs",
+    "tokens:check": "node scripts/build-tokens-css.mjs --check",
+    "contrast:check": "node scripts/check-contrast.mjs"
+  },
+  "dependencies": {
+    "@ant-design/icons": "6.3.4",
+    "antd": "6.7.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

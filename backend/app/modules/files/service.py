@@ -20,13 +20,14 @@ import hashlib
 import re
 import urllib.parse
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import Final, Literal
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -97,6 +98,8 @@ CATEGORY_POLICY: Final[dict[FileCategory, CategoryPolicy]] = {
         50 * MiB,
         (
             "text/csv",
+            # #17 导出产物显式带 charset：浏览器与 Excel 都不用猜编码。
+            "text/csv; charset=utf-8",
             "application/pdf",
             "application/zip",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -260,6 +263,61 @@ class FileService:
         self._finalize(row, size_bytes=head.size_bytes, sha256=None, actor=actor, mode="DIRECT")
         return row
 
+    def store_generated(
+        self,
+        *,
+        actor: CurrentUser,
+        name: str,
+        content_type: str,
+        body: bytes,
+        category: FileCategory,
+    ) -> File:
+        """系统生成文件（#17 导出产物等）的服务端一次写定入口。
+
+        客户端上传那套"先声明再传"在这里不成立：字节是我们自己产出的，大小与摘要当场可算，
+        不该存在 PENDING 的观察窗口。策略校验原样复用（白名单与双重上限对系统文件同样有效），
+        桶写失败则整行不落库——元数据行与桶对象同生共死，库里不会留下指向空气的行。
+        """
+        self._assert_content_type(category, content_type)
+        self._assert_declared_size(category, len(body))
+        row = File(
+            owner_user_id=actor.user_id,
+            class_id=None,
+            category=category,
+            visibility=FileVisibility.PRIVATE,
+            status=FileStatus.PENDING,
+            name=name.strip(),
+            storage_key=self._new_key(category, name),
+            content_type=content_type,
+            size_bytes=len(body),
+            sha256=hashlib.sha256(body).hexdigest(),
+        )
+        self.db.add(row)
+        # flush 而不是 commit：拿到主键好让存储故障带上 file_id，但整行仍在本事务里，
+        # 桶写失败时调用方回滚即可，不留 PENDING 垃圾行。
+        self.db.flush()
+
+        with _mapped_storage(row.id):
+            self.storage.put(row.storage_key, body, row.content_type)
+        row.status = FileStatus.READY
+        row.uploaded_at = utc_now()
+        record_operation(
+            self.db,
+            action="file.store_generated",
+            target_type="file",
+            actor_id=actor.user_id,
+            actor_role=actor.role,
+            target_id=row.id,
+            detail={
+                "mode": "GENERATED",
+                "category": row.category.value,
+                "size_bytes": row.size_bytes,
+                "sha256": row.sha256,
+            },
+        )
+        self.db.commit()
+        return row
+
     # ------------------------------------------------------------------ 取用
 
     def signed_link(self, *, actor: CurrentUser, file_id: int, purpose: UrlPurpose) -> SignedLink:
@@ -294,6 +352,18 @@ class FileService:
         ):
             return row
         raise forbidden({"file_id": row.id, "visibility": row.visibility.value})
+
+    def class_has_files(self, class_id: int) -> bool:
+        """供 teaching 检查班级是否仍有绑定文件，避免直接删班撞上外键。"""
+        count = self.db.scalar(select(func.count(File.id)).where(File.class_id == class_id))
+        return bool(count and count > 0)
+
+    def metadata_map(self, file_ids: Sequence[int]) -> dict[int, File]:
+        """批量取文件元数据，供实验材料等业务接口内联展示字段。"""
+        if not file_ids:
+            return {}
+        rows = self.db.scalars(select(File).where(File.id.in_(list(file_ids)))).all()
+        return {row.id: row for row in rows}
 
     def object_ref(self, file_id: int) -> FileObjectRef | None:
         """系统内部按 ID 取存储对象键与类型（给 #11 解析任务使用，不绕过上传完成状态）。"""

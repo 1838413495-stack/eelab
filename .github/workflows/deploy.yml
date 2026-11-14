@@ -20,6 +20,9 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    # 现在这个作业会真起一栈（MySQL 首启 + 迁移 + 健康等待 + 冒烟），给一个明确的天花板，
+    # 免得某处卡住时占着 runner 到默认 6 小时。
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: deploy
@@ -44,10 +47,11 @@ jobs:
             nginx:1.27-alpine nginx -t
 
       # 编排引用的镜像必须构建得出来：compose 只校验 YAML，不看 Dockerfile 是否还能装齐依赖。
+      # 用 compose 自己构建，镜像名与 tag 跟 .env 的 GIT_SHA 对齐，下面的起栈步骤直接复用不重复构建。
       - name: 构建后端镜像
         run: |
-          docker build -t eelab-backend:ci "$GITHUB_WORKSPACE/backend"
-          docker run --rm --entrypoint python eelab-backend:ci -c "import app.main"
+          docker compose build
+          docker run --rm --entrypoint python eelab-backend:dev -c "import app.main"
 
       - name: 校验运维脚本可解析
         working-directory: deploy
@@ -61,3 +65,21 @@ jobs:
             echo "deploy/.env 不应提交" >&2
             exit 1
           fi
+
+      # 起一栈再判定。config/nginx -t 都发现不了"健康检查写错、迁移没跑完、nginx 指到不存在的上游、
+      # 鉴权把公开路径也拦了"这一类只有真跑起来才暴露的问题；CI 与本地跑同一份 scripts/smoke.py。
+      - name: 拉起编排栈
+        run: docker compose up -d
+
+      - name: 编排栈冒烟
+        run: python3 scripts/smoke.py --timeout 300
+
+      - name: 失败时留下现场
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --tail=80
+
+      - name: 收栈
+        if: always()
+        run: docker compose down -v

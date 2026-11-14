@@ -84,9 +84,74 @@
 | `AI_RUBRIC_VERSION_MISSING` | 404/409 | 未配置或找不到可用评分量规版本 | `{"experiment_id": ...}` 或 `null` |
 | `AI_PARSED_ARTIFACT_MISSING` | 400 | 缺少固定报告版本的解析产物 | `null` |
 | `AI_EVIDENCE_JOB_NOT_FOUND` | 404 | 证据分析任务或任务项不存在 | `null` |
-| `AI_RESULT_NOT_FOUND` | 404 | AI 证据分析结果不存在 | `null` |
+| `AI_RESULT_NOT_FOUND` | 404 | 报告没有符合条件的 AI 评阅结果，或 `result_id` 不属于该报告 | `{"report_id": ..., "result_id": ...}` |
 | `AI_STRUCTURED_OUTPUT_INVALID` | 502 | 模型结构化输出非法或缺少有效定位锚点 | `{"errors": ...}` 或 `{"block_id": ...}` |
 | `AI_NUMERIC_VERIFICATION_FAILED` | — | 数值核验部分失败标记 | `null` |
+
+## 动态量规与评分（`AI_RUBRIC_`，#15 已实现，定义在 `app/modules/ai_review/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `AI_RUBRIC_NOT_FOUND` | 404 | 量规不存在 | `{"rubric_id": ...}` |
+| `AI_RUBRIC_VERSION_NOT_FOUND` | 404 | 量规的指定版本不存在 | `{"rubric_id": ..., "version": ...}` |
+| `AI_RUBRIC_TARGET_NOT_FOUND` | 404 | 归属的实验任务或课程不存在 | `{"experiment_id": ...}` 或 `{"course_id": ...}` |
+| `AI_RUBRIC_SCOPE_INVALID` | 400 | 归属必须恰好提供实验任务或课程之一 | `null` |
+| `AI_RUBRIC_DIMENSION_DUPLICATE` | 400 | 同一版本内维度 key 重复 | `{"duplicate_keys": [...]}` |
+| `AI_RUBRIC_WEIGHT_INVALID` | 400 | 启用维度权重之和不为 100 或没有启用维度 | `{"weight_sum": "..."}` |
+| `AI_RUBRIC_VERSION_IMMUTABLE` | 409 | 已确认/已废止版本不许再确认或原地修改 | `{"rubric_id": ..., "version": ..., "status": ...}` |
+| `AI_RUBRIC_NO_ACTIVE_VERSION` | 409 | 该实验任务与所属课程都没有生效量规版本 | `{"experiment_id": ...}` |
+
+- 流水线里（`MODEL_CALL`/`SCORING` 阶段）取不到生效量规时，`ai_review_job_items.error_code`
+  记 `AI_RUBRIC_VERSION_MISSING`；评分结构违约记 `AI_STRUCTURED_OUTPUT_INVALID`。
+- 量规归属越权复用核心 `AUTH_FORBIDDEN`，不另立码（与 `ai_review` 既有口径一致）。
+
+## 教师复核与发布（`REVIEW_` / `GRADE_PUBLICATION_`，#16 已实现，定义在 `app/modules/review/errors.py`、`app/modules/grades/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `REVIEW_NOT_FOUND` | 404 | 尚未开始复核会话，或要发布的报告不存在 | `{"report_id": ...}` 或 `{"report_ids": [...]}` |
+| `REVIEW_REPORT_NOT_REVIEWABLE` | 409 | 报告不在待复核状态 | `{"report_id": ..., "status": ...}` |
+| `REVIEW_AI_RESULT_NOT_FOUND` | 404 | 报告还没有可用的 AI 评阅结果 | `{"report_id": ...}` |
+| `REVIEW_AI_RESULT_STALE` | 409 | 会话绑定的 AI 结果已被新评阅取代或对不上当前提交版本 | `{"report_id": ...}` |
+| `REVIEW_RUBRIC_VERSION_STALE` | 409 | 会话所用量规版本已非生效版本（`SUPERSEDED`/缺失） | `{"report_id": ..., "rubric_version_id": ...}` |
+| `REVIEW_ALREADY_CONFIRMED` | 409 | 复核已确认（重复确认、并发抢先或确认后继续编辑） | `{"review_id": ...}` |
+| `REVIEW_NOT_CONFIRMABLE` | 409 | 确认闸门未过 | `{"reasons": [...], "missing_dimension_ids": [...], "unresolved_high_count": ...}` |
+| `REVIEW_DIMENSION_SCORE_INVALID` | 400 | 维度缺失/未知/超出满分 | 对应 id 列表或 `{dimension_id, max_score}` |
+| `REVIEW_SCORE_REASON_REQUIRED` | 400 | 覆盖 AI 建议分未写理由 | `{"dimension_id": ...}` |
+| `REVIEW_UNCERTAINTY_NOT_FOUND` | 404 | 不确定项不存在或不属于该报告 | `{"uncertainty_id": ..., "report_id": ...}` |
+| `REVIEW_UNCERTAINTY_ALREADY_RESOLVED` | 409 | 不确定项已被裁决 | `{"uncertainty_id": ..., "status": ...}` |
+| `GRADE_PUBLICATION_NOT_FOUND` | 404 | 发布批次不存在 | `{"publication_id": ...}` |
+| `GRADE_PUBLICATION_EMPTY` | 400 | 空批次（当前由 `report_ids` 最少一项的契约校验兜住） | `null` |
+| `GRADE_PUBLICATION_IDEMPOTENCY_CONFLICT` | 409 | `Idempotency-Key` 已被他人用过 | `{"idempotency_key": ...}` |
+| `GRADE_REVIEW_NOT_CONFIRMED` | 409 | 报告没有已确认的复核记录或缺少量规版本引用 | `{"report_ids": [...]}` |
+| `GRADE_PUBLICATION_NOT_READY` | 409 | 状态不符：报告未确认/不在班/草稿被撤回后再发布等 | `{"report_ids": [...], "publication_id": ...}` |
+| `GRADE_PUBLICATION_ALREADY_PUBLISHED` | 409 | 批次已发布（并发或重复提交） | `{"publication_id": ...}` |
+| `GRADE_PUBLICATION_REVOKED` | 409 | 批次已撤回，需新建草稿重发 | `{"publication_id": ...}` |
+| `GRADE_PUBLICATION_REPORT_CONFLICT` | 409 | 报告已在其他生效批次中（#17 起：每报告至多一个生效批次，先撤回再发） | `{"publication_id": ..., "report_ids": [...]}` |
+
+- 报告状态机自身的拒绝仍走 `REPORT_STATE_INVALID` / `REPORT_ALREADY_SUBMITTED`（#9 的口径），
+  `REVIEW_*` 只描述复核业务规则的失败。
+- 越权与数据范围复用 `AUTH_FORBIDDEN`；发布对"报告不存在"复用 `REVIEW_NOT_FOUND` 语义族是刻意的：
+  调用方分支都是"这批 id 有问题"，不关心是哪个模块先查到的。
+- `REVIEW_SCORE_REASON_REQUIRED` 只在**覆盖 AI 建议分**（含 AI 判了 `NEEDS_HUMAN_REVIEW`、
+  教师首次给分）时触发；原样采纳不强制理由。
+
+## 成绩导出（`GRADE_EXPORT_` / `GRADE_NOT_PUBLISHED`，#17 已实现，定义在 `app/modules/grades/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `GRADE_NOT_PUBLISHED` | 409 | 导出范围内没有生效发布的成绩（草稿与已撤回批次不算） | `{"experiment_id": ..., "class_id": ...}` |
+| `GRADE_EXPORT_NOT_FOUND` | 404 | 导出任务不存在 | `{"export_id": ...}` |
+| `GRADE_EXPORT_IDEMPOTENCY_CONFLICT` | 409 | `Idempotency-Key` 已属于另一个人的导出任务 | `{"idempotency_key": ...}` |
+| `GRADE_EXPORT_LIMIT_EXCEEDED` | 400 | 超过单次导出行数上限（20000），需分班导出 | `{"rows": ..., "limit": 20000}` |
+| `GRADE_EXPORT_FAILED` | —（终态码） | 渲染/落库失败后写在导出行 `error_code` 上；查询该任务仍是 200 + `status=FAILED` | `null` |
+
+- 成绩读取与三个分析接口没有私有码：范围越界是 `AUTH_FORBIDDEN`，实验不存在是核心 `NOT_FOUND`，
+  `pass_ratio` 越界是 `VALIDATION_ERROR`（422）。空总体不是错误，返回 `count=0` + 统计量 `null`。
+- 导出失败**不自动重试**：Worker 把行落到 `FAILED` + `error_code`，恢复动作是教师换个幂等键重发。
+  存储不可达时 `error_code` 是核心的 `COMMON_SERVICE_UNAVAILABLE`（503 语义），不是 `GRADE_EXPORT_FAILED`。
+- `GRADE_EXPORT_NOT_READY`（#5 期预留）作废：提前取下载地址不是错误分支，
+  200 + `status` 字段即可表达，`download_url` 只在 `SUCCEEDED` 时非空。
 
 ## 文件（`FILE_`，#8 已实现，定义在 `app/modules/files/errors.py`）
 
@@ -167,18 +232,44 @@
 | `REPORT_IMPORT_STATE_LOCKED` | 目标报告已 `CONFIRMED`/`PUBLISHED`：已定论的结论不能被一次导入顶掉 |
 | `REPORT_IMPORT_DUPLICATE` | 同一个批次里这个学号出现了两次 |
 
+## 教学组织（`TEACHING_`，#7 已实现，定义在 `app/modules/teaching/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `TEACHING_COURSE_NOT_FOUND` | 404 | 课程不存在 | `{"course_id": 3}` |
+| `TEACHING_COURSE_CODE_TAKEN` | 409 | 课程编号已存在 | `{"code": "EE101"}` |
+| `TEACHING_COURSE_IN_USE` | 409 | 课程下仍有教学班或实验任务，不能删除 | `{"course_id": 3}` |
+| `TEACHING_CLASS_NOT_FOUND` | 404 | 教学班不存在 | `{"class_id": 12}` |
+| `TEACHING_CLASS_NAME_TAKEN` | 409 | 同一课程下已存在同名教学班 | `{"course_id": 3, "name": "..."}` |
+| `TEACHING_CLASS_HAS_ACTIVE_TASKS` | 409 | 教学班仍有在册成员、关联文件或已下发实验任务，不能删除 | `{"class_id": 12, "reason": "..."}` |
+| `TEACHING_MEMBER_INVALID` | 400 | 成员列表中存在不存在或角色不匹配的账号 | `{"invalid_user_ids": [...]}` |
+
+## 实验任务（`EXPERIMENT_`，#7 已实现，定义在 `app/modules/experiments/errors.py`）
+
+| code | HTTP | 含义 | `details` |
+|---|---|---|---|
+| `EXPERIMENT_NOT_FOUND` | 404 | 实验任务不存在 | `{"experiment_id": 5}` |
+| `EXPERIMENT_TITLE_TAKEN` | 409 | 同一课程下已存在同名实验任务 | `{"course_id": 3, "title": "..."}` |
+| `EXPERIMENT_STATE_INVALID` | 409 | 实验任务当前状态不允许该操作（如非草案删除、已归档下发） | `{"experiment_id": 5, "status": "PUBLISHED", "action": "delete"}` |
+| `EXPERIMENT_NOT_PUBLISHED` | 409 | 预留：实验任务尚未发布 | `{"experiment_id": 5}` |
+| `EXPERIMENT_TEMPLATE_NOT_FOUND` | 404 | 该实验任务还没有报告模板 | `{"experiment_id": 5}` |
+| `EXPERIMENT_TEMPLATE_UNCONFIRMED` | 409 | 没有可确认的模板草案，或下发前尚未确认模板 | `{"experiment_id": 5}` |
+| `EXPERIMENT_MATERIAL_NOT_FOUND` | 404 | 实验材料不存在 | `{"experiment_id": 5, "material_id": 9}` |
+| `EXPERIMENT_MATERIAL_FILE_INVALID` | 400 | 关联文件类别不是 `MATERIAL` | `{"file_id": 43}` |
+| `EXPERIMENT_PUBLISH_CLASSES_INVALID` | 400 | 下发班级不存在或不属于该实验所属课程 | `{"class_ids": [12]}` |
+
 ## 模块命名空间（待对应任务定稿）
 
 | 前缀 | 归属模块 / 任务 | 预留示例 |
 |---|---|---|
 | `USER_` | `users` #31 | `USER_IMPORT_PARTIAL_FAILED`（#6 已定稿的三个码见上节） |
-| `TEACHING_` | `teaching` #7、#31 | `TEACHING_CLASS_HAS_ACTIVE_TASKS` |
-| `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_FOUND`、`EXPERIMENT_MATERIALS_MISSING`、`EXPERIMENT_DRAFT_NOT_FOUND`、`EXPERIMENT_DRAFT_LOCKED`、`EXPERIMENT_DRAFT_UNCERTAIN`、`EXPERIMENT_TEMPLATE_NOT_FOUND`、`EXPERIMENT_TEMPLATE_UNCONFIRMED`、`EXPERIMENT_UNDERSTANDING_JOB_NOT_FOUND` |
+| `TEACHING_` | `teaching` #7、#31 | 已定稿的七个码见上节 |
+| `EXPERIMENT_` | `experiments` #7、#13 | `EXPERIMENT_NOT_FOUND`、`EXPERIMENT_MATERIALS_MISSING`、`EXPERIMENT_DRAFT_NOT_FOUND`、`EXPERIMENT_DRAFT_LOCKED`、`EXPERIMENT_DRAFT_UNCERTAIN`、`EXPERIMENT_TEMPLATE_NOT_FOUND`、`EXPERIMENT_TEMPLATE_UNCONFIRMED`、`EXPERIMENT_UNDERSTANDING_JOB_NOT_FOUND`、`EXPERIMENT_TITLE_TAKEN`、`EXPERIMENT_STATE_INVALID`、`EXPERIMENT_NOT_PUBLISHED`、`EXPERIMENT_MATERIAL_NOT_FOUND`、`EXPERIMENT_MATERIAL_FILE_INVALID`、`EXPERIMENT_PUBLISH_CLASSES_INVALID` |
 | `REPORT_` | `reports` #9、#24 | 已定稿的十三个码见上节；#24 的辅助检查若需要新码，沿用 `REPORT_CHECK_` 子前缀 |
 | `FILE_` | `files` #8 | 已定稿，见上节 |
-| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_STRUCTURED_OUTPUT_INVALID`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`、`AI_REPORT_NOT_FOUND`、`AI_REPORT_VERSION_NOT_FOUND`、`AI_RUBRIC_VERSION_MISSING`（#10 已定稿的 `AI_JOB_*` 与 #12 已定稿的适配层码见上节） |
-| `REVIEW_` | `review` #16 | `REVIEW_ALREADY_CONFIRMED`、`REVIEW_RUBRIC_VERSION_STALE` |
-| `GRADE_` | `grades` #17 | `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_NOT_READY` |
+| `AI_` | `ai_review` #11–#15 | `AI_PROVIDER_UNAVAILABLE`、`AI_PROVIDER_TIMEOUT`、`AI_STRUCTURED_OUTPUT_INVALID`、`AI_EVIDENCE_INSUFFICIENT`、`AI_COST_LIMIT_EXCEEDED`、`AI_REPORT_NOT_FOUND`、`AI_REPORT_VERSION_NOT_FOUND`、`AI_RUBRIC_VERSION_MISSING`（#10 已定稿的 `AI_JOB_*`、#12 已定稿的适配层码与 #15 已定稿的 `AI_RUBRIC_*` 八个码见上节） |
+| `REVIEW_` | `review` #16 | 已定稿的十一个码见上节 |
+| `GRADE_` | `grades` #16、#17 | #16 的 `GRADE_PUBLICATION_*`（含 #17 补的 `GRADE_PUBLICATION_REPORT_CONFLICT`）与 `GRADE_REVIEW_NOT_CONFIRMED` 见复核节；#17 的 `GRADE_NOT_PUBLISHED`、`GRADE_EXPORT_*` 见导出节 |
 
 ## 特殊约定
 

@@ -23,7 +23,7 @@
 | `Content-Type: application/json` | 除文件上传与流式接口外必填 |
 | `Authorization: Bearer <token>` | 需要身份的接口必填（实现归 #6，本规范冻结传输方式） |
 | `X-Request-ID` | 可选。客户端可传入链路 ID；缺省时服务端生成 UUID4 hex 并在响应头回写 |
-| `Idempotency-Key` | 提交、批量导入、导出等重复执行有副作用的接口使用；#10 的批量评阅与 #9 的报告提交、导入均已按第 9 节与第 13 节落地，#17 沿用同一口径 |
+| `Idempotency-Key` | 提交、批量导入、导出等重复执行有副作用的接口使用；#10 的批量评阅、#9 的报告提交与导入、#16 的发布批次、#17 的成绩导出均已按第 9 节与第 13 节落地 |
 
 ## 3. 响应信封
 
@@ -278,6 +278,9 @@ data: {"id": 8892, "status": "FAILED", "stage": "FAILED", "progress": 33, "total
   教师外加管理员，`PUBLIC` 任何已登录账号（不匿名可读，因此不需要公开桶策略）。写只认上传者本人，
   管理员也不例外。越界统一 `AUTH_FORBIDDEN`，不复用 `FILE_*` 码。
 - `PENDING` 行不给取用地址（`409 FILE_NOT_READY`）：此刻桶里可能还没有对象，签出去就是 404。
+- 系统生成的文件（#17 导出产物）走服务端一次写定入口 `FileService.store_generated`：没有"先声明再传"
+  的窗口，元数据行与桶对象同事务，桶写失败则整行不落库；白名单与双重上限对系统文件同样有效，
+  归属人是发起该动作的用户，`visibility` 固定 `PRIVATE`。
 - 二进制响应不使用信封。
 
 ## 11. AI 评价结果结构（实现归 #12/#14/#15）
@@ -307,7 +310,7 @@ data: {"id": 8892, "status": "FAILED", "stage": "FAILED", "progress": 33, "total
 | `PARSING` | Worker 正占着这一行解析 | 领取（`SUBMITTED → PARSING`） |
 | `AWAITING_REVIEW` | 解析有结论，等教师复核 | Worker 写回（成功或最终失败） |
 | `CONFIRMED` | 教师已确认结论 | `POST /reports/{id}/confirm` |
-| `PUBLISHED` | 已发布给学生 | 成绩发布（#17） |
+| `PUBLISHED` | 已发布给学生 | 成绩发布批次 `publish`（#16）；撤回只动批次状态，报告停在本态 |
 | `RETURNED` | 教师退回学生修改 | `POST /reports/{id}/return` |
 | `WITHDRAWN` | 学生自己撤回 | `POST /reports/{id}/withdraw` |
 
@@ -347,7 +350,7 @@ AI 评阅进度同样不进报告状态（它只在第 9 节的 `ai_review_job_i
 | `POST /reports/{id}/withdraw` | STUDENT | 200 | 撤回；已进管线的要先由教师退回 |
 | `POST /reports/{id}/rollback` | STUDENT | 200 | 回到某一版：复制成正文相同的新版，历史不删 |
 | `POST /reports/{id}/return` | TEACHER/ADMIN | 200 | 退回修改，`note` 进审计与异常备注 |
-| `POST /reports/{id}/confirm` | TEACHER/ADMIN | 200 | 只认 `AWAITING_REVIEW`；分数与发布归 #16/#17 |
+| `POST /reports/{id}/confirm` | TEACHER/ADMIN | 200 | 只认 `AWAITING_REVIEW`；分数与发布归 #16，成绩读取/导出归 #17 |
 | `POST /reports/{id}/reparse` | TEACHER/ADMIN | 202 | 送回队列并清零重试预算，见 13.5 |
 | `POST /reports/import` | TEACHER/ADMIN | **200** | 批量导入，见 13.6 |
 | `GET /reports/import/batches/{id}` | TEACHER/ADMIN | 200 | 批次历史与逐条结果 |

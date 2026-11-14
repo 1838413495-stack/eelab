@@ -22,8 +22,8 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_TEST_URL = os.environ.get("MIGRATION_TEST_URL", "")
 
 EXPECTED_TABLES = 42
-EXPECTED_FOREIGN_KEYS = 100
-EXPECTED_DECLARED_INDEXES = 87  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
+EXPECTED_FOREIGN_KEYS = 101
+EXPECTED_DECLARED_INDEXES = 88  # MySQL 会为未覆盖的外键列自动补索引，实际只多不少
 # 迁移是一条线性链，新增迁移只在末尾追加，别让这里变成需要人工排序的清单。
 REVISION_CHAIN = (
     "429fe21c8dba",
@@ -32,6 +32,8 @@ REVISION_CHAIN = (
     "b7e91f4d2a6c",
     "8c1f2b6a4e91",
     "3d7a9c2e1b04",
+    "2f6c48ab91d3",
+    "6b39d1c7f4a2",
 )
 HEAD_REVISION = REVISION_CHAIN[-1]
 
@@ -115,8 +117,71 @@ def test_offline_sql_renders_both_directions(empty_schema: None) -> None:
     assert upgrade_sql.count("CREATE TABLE") == EXPECTED_TABLES + 1  # 含 alembic_version
     assert downgrade_sql.count("DROP TABLE") == EXPECTED_TABLES
     # 删表会连带删索引，而 MySQL 禁止删除仍被外键使用的索引（1553）：随表消失的索引不写显式删除，
-    # 只有补在既有表上的五处才需要在降级里点名，且必须排在断外键之后：
+    # 只有补在既有表上的七处才需要在降级里点名，且必须排在断外键之后：
     # #8 的两处 file_id，#9 的 report_versions.file_id 与 reports.import_batch_id，
-    # 以及 #13 的 task_understanding_job_id。
-    assert downgrade_sql.count("DROP INDEX") == 5
+    # #13 的 task_understanding_job_id，#16 的 grade_publications 幂等键唯一约束
+    # （UNIQUE 渲染成 DROP INDEX，它不被任何外键使用），以及 #17 的 review_id
+    # ——先断外键再删索引，1553 不适用于已解除 FK 引用的索引。
+    assert downgrade_sql.count("DROP INDEX") == 7
     assert " ON files" not in downgrade_sql
+
+
+def test_review_id_backfill_takes_latest_confirmed_review(upgraded: None) -> None:
+    """#16 留下的历史快照没有 review_id：回填取该报告最后一次 ``CONFIRMED`` 复核。
+
+    只造回填用到的两张表的行，并临时关掉外键校验——这里验的是回填 SQL 的口径，
+    不是父子完整性（那由上面的外键计数与 ``alembic check`` 负责）。库是一次性的，
+    用例结束把行删掉，不给后面的重放留脏数据。
+    """
+    alembic("downgrade", "2f6c48ab91d3")
+    engine = create_engine(MIGRATION_TEST_URL)
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("SET FOREIGN_KEY_CHECKS=0")
+            conn.exec_driver_sql(
+                "INSERT INTO teacher_reviews"
+                " (id, report_id, experiment_id, reviewer_id, mode, status,"
+                "  started_at, created_at, updated_at) VALUES"
+                " (9101, 9001, 1, 1, 'FULL', 'CONFIRMED', NOW(), NOW(), NOW()),"
+                " (9102, 9001, 1, 1, 'FULL', 'IN_PROGRESS', NOW(), NOW(), NOW()),"
+                " (9103, 9001, 1, 1, 'FULL', 'CONFIRMED', NOW(), NOW(), NOW()),"
+                " (9104, 9002, 1, 1, 'FULL', 'IN_PROGRESS', NOW(), NOW(), NOW())"
+            )
+            conn.exec_driver_sql(
+                "INSERT INTO grade_publication_items"
+                " (id, publication_id, report_id, student_id, rubric_version_id,"
+                "  total_score, created_at) VALUES"
+                " (9201, 1, 9001, 1, 1, 80.00, NOW()),"
+                " (9202, 1, 9002, 1, 1, 70.00, NOW()),"
+                " (9203, 1, 9003, 1, 1, 60.00, NOW())"
+            )
+            conn.exec_driver_sql("SET FOREIGN_KEY_CHECKS=1")
+
+        alembic("upgrade", "head")
+
+        with engine.connect() as conn:
+            rows = dict(
+                conn.exec_driver_sql(
+                    "SELECT report_id, review_id FROM grade_publication_items"
+                    " WHERE id IN (9201, 9202, 9203)"
+                ).all()
+            )
+            columns = {
+                column["name"]: column for column in inspect(conn).get_columns("grade_exports")
+            }
+        # 9102 更新但未确认，不能被选中；9002/9003 没有已确认复核，留 NULL 而不是编一个
+        assert rows == {9001: 9103, 9002: None, 9003: None}
+        assert columns["include_comments"]["nullable"] is False
+        assert columns["attempts"]["nullable"] is False
+        assert str(columns["include_comments"]["default"]).strip("'") == "0"
+        assert str(columns["attempts"]["default"]).strip("'") == "0"
+
+        with engine.begin() as conn:
+            conn.exec_driver_sql("SET FOREIGN_KEY_CHECKS=0")
+            conn.exec_driver_sql(
+                "DELETE FROM grade_publication_items WHERE id IN (9201, 9202, 9203)"
+            )
+            conn.exec_driver_sql("DELETE FROM teacher_reviews WHERE id IN (9101, 9102, 9103, 9104)")
+            conn.exec_driver_sql("SET FOREIGN_KEY_CHECKS=1")
+    finally:
+        engine.dispose()

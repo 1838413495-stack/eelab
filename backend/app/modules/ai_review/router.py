@@ -12,15 +12,26 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Response, status
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import require_roles
 from app.core.config import get_settings
-from app.core.response import ApiResponse, ok
+from app.core.response import (
+    ApiResponse,
+    PageData,
+    PageParams,
+    get_page_params,
+    ok,
+    page_of,
+)
 from app.core.security import ROLE_ADMIN, ROLE_TEACHER, CurrentUser
 from app.db.session import session_scope
-from app.modules.ai_review.deps import get_ai_review_service, get_evidence_analysis_service
+from app.modules.ai_review.deps import (
+    get_ai_review_service,
+    get_evidence_analysis_service,
+    get_rubric_service,
+)
 from app.modules.ai_review.evidence_schemas import (
     AnalyzeReportEvidenceRequest,
     EvidenceAnalysisJobRead,
@@ -29,7 +40,22 @@ from app.modules.ai_review.evidence_schemas import (
     UncertaintyRecordRead,
 )
 from app.modules.ai_review.evidence_service import EvidenceAnalysisService
+from app.modules.ai_review.models import (
+    EvidenceKind,
+    RubricStatus,
+    UncertaintySeverity,
+    UncertaintyStatus,
+)
 from app.modules.ai_review.progress import stream_progress
+from app.modules.ai_review.rubric_schemas import (
+    CreateRubricRequest,
+    RubricRead,
+    RubricVersionDetailRead,
+    RubricVersionInput,
+    RubricVersionRead,
+    UpdateRubricRequest,
+)
+from app.modules.ai_review.rubric_service import RubricService
 from app.modules.ai_review.schemas import (
     CreateReviewJobRequest,
     ResumeReviewJobOut,
@@ -40,8 +66,10 @@ from app.modules.ai_review.service import AiReviewService
 router = APIRouter()
 
 AiReviewServiceDep = Annotated[AiReviewService, Depends(get_ai_review_service)]
+RubricSvcDep = Annotated[RubricService, Depends(get_rubric_service)]
 EvidenceSvc = Annotated[EvidenceAnalysisService, Depends(get_evidence_analysis_service)]
 ReviewerDep = Annotated[CurrentUser, Depends(require_roles(ROLE_TEACHER, ROLE_ADMIN))]
+PageParamsDep = Annotated[PageParams, Depends(get_page_params)]
 SSE_HEADERS = {
     "Cache-Control": "no-cache",
     # 网关侧由 deploy/nginx.conf 的 SSE location 关缓冲；本头是不经过网关时的双保险。
@@ -214,36 +242,178 @@ def create_evidence_analysis_job(
 @router.get(
     "/reports/{report_id}/result",
     response_model=ApiResponse[EvidenceAnalysisResultRead],
-    summary="获取报告最新的 AI 证据分析结果摘要",
+    summary="获取报告最新 AI 评阅结果（维度建议分 + 证据摘要；result_id 可回看历史）",
 )
 def get_report_evidence_result(
     report_id: int,
     service: EvidenceSvc,
+    result_id: int | None = Query(default=None, ge=1),
 ) -> ApiResponse[EvidenceAnalysisResultRead]:
-    return ok(service.get_latest_report_result(report_id))
+    return ok(service.get_latest_report_result(report_id, result_id=result_id))
 
 
 @router.get(
     "/reports/{report_id}/evidence",
-    response_model=ApiResponse[list[EvidenceRecordRead]],
-    summary="获取报告关联的可核查证据列表",
+    response_model=ApiResponse[PageData[EvidenceRecordRead]],
+    summary="分页获取报告关联的可核查证据（docs/evidence-schema.md 第 5 节）",
 )
 def list_report_evidence(
     report_id: int,
     service: EvidenceSvc,
+    page: PageParamsDep,
     report_version: int | None = Query(default=None, ge=1),
-) -> ApiResponse[list[EvidenceRecordRead]]:
-    return ok(service.list_report_evidences(report_id, report_version=report_version))
+    dimension_id: int | None = Query(default=None, ge=1),
+    kind: EvidenceKind | None = Query(default=None),
+) -> ApiResponse[PageData[EvidenceRecordRead]]:
+    items, total = service.list_report_evidences(
+        report_id,
+        report_version=report_version,
+        dimension_id=dimension_id,
+        kind=kind,
+        page=page,
+    )
+    return page_of(items, total, page)
 
 
 @router.get(
     "/reports/{report_id}/uncertainties",
-    response_model=ApiResponse[list[UncertaintyRecordRead]],
-    summary="获取报告人工复核不确定项列表",
+    response_model=ApiResponse[PageData[UncertaintyRecordRead]],
+    summary="分页获取人工复核不确定项（severity 降序、疑点优先级高在前）",
 )
 def list_report_uncertainties(
     report_id: int,
     service: EvidenceSvc,
+    page: PageParamsDep,
     report_version: int | None = Query(default=None, ge=1),
-) -> ApiResponse[list[UncertaintyRecordRead]]:
-    return ok(service.list_report_uncertainties(report_id, report_version=report_version))
+    status_filter: UncertaintyStatus | None = Query(default=None, alias="status"),
+    severity: UncertaintySeverity | None = Query(default=None),
+) -> ApiResponse[PageData[UncertaintyRecordRead]]:
+    items, total = service.list_report_uncertainties(
+        report_id,
+        report_version=report_version,
+        status=status_filter,
+        severity=severity,
+        page=page,
+    )
+    return page_of(items, total, page)
+
+
+# ------------------------------------------------------------------ 量规与版本（#15）
+
+
+@router.get("/rubrics", response_model=ApiResponse[PageData[RubricRead]])
+def list_rubrics(
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+    page: PageParamsDep,
+    experiment_id: int | None = Query(default=None, ge=1),
+    course_id: int | None = Query(default=None, ge=1),
+    status_filter: RubricStatus | None = Query(default=None, alias="status"),
+) -> ApiResponse[PageData[RubricRead]]:
+    rows, total = service.list_rubrics(
+        actor=actor,
+        experiment_id=experiment_id,
+        course_id=course_id,
+        status=status_filter,
+        page=page,
+    )
+    return page_of([RubricRead.model_validate(row) for row in rows], total, page)
+
+
+@router.post("/rubrics", response_model=ApiResponse[RubricRead], status_code=201)
+def create_rubric(
+    payload: CreateRubricRequest,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> ApiResponse[RubricRead]:
+    rubric = service.create_rubric(actor=actor, payload=payload)
+    return ok(RubricRead.model_validate(rubric), message="量规已创建（首版为草案）")
+
+
+@router.get("/rubrics/{rubric_id}", response_model=ApiResponse[RubricRead])
+def get_rubric(
+    rubric_id: int,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> ApiResponse[RubricRead]:
+    return ok(RubricRead.model_validate(service.get_visible(actor=actor, rubric_id=rubric_id)))
+
+
+@router.put("/rubrics/{rubric_id}", response_model=ApiResponse[RubricRead])
+def update_rubric(
+    rubric_id: int,
+    payload: UpdateRubricRequest,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> ApiResponse[RubricRead]:
+    rubric = service.update_rubric(actor=actor, rubric_id=rubric_id, payload=payload)
+    return ok(RubricRead.model_validate(rubric))
+
+
+@router.delete("/rubrics/{rubric_id}", status_code=204)
+def archive_rubric(
+    rubric_id: int,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> Response:
+    """归档（``ARCHIVED``）而非物删：评分结果外键指向维度行，历史可追溯优先。"""
+    service.archive_rubric(actor=actor, rubric_id=rubric_id)
+    return Response(status_code=204)
+
+
+@router.get("/rubrics/{rubric_id}/versions", response_model=ApiResponse[list[RubricVersionRead]])
+def list_rubric_versions(
+    rubric_id: int,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> ApiResponse[list[RubricVersionRead]]:
+    rows = service.list_versions(actor=actor, rubric_id=rubric_id)
+    return ok([RubricVersionRead.model_validate(row) for row in rows])
+
+
+@router.post(
+    "/rubrics/{rubric_id}/versions",
+    response_model=ApiResponse[RubricVersionDetailRead],
+    status_code=201,
+)
+def create_rubric_version(
+    rubric_id: int,
+    payload: RubricVersionInput,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> ApiResponse[RubricVersionDetailRead]:
+    """建新草案版本；``dimensions`` 省略时复制最近一版（首版省略则落默认五维）。"""
+    version = service.create_version(actor=actor, rubric_id=rubric_id, payload=payload)
+    return ok(service.version_detail(version), message="量规新版本已创建（草案）")
+
+
+@router.get(
+    "/rubrics/{rubric_id}/versions/{version}",
+    response_model=ApiResponse[RubricVersionDetailRead],
+)
+def get_rubric_version(
+    rubric_id: int,
+    version: int,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> ApiResponse[RubricVersionDetailRead]:
+    row = service.get_version(actor=actor, rubric_id=rubric_id, version=version)
+    return ok(service.version_detail(row))
+
+
+@router.post(
+    "/rubrics/{rubric_id}/versions/{version}/confirm",
+    response_model=ApiResponse[RubricVersionRead],
+)
+def confirm_rubric_version(
+    rubric_id: int,
+    version: int,
+    service: RubricSvcDep,
+    actor: ReviewerDep,
+) -> ApiResponse[RubricVersionRead]:
+    """教师确认量规版本：草案生效，旧生效版本转 ``SUPERSEDED``，已确认版本永不原地修改。"""
+    row = service.confirm_version(actor=actor, rubric_id=rubric_id, version=version)
+    return ok(
+        RubricVersionRead.model_validate(row),
+        message="量规版本已确认生效，历史评阅结果不受影响",
+    )
