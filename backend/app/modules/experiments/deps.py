@@ -5,9 +5,14 @@
 
 from __future__ import annotations
 
-from app.api.deps import DbSession
+from app.api.deps import AiGateway, DbSession
+from app.modules.ai_review.task_service import TaskUnderstandingService
 from app.modules.experiments.service import ExperimentService
 
 
 def get_experiment_service(db: DbSession) -> ExperimentService:
     return ExperimentService(db)
+
+
+def get_task_understanding_service(db: DbSession, gateway: AiGateway) -> TaskUnderstandingService:
+    return TaskUnderstandingService(db, gateway=gateway)

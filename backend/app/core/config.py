@@ -103,7 +103,20 @@ class Settings(BaseSettings):
     parsing_ocr_endpoint: str = ""
     parsing_timeout_s: float = 30.0
 
-    @field_validator("cors_origins", mode="before")
+    ai_default_provider: str = "openai"
+    ai_default_model: str = "gpt-4o-mini"
+    ai_fallback_providers: Annotated[list[str], NoDecode] = []
+    ai_timeout_s: float = 60.0
+    ai_max_retries: int = 2
+    ai_retry_backoff_s: float = 1.0
+    ai_openai_base_url: str = "https://api.openai.com/v1"
+    ai_openai_api_key: SecretStr | None = None
+    ai_anthropic_base_url: str = "https://api.anthropic.com/v1"
+    ai_anthropic_api_key: SecretStr | None = None
+    ai_input_cost_per_million_tokens: float = 0.0
+    ai_output_cost_per_million_tokens: float = 0.0
+
+    @field_validator("cors_origins", "ai_fallback_providers", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):
