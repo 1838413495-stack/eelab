@@ -235,6 +235,13 @@ class ReportService:
         self.settings: Settings = get_settings()
         self._storage = storage
 
+    def experiment_has_reports(self, experiment_id: int) -> bool:
+        """供 experiments 删除前检查是否已有报告引用。"""
+        count = self.db.scalar(
+            select(func.count(Report.id)).where(Report.experiment_id == experiment_id)
+        )
+        return bool(count and count > 0)
+
     # ------------------------------------------------------------------ 只读接缝（#10 依赖）
 
     def reviewable(self, report_ids: Sequence[int]) -> tuple[ReviewableReport, ...]:

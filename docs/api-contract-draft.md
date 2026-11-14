@@ -11,6 +11,8 @@
 | `GET /api/v1/meta` | 已实现 |
 | `POST /auth/login`、`POST /auth/logout`、`GET /auth/me` | #6 已实现 |
 | `GET/POST /users`、`GET/PATCH /users/{user_id}`、`PATCH /users/{user_id}/role` | #6 已实现；批量导入归 #31 |
+| `GET/POST /teaching/courses*`、`GET/POST /teaching/classes*`、`PUT/GET /teaching/classes/{class_id}/students`、`PUT /teaching/classes/{class_id}/teachers` | #7 已实现（课程、教学班、任课教师与名册同步） |
+| `GET/POST /experiments*`、`/experiments/{experiment_id}/materials*`、`GET/PUT /template`、`POST /template/confirm`、`POST /publish` | #7 已实现（任务、材料关联、手工模板确认与下发）；AI 草案生成 `template-drafts` 归 #13 |
 | `POST /ai-reviews/jobs`、`GET /ai-reviews/jobs/{job_id}`、`GET /ai-reviews/jobs/{job_id}/events`、`POST /ai-reviews/jobs/{job_id}/resume` | #10 已实现（受理、快照、SSE 进度流、中断恢复）；评阅结果与量规归 #11–#15 |
 | `POST/PATCH/GET /reports*`、`POST /reports/import`、`GET /reports/anomalies`、`GET /reports/roster-gaps` | #9 已实现（编写、提交、版本、导入、异常与未提交名单）；解析原件归 #11，辅助检查归 #24 |
 | 其余全部 | 草案 |
@@ -56,7 +58,7 @@
 | `PATCH /api/v1/users/{user_id}/role` | 变更角色（留痕） |
 | `POST /api/v1/users/import` | 批量导入学生账号 |
 
-## 4. 课程与教学班（#7、#31）
+## 4. 课程与教学班（#7 已实现，#31 补充运维视图）
 
 | 方法与路径 | 用途 |
 |---|---|
@@ -64,10 +66,11 @@
 | `GET/PATCH/DELETE /api/v1/teaching/courses/{course_id}` | 课程详情、修改、删除 |
 | `GET/POST /api/v1/teaching/classes` | 教学班列表与创建 |
 | `GET/PATCH/DELETE /api/v1/teaching/classes/{class_id}` | 教学班维护 |
+| `PUT /api/v1/teaching/classes/{class_id}/teachers` | 全量设置班级任课教师 |
 | `PUT /api/v1/teaching/classes/{class_id}/students` | 全量设置班级学生名单 |
 | `GET /api/v1/teaching/classes/{class_id}/students` | 班级学生名册 |
 
-## 5. 实验任务与报告模板（#7、#13）
+## 5. 实验任务与报告模板（#7 已实现，#13 补充 AI 草案生成）
 
 | 方法与路径 | 用途 |
 |---|---|
@@ -75,6 +78,7 @@
 | `GET/PATCH/DELETE /api/v1/experiments/{experiment_id}` | 任务详情、修改、删除 |
 | `POST /api/v1/experiments/{experiment_id}/materials` | 登记课件与指导材料（配合 #8 上传） |
 | `GET /api/v1/experiments/{experiment_id}/materials` | 材料清单 |
+| `DELETE /api/v1/experiments/{experiment_id}/materials/{material_id}` | 移除材料登记 |
 | `POST /api/v1/experiments/{experiment_id}/template-drafts` | 触发 AI 生成任务理解与模板草案（#13，异步 202，见 [task-understanding-contract.md](task-understanding-contract.md)） |
 | `GET /api/v1/experiments/{experiment_id}/template-drafts/jobs/{job_id}` | 查询任务理解作业状态（#13） |
 | `GET /api/v1/experiments/{experiment_id}/template-drafts` | 获取任务理解与模板草案（#13） |
