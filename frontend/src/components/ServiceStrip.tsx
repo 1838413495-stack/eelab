@@ -27,7 +27,7 @@ export default function ServiceStrip() {
           style={{ marginTop: 8 }}
           type="warning"
           showIcon
-          message={`本地 mock 接管模块：${MOCK_MODULES.join("、")}`}
+          title={`本地 mock 接管模块：${MOCK_MODULES.join("、")}`}
           description="默认只列 main 的 openapi 快照里还没有端点的模块；把 auth、meta 也加进来是为了脱离后端跑演示。假数据在 src/mocks/handlers。"
         />
       ) : null}

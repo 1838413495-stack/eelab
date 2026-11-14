@@ -1,0 +1,121 @@
+/* EELab 全局基线：字体、焦点与减弱动效。依赖 tokens.css。 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--eelab-typography-font-family);
+  font-size: var(--eelab-typography-font-size-base);
+  line-height: var(--eelab-typography-line-height-base);
+  color: var(--eelab-color-neutral-text-primary);
+  background: var(--eelab-color-neutral-bg-layout);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+::selection {
+  color: var(--eelab-color-neutral-text-primary);
+  background: var(--eelab-color-brand-primary-soft);
+}
+
+/* 键盘焦点：始终保留可见轮廓，深色主色对白底与浅底均超过 3:1。 */
+:where(a, button, [role="button"], [role="menuitem"], [role="tab"], [tabindex]):focus-visible {
+  outline: var(--eelab-focus-width) solid var(--eelab-focus-ring);
+  outline-offset: var(--eelab-focus-offset);
+}
+
+/* Ant Design 自带焦点色偏浅，且优先级高于 :where()，这里显式覆盖为设计基线。 */
+.ant-btn:focus-visible,
+.ant-segmented-item-input:focus-visible + .ant-segmented-item-label,
+.ant-checkbox-input:focus-visible + .ant-checkbox-inner,
+.ant-radio-input:focus-visible + .ant-radio-inner,
+.ant-switch:focus-visible {
+  outline: var(--eelab-focus-width) solid var(--eelab-focus-ring) !important;
+  outline-offset: var(--eelab-focus-offset) !important;
+}
+
+.ant-input:focus-visible,
+.ant-input-affix-wrapper:has(.ant-input:focus-visible),
+.ant-select:has(.ant-select-selection-search-input:focus-visible) .ant-select-selector,
+.ant-picker-focused,
+.ant-input-number-focused {
+  outline: var(--eelab-focus-width) solid var(--eelab-focus-ring) !important;
+  outline-offset: var(--eelab-focus-offset) !important;
+}
+
+/* 跳过导航：键盘用户第一个 Tab 即可直达主内容。 */
+.eelab-skip-link {
+  position: fixed;
+  top: -100px;
+  left: var(--eelab-space-3);
+  z-index: 2000;
+  padding: var(--eelab-space-2) var(--eelab-space-4);
+  border-radius: var(--eelab-radius-md);
+  color: var(--eelab-color-neutral-text-inverse);
+  background: var(--eelab-color-brand-primary);
+  box-shadow: var(--eelab-shadow-md);
+  text-decoration: none;
+  transition: top var(--eelab-motion-duration-fast) var(--eelab-motion-easing);
+}
+
+.eelab-skip-link:focus {
+  top: var(--eelab-space-3);
+}
+
+.eelab-container {
+  width: 100%;
+  max-width: var(--eelab-layout-content-max);
+  margin-inline: auto;
+  padding-inline: var(--eelab-layout-page-padding);
+}
+
+.eelab-container--reading {
+  max-width: var(--eelab-layout-reading-max);
+}
+
+.eelab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--eelab-space-4);
+}
+
+/* 成绩、测量值与编号使用等宽数字，避免列跳动。 */
+.eelab-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a, button, [role="button"], [role="menuitem"], [role="tab"], [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .eelab-skip-link {
+    border: 1px solid LinkText;
+  }
+}

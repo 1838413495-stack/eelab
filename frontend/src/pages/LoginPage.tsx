@@ -35,7 +35,7 @@ export default function LoginPage() {
   return (
     <Card title="eelab 登录" style={{ maxWidth: 420, margin: "10vh auto" }}>
       {reason === "AUTH_SESSION_EXPIRED" || reason === "AUTH_UNAUTHORIZED" ? (
-        <Alert type="info" showIcon message="会话已失效，请重新登录" style={{ marginBottom: 16 }} />
+        <Alert type="info" showIcon title="会话已失效，请重新登录" style={{ marginBottom: 16 }} />
       ) : null}
 
       <Form
@@ -62,7 +62,7 @@ export default function LoginPage() {
           style={{ marginTop: 16 }}
           type="error"
           showIcon
-          message={apiErrorHint(error)}
+          title={apiErrorHint(error)}
           description={
             error instanceof ApiError ? (
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>

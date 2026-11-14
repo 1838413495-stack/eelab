@@ -461,3 +461,65 @@ receipt: null
 本条目为 dev 阶段，`pr`/`commits` 按 §4 记落地时已存在的锚点：#22 契约层与条目同处 `feat/role-b-frontend`（承接 T0008，链条 T0008→T0009 连续），未推送、未开 PR，故 `pr: null`；commit 自身 SHA 不写进自己的 `commits`。同会话前缀折叠（1205→1501），取导出时刻更大值，不回改 T0008。
 
 #22 的编辑器视觉本体与内容块（#23/#24）仍待 C 线 #34/#35 落地；本条目交付的是与之解耦、可独立测死的契约底座，作为那条链恢复时的即插前置。未触发部署，无 `phase: deploy` 条目与回执。
+
+## T0010 · #33 设计令牌接入与 React 19 + antd 6.7.0 升级
+
+```yaml
+id: T0010
+ts: 2026-11-14T23:43:00Z
+line: B
+issue: 33
+refs: [T0009, 43, 33, 22]
+phase: dev
+intent: 按 docs/design-system.md 第 10 节把 C 线 #33 的 5 个设计交付物接进前端工程；因规范锁定 antd 6.7.0+React 19 与工程现状 antd 5.29+18.3 冲突，经用户拍板"按规范升级"，同步完成 v6 弃用 API 迁移，使控制台零警告的验收项成立
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 2137
+  chain: a6ee1eca2bdad634489daaf85d0a9000e7003882a3fc0e15071f99951512456b
+  prompts: 15
+  toolCalls: 590
+outputs:
+  - frontend/src/design/
+  - frontend/src/main.tsx
+  - frontend/src/theme/antdTheme.ts
+  - frontend/src/styles/global.css
+  - frontend/src/components/PlaceholderRows.tsx
+  - frontend/src/pages/TeacherHome.tsx
+  - frontend/src/pages/StudentHome.tsx
+  - frontend/src/pages/AdminHome.tsx
+  - frontend/src/pages/LoginPage.tsx
+  - frontend/src/pages/ReviewJobProgress.tsx
+  - frontend/src/components/RequestState.tsx
+  - frontend/src/components/ServiceStrip.tsx
+  - frontend/src/layouts/RoleLayout.tsx
+  - frontend/package.json
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 2137 条、链指纹 a6ee1eca2bdad634…，与本条目 export.chain 一致（同会话前缀折叠自 T0009 的 1501 增长）
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 10，错误 0（规则6 trailer 跳过告警为本地运行常态）
+  - cmd: cmp design/antd-theme.ts frontend/src/design/antd-theme.ts
+    result: 逐字节一致——升级后 design/ 5 个复制件与 C 源零差异，v5 期间唯一被迫改动（colorBorderDisabled 行）已随版本选择还原
+  - cmd: grep -rn "bordered={false}\|direction=\"vertical\"" frontend/src --include=*.tsx
+    result: 无输出，v6 弃用 prop 零残留（Tag→variant="filled" 2 处、Space→orientation 3 处、Alert→title 5 处、List→PlaceholderRows 3 页）
+  - cmd: python -c "import json;d=json.load(open('frontend/package.json',encoding='utf-8'));print(d['dependencies']['antd'],d['dependencies']['react'])"
+    result: ^6.7.0 ^19.3.1，与 design/package.json 锁定版本对齐
+judgment:
+  - 版本冲突先量边界再决策：C 规范 10.1 锁定 antd 6.7.0+React 19，工程实际 5.29+18.3。先在 v5 上真实接入验证，唯一不兼容点是 v6 才有的 colorBorderDisabled 别名令牌（TS 直接报错），据此把"留 v5 记偏差"与"按规范升级"两条路的代价摆给用户；用户选升级后该差异自动消失
+  - 弃用 API 靠浏览器实测抓而非迁移文档背：C 的 10.6 验收只列了 Alert/Space 两处，教师端页面实测控制台另暴露 Tag bordered 与 List 整体弃用两条警告；以实测清单迁移后才复验登录→教师→管理员→评阅进度（SSE 至 COMPLETED）四页链路零警告
+  - List 不硬换 Listy：Listy 是虚拟列表（items/rowKey/itemRender，无 header/emptyText），语义不匹配占位页的两行小列表；改以 PlaceholderRows 行结构，分隔线取 var(--eelab-color-neutral-border-subtle) token，遵守规范 10.4"不自造第二套颜色"
+  - cssVar 工程选择债随升级消失：antd 6 默认启用 CSS 变量，主题插槽从 eelabTheme+cssVar 覆盖收敛为单行直引，仍保留为 B 线唯一合并点注释指向 C 的单一事实源
+  - 样式加载顺序与去重按 10.3 执行：reset→tokens→design/global→业务样式；删除 #19 时期 body background:#f5f5f5——它在顺序上会覆盖 token 背景，是 computed 验证（rgb(84,75,198) 主按钮、--eelab-* 变量）能精确命中的前提
+  - draft.ts 判据已过时但不动：teaching/experiments/grades 端点已随 #7/#16/#17 进快照，"main 里还没有端点"的草案注释前提不再成立；类型退役属 #26/#21 归属决策，不在本条目越界（同 T0009 口径）。>500kB chunk 警告刻意不处理（同 T0007/T0008 口径）
+  - UI 分工边界确认：#43 队列中 UI 线归 C、前端线归 B——C 交付的是规范+token+原型截图，React/AntD 装配实现归 B；本次接入即该分工第一次闭环，#22 编辑器 UI 的前置（主题与令牌）自此就位
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，`pr`/`commits` 按 §4 记落地时已存在的锚点：升级与接入改动同在 `feat/role-b-frontend`（承接 T0009，链条 T0009→T0010 连续），未推送、未开 PR，故 `pr: null`；commit 自身 SHA 不写进自己的 `commits`。同会话前缀折叠（1501→2137），取导出时刻更大值，不回改 T0009 已入账的数字。
+
+antd 6 的升级决策同时解锁 #22 编辑器 UI：主题与令牌已就位，Tiptap 本体可对照 #34 IA 文档与截图直接开工。未触发部署，无 `phase: deploy` 条目与回执。

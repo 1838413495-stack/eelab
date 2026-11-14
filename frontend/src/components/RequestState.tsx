@@ -32,7 +32,7 @@ export default function RequestState<T>({ query, children }: Props<T>) {
       <Alert
         type="error"
         showIcon
-        message={apiErrorHint(error)}
+        title={apiErrorHint(error)}
         description={
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {meta}

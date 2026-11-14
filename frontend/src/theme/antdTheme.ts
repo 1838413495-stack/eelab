@@ -1,11 +1,9 @@
 import type { ThemeConfig } from "antd";
+import { eelabTheme } from "@/design/antd-theme";
 
 /**
- * 设计令牌插槽：色板、间距、字号与状态色归 #33 设计系统与 #41 状态视觉语言，
- * B 线不自造视觉语言，只保证 #33 交付时有一个确定要改的地方。
- * cssVar 是工程选择（令牌可被运行时覆盖，也便于 #44 的角色入口做主题切换），不是设计选择。
+ * #33 设计令牌（design/antd-theme.ts）与本工程主题的唯一合并点。
+ * 令牌本体不在这里改——颜色、间距等调整归 C 线的 tokens.json 单一事实源。
+ * 此前工程的 cssVar:true 工程选择在 antd 6 已由默认行为提供，无需覆盖。
  */
-export const antdTheme: ThemeConfig = {
-  cssVar: true,
-  token: {},
-};
+export const antdTheme: ThemeConfig = eelabTheme;

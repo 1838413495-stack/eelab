@@ -62,10 +62,10 @@ export default function ReviewJobProgress() {
   const conn = CONNECTION_LABEL[connection];
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <Card title="管理员端 · 异步任务进度">
         {jobId == null ? (
-          <Space direction="vertical" size={12} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={12} style={{ width: "100%" }}>
             <Typography.Text type="secondary">
               发起一批评阅（报告 ID 逗号分隔），或直接查看已有任务 ID。
             </Typography.Text>
@@ -133,10 +133,10 @@ export default function ReviewJobProgress() {
               <Typography.Text type="secondary">正在获取任务状态…</Typography.Text>
             )}
 
-            {error ? <Alert style={{ marginTop: 12 }} type="error" showIcon message={error} /> : null}
+            {error ? <Alert style={{ marginTop: 12 }} type="error" showIcon title={error} /> : null}
 
             <Divider style={{ margin: "16px 0" }} />
-            <Space direction="vertical" size={8} style={{ width: "100%" }}>
+            <Space orientation="vertical" size={8} style={{ width: "100%" }}>
               <Button onClick={() => void resume()} disabled={connection === "live"}>
                 恢复/重放无人认领的行
               </Button>

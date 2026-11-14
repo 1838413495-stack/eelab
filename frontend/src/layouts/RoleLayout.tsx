@@ -42,7 +42,7 @@ export default function RoleLayout({ role, children }: { role: Role; children: R
         {identity ? (
           <Typography.Text style={{ color: "rgba(255,255,255,0.85)" }}>
             {identity.name}
-            <Tag style={{ marginInlineStart: 8 }} bordered={false}>
+            <Tag style={{ marginInlineStart: 8 }} variant="filled">
               {identity.role}
             </Tag>
           </Typography.Text>
