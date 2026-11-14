@@ -1,20 +1,20 @@
 name: qoder-trail
 
-# 留痕包只由 B 线与元工具改动，按路径触发以免干扰后端线与 UI 线的 PR。
-# 校验器零依赖、只用标准库，所以这里不引入 uv/node。
+# 留痕包（规范、条目流、会话骨架、导出与校验脚本）自包含在仓库根的 qoder-trail/。
+# 按路径触发以免干扰后端线与 UI 线的 PR；校验器零依赖、只用标准库，所以这里不引入 uv/node。
 on:
   push:
     paths:
-      - "docs/qoder-trail/**"
-      - "scripts/qoder_trail_check.py"
+      - "qoder-trail/**"
       - "scripts/qoder_session_export.py"
+      - "scripts/qoder_trail_check.py"
       - "frontend/**"
       - ".github/workflows/qoder-trail.yml"
   pull_request:
     paths:
-      - "docs/qoder-trail/**"
-      - "scripts/qoder_trail_check.py"
+      - "qoder-trail/**"
       - "scripts/qoder_session_export.py"
+      - "scripts/qoder_trail_check.py"
       - "frontend/**"
       - ".github/workflows/qoder-trail.yml"
   workflow_dispatch:
@@ -38,11 +38,11 @@ jobs:
         env:
           TRAIL_SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
           TRAIL_UNTIL: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: python scripts/qoder_trail_check.py --root . --since "$TRAIL_SINCE" --until "$TRAIL_UNTIL"
+        run: python qoder-trail/qoder_trail_check.py --root . --since "$TRAIL_SINCE" --until "$TRAIL_UNTIL"
 
       - name: 确认导出产物未夹带正文预览与凭据
         run: |
-          if grep -rlE '"preview"[[:space:]]*:' docs/qoder-trail/sessions/ 2>/dev/null; then
+          if grep -rlE '"preview"[[:space:]]*:' qoder-trail/sessions/ 2>/dev/null; then
             echo "--preview 产物不得提交" >&2
             exit 1
           fi

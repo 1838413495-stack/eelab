@@ -20,15 +20,19 @@
 ## 2. 目录结构
 
 ```
-docs/qoder-trail/
+qoder-trail/                    # 留痕包，规范 + 条目 + 证据 + 查看工具自包含在这一层
 ├── README.md                 # 本规范
 ├── TRAIL.md                  # 条目流，append-only，不改写历史条目
-├── sessions/                 # 会话导出骨架（由 scripts/qoder_session_export.py 生成）
+├── sessions/                 # 会话导出骨架（由 qoder_session_export.py 生成）
 │   ├── <sessionId>.skeleton.jsonl
 │   └── <sessionId>.summary.md
-└── receipts/                 # 部署与外部回执
-    └── sites-<YYYYMMDD>.json  # Qoder Sites 发布：站点名、operation id、预览 URL、时间戳
+├── receipts/                 # 部署与外部回执
+│   └── sites-<YYYYMMDD>.json  # Qoder Sites 发布：站点名、operation id、预览 URL、时间戳
+├── qoder_session_export.py   # 导出会话骨架、算链指纹
+└── qoder_trail_check.py      # 第 8 节七条规则的校验器
 ```
+
+`scripts/qoder_session_export.py` 与 `scripts/qoder_trail_check.py` 是指向上面两个脚本的转发口，`scripts/` 之外不再有留痕相关文件。保留转发口的原因：T0001/T0002 的 `outputs` 与 `verify.cmd` 里写死了 `scripts/...` 路径，而条目流不许回改，删掉入口就等于让已落账的验证命令跑不起来。同理，校验器规则 4 把旧前缀 `docs/qoder-trail/` 换算到本目录。这两处只服务于已入账的历史条目，**新条目一律写 `qoder-trail/` 下的真路径**。
 
 ## 3. 证据分层与能力边界
 
@@ -65,9 +69,9 @@ export:                        # 绑定到一次具体导出，避免增长中�
   prompts: 10
   toolCalls: 79
 outputs:                       # 实际落盘的文件、端点或页面
-  - scripts/qoder_session_export.py
+  - qoder-trail/qoder_session_export.py
 verify:                        # 必须可重跑，命令 + 实测结果
-  - cmd: python scripts/qoder_session_export.py --verify docs/qoder-trail/sessions/<id>.skeleton.jsonl
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/<id>.skeleton.jsonl
     result: 链指纹与 export.chain 一致
 judgment:                      # 人对 AI 产出的取舍，必填；无取舍就写"无"
   - AI 先按 Node 实现导出器，本机无 node 运行时，改判为 Python 标准库实现
@@ -99,7 +103,7 @@ git commit -m "frontend: 落地 Vite 工程骨架与请求层（#19）" \
 ## 6. 一次任务的标准动作
 
 1. 在 Qoder 里开工，保留 Plan 模式产出的计划文件。
-2. 任务收口时跑 `python scripts/qoder_session_export.py --session <uuid>`（**不带 `--preview`**）。
+2. 任务收口时跑 `python qoder-trail/qoder_session_export.py --session <uuid>`（**不带 `--preview`**）。
 3. 用导出 JSON 里的真实数字填一条 `TRAIL.md` 条目。
 4. commit 带 `Qoder-Session` / `Qoder-Trail` trailer。
 5. PR 按后端线四段格式写正文，尾注追加 `留痕：T000N`。
@@ -114,7 +118,7 @@ git commit -m "frontend: 落地 Vite 工程骨架与请求层（#19）" \
 
 ## 8. 校验
 
-CI（`.github/workflows/qoder-trail.yml`，路径限定 `frontend/**` + `docs/qoder-trail/**`，不干扰 A 线）检查：
+CI（`.github/workflows/qoder-trail.yml`，路径限定 `qoder-trail/**` + `scripts/qoder_*.py` + `frontend/**`，不干扰 A 线）检查：
 
 1. `TRAIL.md` 每个 yaml 块字段齐全、`id` 唯一且递增。
 2. `export` 与对应 `sessions/*.skeleton.jsonl` 的前 `records` 条重算结果一致：链指纹、人类提示数、工具调用数三项都对得上。
@@ -129,9 +133,9 @@ CI（`.github/workflows/qoder-trail.yml`，路径限定 `frontend/**` + `docs/qo
 给评审的四步：
 
 ```bash
-python scripts/qoder_session_export.py --list           # 看本机有哪些会话
-python scripts/qoder_session_export.py --session <uuid> # 重新生成骨架
-python scripts/qoder_session_export.py --verify docs/qoder-trail/sessions/<uuid>.skeleton.jsonl
+python qoder-trail/qoder_session_export.py --list       # 看本机有哪些会话
+python qoder-trail/qoder_session_export.py --session <uuid> # 重新生成骨架
+python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/<uuid>.skeleton.jsonl
 git log --format='%h %s%n%-(trailers:key=Qoder-Trail)'  # trailer 反查条目
 ```
 
