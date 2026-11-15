@@ -32,8 +32,22 @@ export function useReviewJobProgress(jobId: number | null) {
   const [connection, setConnection] = useState<ProgressConnection>("idle");
   const [error, setError] = useState<string | null>(null);
   const [resumeResult, setResumeResult] = useState<ResumeReviewJobOut | null>(null);
+  // message 只存在于事件帧（契约第 9 节），是进度条旁直接显示的中文，前端不自己拼阶段名。
+  const [message, setMessage] = useState<string | null>(null);
   // 递增它即重启订阅：resume 成功后用它把断掉的流接回来。
   const [nonce, setNonce] = useState(0);
+
+  // 任务 ID 一变就清空旧画面：新任务快照或 SSE 首帧落地前，不能把上一个任务的
+  // 进度、文案、错误显示在新任务页面上。用渲染期同步（React「随 prop 调整 state」），
+  // 早于 effect 一帧生效；只看 jobId，resume 递增 nonce 时不清、保留当前画面。
+  const [prevJobId, setPrevJobId] = useState(jobId);
+  if (jobId !== prevJobId) {
+    setPrevJobId(jobId);
+    setJob(null);
+    setMessage(null);
+    setError(null);
+    setResumeResult(null);
+  }
 
   useEffect(() => {
     if (jobId == null) {
@@ -99,12 +113,13 @@ export function useReviewJobProgress(jobId: number | null) {
         {
           onEvent: ({ event, data }) => {
             if (cancelled) return;
-            let snapshot: ReviewJobOut;
+            let snapshot: ReviewJobOut & { message?: string };
             try {
-              snapshot = JSON.parse(data) as ReviewJobOut;
+              snapshot = JSON.parse(data) as ReviewJobOut & { message?: string };
             } catch {
               return; // 非 JSON 帧（如纯注释）忽略
             }
+            if (typeof snapshot.message === "string") setMessage(snapshot.message);
             if (event === "done" || event === "failed") {
               applySnapshot(snapshot); // 终局帧后服务端收线，据事件名即停
               return;
@@ -142,6 +157,7 @@ export function useReviewJobProgress(jobId: number | null) {
       setConnection("idle");
       setError(null);
       setResumeResult(null);
+      setMessage(null);
     }
   }, [jobId, nonce]);
 
@@ -159,5 +175,5 @@ export function useReviewJobProgress(jobId: number | null) {
     }
   }, [jobId]);
 
-  return { job, connection, error, resumeResult, resume };
+  return { job, connection, error, resumeResult, resume, message };
 }

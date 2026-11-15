@@ -6,6 +6,29 @@ import type { components } from "@/api/types/openapi";
 export type ReviewJobOut = components["schemas"]["ReviewJobOut"];
 export type CreateReviewJobRequest = components["schemas"]["CreateReviewJobRequest"];
 export type ResumeReviewJobOut = components["schemas"]["ResumeReviewJobOut"];
+export type EvidenceAnalysisResultRead = components["schemas"]["EvidenceAnalysisResultRead"];
+export type EvidenceRecordRead = components["schemas"]["EvidenceRecordRead"];
+export type UncertaintyRecordRead = components["schemas"]["UncertaintyRecordRead"];
+export type DimensionScoreRead = components["schemas"]["DimensionScoreRead"];
+export type EvidenceKind = components["schemas"]["EvidenceKind"];
+export type EvidenceSource = components["schemas"]["EvidenceSource"];
+export type UncertaintySeverity = components["schemas"]["UncertaintySeverity"];
+export type UncertaintyStatus = components["schemas"]["UncertaintyStatus"];
+export type ScoreVerdict = components["schemas"]["ScoreVerdict"];
+
+interface EvidencePage {
+  items: EvidenceRecordRead[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+interface UncertaintyPage {
+  items: UncertaintyRecordRead[];
+  total: number;
+  page: number;
+  page_size: number;
+}
 
 /**
  * 批量评阅受理：落库 + 投递编排任务，不等任何一份算完（202 + 快照）。
@@ -49,4 +72,53 @@ export function openReviewJobEvents(
     callbacks,
     signal,
   );
+}
+
+/**
+ * 报告的 AI 评阅结果（维度建议分 + 证据 + 疑点 + 数值核验）。
+ * result_id 可回看历史版本；省略则取最新非 SUPERSEDED 结果（批阅钉住用的就是它）。
+ * NHR 维度 score 为 null——前端绝不许显示成 0 分。
+ */
+export function getReportEvidenceResult(
+  reportId: number,
+  resultId?: number,
+): Promise<EvidenceAnalysisResultRead> {
+  return request<EvidenceAnalysisResultRead>({
+    path: `/ai-reviews/reports/${reportId}/result`,
+    query: { result_id: resultId },
+  });
+}
+
+/** 分页取报告证据；按钉住的 report_version/dimension_id/kind 过滤（docs/evidence-schema.md 第 5 节）。 */
+export function listReportEvidence(
+  reportId: number,
+  query: {
+    report_version?: number;
+    dimension_id?: number;
+    kind?: EvidenceKind;
+    page?: number;
+    page_size?: number;
+  } = {},
+): Promise<EvidencePage> {
+  return request<EvidencePage>({
+    path: `/ai-reviews/reports/${reportId}/evidence`,
+    query,
+  });
+}
+
+/** 分页取人工复核疑点：severity 降序，高危在前。 */
+export function listReportUncertainties(
+  reportId: number,
+  query: {
+    report_version?: number;
+    status?: UncertaintyStatus;
+    severity?: UncertaintySeverity;
+    page?: number;
+    page_size?: number;
+  } = {},
+): Promise<UncertaintyPage> {
+  return request<UncertaintyPage>({
+    path: `/ai-reviews/reports/${reportId}/uncertainties`,
+    query,
+  });
 }
