@@ -96,6 +96,8 @@ EXPECTED_PATHS = {
     "/api/v1/grades/experiments/{experiment_id}/common-issues",
     "/api/v1/grades/exports",
     "/api/v1/grades/exports/{export_id}",
+    # #31：管理员跨账号审计视图（只读；写入仍由各业务模块完成）
+    "/api/v1/operation-logs",
 }
 
 

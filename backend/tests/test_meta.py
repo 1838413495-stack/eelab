@@ -11,6 +11,7 @@ EXPECTED_MODULES = {
     "grades": "/grades",
     # 横切模块：课件材料、成绩导出、AI 证据三处的 file_id 都指向它，注册顺序在最后。
     "files": "/files",
+    "audit": "/operation-logs",
 }
 
 

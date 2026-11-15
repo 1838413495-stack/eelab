@@ -17,6 +17,7 @@ SERVICE_FACTORIES = {
     "review": "get_review_service",
     "grades": "get_grade_service",
     "files": "get_file_service",
+    "audit": "get_audit_service",
 }
 
 # 除 db 之外还需要协作对象的工厂；files 的存储客户端在测试里必须是假的，
