@@ -1,33 +1,32 @@
-import { useQuery } from "@tanstack/react-query";
-import { Card, Typography } from "antd";
-import { listCourses } from "@/api/modules/teaching";
-import RequestState from "@/components/RequestState";
-import PlaceholderRows, { PlaceholderRow } from "@/components/PlaceholderRows";
+import { Card, Tabs, Typography } from "antd";
+import ClassesPanel from "@/pages/admin/ClassesPanel";
+import CoursesPanel from "@/pages/admin/CoursesPanel";
+import OperationLogsPanel from "@/pages/admin/OperationLogsPanel";
+import UsersPanel from "@/pages/admin/UsersPanel";
 
-/** 管理员端首页占位：用户与教学组织管理归 #31，本页只验证管理端能取到数据。 */
+/**
+ * #31 管理员工作区：账号与角色、课程、教学班、跨账号操作记录四个页签共用一套管理端布局。
+ * 每个页签各自取数与失效缓存，切换页签不丢筛选；写操作完成后只失效对应模块前缀。
+ */
 export default function AdminHome() {
-  const courses = useQuery({ queryKey: ["teaching", "courses"], queryFn: () => listCourses() });
-
   return (
-    <Card title="管理员端 · 课程">
-      <RequestState query={courses}>
-        {(page) => (
-          <>
-            <Typography.Text strong>课程（{page.total}）</Typography.Text>
-            <PlaceholderRows
-              empty="还没有课程"
-              rows={page.items.map((item) => (
-                <PlaceholderRow key={item.course_id}>
-                  <Typography.Text>
-                    {item.code} {item.name}
-                  </Typography.Text>
-                  <Typography.Text type="secondary">{item.credit ?? "—"} 学分</Typography.Text>
-                </PlaceholderRow>
-              ))}
-            />
-          </>
-        )}
-      </RequestState>
+    <Card
+      title="用户与教学组织"
+      extra={
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          角色与账号状态改动即时生效；所有写操作都进操作记录
+        </Typography.Text>
+      }
+    >
+      <Tabs
+        destroyOnHidden
+        items={[
+          { key: "users", label: "用户与角色", children: <UsersPanel /> },
+          { key: "courses", label: "课程", children: <CoursesPanel /> },
+          { key: "classes", label: "教学班", children: <ClassesPanel /> },
+          { key: "logs", label: "操作记录", children: <OperationLogsPanel /> },
+        ]}
+      />
     </Card>
   );
 }
