@@ -1,7 +1,6 @@
 import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { MOCK_MODULES } from "@/api/config";
 import { ApiError, apiErrorHint } from "@/api/envelope";
 import { login } from "@/api/modules/auth";
 import { ROLE_HOME } from "@/router/navigation";
@@ -17,7 +16,6 @@ export default function LoginPage() {
   const setSession = useSession((state) => state.setSession);
   const next = params.get("next");
   const reason = params.get("reason");
-  const mockAuth = MOCK_MODULES.includes("auth");
 
   const signIn = useMutation({
     mutationFn: login,
@@ -71,12 +69,6 @@ export default function LoginPage() {
             ) : null
           }
         />
-      ) : null}
-
-      {mockAuth ? (
-        <Typography.Paragraph type="secondary" style={{ marginTop: 16, fontSize: 12 }}>
-          mock 演示账号：2024001（学生）/ lin（教师）/ admin（管理员），口令任意非空值。
-        </Typography.Paragraph>
       ) : null}
     </Card>
   );

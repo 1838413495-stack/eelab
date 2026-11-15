@@ -30,14 +30,15 @@ export interface MenuEntry {
  */
 export const ROLE_MENU: Record<Role, MenuEntry[]> = {
   STUDENT: [
-    { key: "/student", label: "实验任务与报告", ownerIssue: "#21 已交付列表 · #22 编辑器" },
+    { key: "/student", label: "实验任务与报告", ownerIssue: "#21 已交付列表与提交动线 · #22 编辑器" },
     { key: "/student/grades", label: "成绩反馈", ownerIssue: "#25" },
   ],
   TEACHER: [
-    { key: "/teacher", label: "批阅工作台", ownerIssue: "#29" },
+    { key: "/teacher", label: "批阅工作台", ownerIssue: "#29 已交付队列与批阅详情" },
     { key: "/teacher/submissions", label: "提交管理", ownerIssue: "#28" },
-    { key: "/teacher/tasks", label: "任务与模板", ownerIssue: "#26" },
-    { key: "/teacher/rubrics", label: "评分量规", ownerIssue: "#27" },
+    { key: "/teacher/tasks", label: "任务与模板", ownerIssue: "#26 已交付审核与下发动线" },
+    { key: "/teacher/rubrics", label: "评分量规", ownerIssue: "#27 已交付版本状态机" },
+    { key: "/teacher/progress", label: "异步任务进度", ownerIssue: "#32" },
     { key: "/teacher/analytics", label: "成绩与分析", ownerIssue: "#30" },
   ],
   ADMIN: [

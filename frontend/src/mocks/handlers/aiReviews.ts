@@ -1,6 +1,14 @@
 import { http, HttpResponse } from "msw";
 import { API_BASE_URL } from "@/api/config";
-import { ok } from "@/mocks/envelope";
+import { fail, ok } from "@/mocks/envelope";
+import { identityFromToken } from "@/mocks/handlers/auth";
+import { queueReports } from "@/mocks/handlers/reports";
+import { experimentHasActiveRubricVersion } from "@/mocks/handlers/rubrics";
+import {
+  aiReviewEvidenceRows,
+  aiReviewResultRead,
+  aiReviewUncertaintyRows,
+} from "@/mocks/handlers/reviews";
 
 /**
  * 离线演示用的评阅任务 mock（仅在 VITE_MOCK_MODULES 含 ai-reviews 时启用）。
@@ -62,17 +70,25 @@ function eventFrame(event: string, data: unknown): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
+/** 契约第 9 节：message 只存在于事件帧，中文进度文案由"后端"给，前端不拼阶段名。 */
+function progressFrame(job: JobRecord): string {
+  return eventFrame("progress", {
+    ...snapshot(job),
+    message: `正在评阅：已完成 ${job.succeeded}/${job.total} 份`,
+  });
+}
+
 function streamJob(job: JobRecord): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
-  // 第一个连接推进到 50% 就"掉线"（不收终局帧），第二个连接从当前进度续到 done。
-  const dropMidway = job.connections <= 1;
   let progress = job.progress;
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       job.connections += 1;
+      // 第一个连接推进到 50% 就"掉线"（不收终局帧），第二个连接从当前进度续到 done。
+      const dropMidway = job.connections <= 1;
       // 首帧即当前状态：晚连/重连都不会错过已经结束的批次。
-      controller.enqueue(encoder.encode(eventFrame("progress", snapshot(job))));
+      controller.enqueue(encoder.encode(progressFrame(job)));
       await sleep(300);
 
       while (progress < 100) {
@@ -83,7 +99,7 @@ function streamJob(job: JobRecord): ReadableStream<Uint8Array> {
         job.succeeded = Math.round((progress / 100) * job.total);
         job.started_at ??= stamp();
         job.updated_at = stamp();
-        controller.enqueue(encoder.encode(eventFrame("progress", snapshot(job))));
+        controller.enqueue(encoder.encode(progressFrame(job)));
         if (progress % 60 === 0) controller.enqueue(encoder.encode(": heartbeat\n\n"));
         await sleep(500);
 
@@ -99,7 +115,14 @@ function streamJob(job: JobRecord): ReadableStream<Uint8Array> {
       job.succeeded = job.total;
       job.finished_at = stamp();
       job.updated_at = stamp();
-      controller.enqueue(encoder.encode(eventFrame("done", snapshot(job))));
+      controller.enqueue(
+        encoder.encode(
+          eventFrame("done", {
+            ...snapshot(job),
+            message: `评阅完成：成功 ${job.succeeded} 份，失败 ${job.failed} 份`,
+          }),
+        ),
+      );
       controller.close();
     },
   });
@@ -107,6 +130,8 @@ function streamJob(job: JobRecord): ReadableStream<Uint8Array> {
 
 export const aiReviewsHandlers = [
   http.post(`${API_BASE_URL}/ai-reviews/jobs`, async ({ request }) => {
+    const identity = identityFromToken(request.headers.get("Authorization"));
+    if (!identity) return fail(401, "AUTH_UNAUTHORIZED", "缺少或无效的访问令牌");
     const body = (await request.json().catch(() => null)) as { report_ids?: number[] } | null;
     const ids = body?.report_ids ?? [];
     if (ids.length === 0) {
@@ -114,6 +139,17 @@ export const aiReviewsHandlers = [
         { code: "COMMON_VALIDATION_ERROR", message: "report_ids 不能为空", data: null, request_id: "mock" },
         { status: 422 },
       );
+    }
+    // #29 受理闸：实验没有生效量规版本就不接单（errors.py 登记 409 NO_ACTIVE_VERSION）。
+    const experimentIds = new Set(
+      queueReports().filter((r) => ids.includes(r.id)).map((r) => r.experiment_id),
+    );
+    for (const experimentId of experimentIds) {
+      if (!experimentHasActiveRubricVersion(experimentId)) {
+        return fail(409, "AI_RUBRIC_NO_ACTIVE_VERSION", "该实验任务没有生效量规版本，请先在量规台确认生效", {
+          experiment_id: experimentId,
+        });
+      }
     }
     return HttpResponse.json(
       { code: "OK", message: "success", data: snapshot(createJob(ids.length)), request_id: "mock" },
@@ -149,6 +185,55 @@ export const aiReviewsHandlers = [
       skipped_in_flight: 0,
       skipped_exhausted: 0,
       status: job.status === "COMPLETED" ? job.status : "RUNNING",
+    });
+  }),
+
+  // —— #29 批阅读取面：结果/证据/疑点。存储与规则在 mocks/handlers/reviews.ts ——
+  http.get(`${API_BASE_URL}/ai-reviews/reports/:reportId/result`, ({ request, params }) => {
+    const identity = identityFromToken(request.headers.get("Authorization"));
+    if (!identity) return fail(401, "AUTH_UNAUTHORIZED", "缺少或无效的访问令牌");
+    const resultId = new URL(request.url).searchParams.get("result_id");
+    const read = aiReviewResultRead(Number(params.reportId), resultId ? Number(resultId) : null);
+    if (!read) return fail(404, "REVIEW_AI_RESULT_NOT_FOUND", "该报告还没有 AI 评阅结果", { report_id: Number(params.reportId) });
+    return ok(read);
+  }),
+
+  http.get(`${API_BASE_URL}/ai-reviews/reports/:reportId/evidence`, ({ request, params }) => {
+    const identity = identityFromToken(request.headers.get("Authorization"));
+    if (!identity) return fail(401, "AUTH_UNAUTHORIZED", "缺少或无效的访问令牌");
+    const url = new URL(request.url);
+    const rows = aiReviewEvidenceRows(Number(params.reportId), {
+      report_version: Number(url.searchParams.get("report_version") ?? 0) || null,
+      dimension_id: Number(url.searchParams.get("dimension_id") ?? 0) || null,
+      kind: url.searchParams.get("kind"),
+    });
+    const page = Number(url.searchParams.get("page") ?? 1);
+    const pageSize = Number(url.searchParams.get("page_size") ?? 50);
+    return ok({
+      items: rows.slice((page - 1) * pageSize, page * pageSize),
+      total: rows.length,
+      page,
+      page_size: pageSize,
+    });
+  }),
+
+  http.get(`${API_BASE_URL}/ai-reviews/reports/:reportId/uncertainties`, ({ request, params }) => {
+    const identity = identityFromToken(request.headers.get("Authorization"));
+    if (!identity) return fail(401, "AUTH_UNAUTHORIZED", "缺少或无效的访问令牌");
+    const url = new URL(request.url);
+    const severityRank = { HIGH: 0, MEDIUM: 1, LOW: 2 } as const;
+    const rows = aiReviewUncertaintyRows(Number(params.reportId), {
+      status: url.searchParams.get("status"),
+      severity: url.searchParams.get("severity"),
+      report_version: null,
+    }).sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
+    const page = Number(url.searchParams.get("page") ?? 1);
+    const pageSize = Number(url.searchParams.get("page_size") ?? 50);
+    return ok({
+      items: rows.slice((page - 1) * pageSize, page * pageSize),
+      total: rows.length,
+      page,
+      page_size: pageSize,
     });
   }),
 ];

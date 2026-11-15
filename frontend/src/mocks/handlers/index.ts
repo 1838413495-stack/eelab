@@ -2,10 +2,16 @@ import type { RequestHandler } from "msw";
 import { aiReviewsHandlers } from "@/mocks/handlers/aiReviews";
 import { authHandlers } from "@/mocks/handlers/auth";
 import { experimentsHandlers } from "@/mocks/handlers/experiments";
+import { filesHandlers } from "@/mocks/handlers/files";
 import { gradesHandlers } from "@/mocks/handlers/grades";
 import { metaHandlers } from "@/mocks/handlers/meta";
+import { operationLogsHandlers } from "@/mocks/handlers/operationLogs";
+import { reportsHandlers } from "@/mocks/handlers/reports";
 import { reviewsHandlers } from "@/mocks/handlers/reviews";
+import { rubricsHandlers } from "@/mocks/handlers/rubrics";
+import { taskDraftsHandlers } from "@/mocks/handlers/taskDrafts";
 import { teachingHandlers } from "@/mocks/handlers/teaching";
+import { usersHandlers } from "@/mocks/handlers/users";
 
 /**
  * 模块名与 docs/api-contract-draft.md 第 1 节一致。
@@ -15,10 +21,14 @@ export const MODULE_HANDLERS: Record<string, RequestHandler[]> = {
   auth: authHandlers,
   meta: metaHandlers,
   teaching: teachingHandlers,
-  experiments: experimentsHandlers,
+  experiments: [...experimentsHandlers, ...taskDraftsHandlers],
   reviews: reviewsHandlers,
   grades: gradesHandlers,
-  "ai-reviews": aiReviewsHandlers,
+  reports: reportsHandlers,
+  files: filesHandlers,
+  "ai-reviews": [...aiReviewsHandlers, ...rubricsHandlers],
+  users: usersHandlers,
+  audit: operationLogsHandlers,
 };
 
 export function handlersFor(modules: string[]): { handlers: RequestHandler[]; unknown: string[] } {

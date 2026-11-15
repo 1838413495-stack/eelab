@@ -37,7 +37,7 @@ function tokenFor(user: Identity): string {
   return `mock.${user.role}.${user.user_id}`;
 }
 
-function identityFromToken(authorization: string | null): Identity | null {
+export function identityFromToken(authorization: string | null): Identity | null {
   const match = /^Bearer mock\.([A-Z]+)\.(\d+)$/.exec(authorization ?? "");
   if (!match) return null;
   return (
