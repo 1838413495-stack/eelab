@@ -1,0 +1,178 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Button, Card, Empty, Segmented, Select, Space, Table, Typography } from "antd";
+import { listAllExperiments } from "@/api/modules/experiments";
+import { listReviewQueue, type QueueItemRead, type ReviewMode } from "@/api/modules/reviews";
+import { REPORT_STATUS_LABEL, REPORT_STATUS_TONE, type ReportStatus } from "@/api/modules/reports";
+import RequestState from "@/components/RequestState";
+import StatusTag from "@/components/StatusTag";
+
+/**
+ * #29 批阅工作台首页：队列按实验组织（后端要求 experiment_id 必传），
+ * FULL/FOCUS 两视图。AI 预评列守视觉硬规则——有「待人工判断」维度就不给总分。
+ */
+
+export default function TeacherHome() {
+  const navigate = useNavigate();
+  const [experimentId, setExperimentId] = useState<number | null>(null);
+  const [mode, setMode] = useState<ReviewMode>("FULL");
+
+  const experiments = useQuery({
+    queryKey: ["experiments", "teacher", "all"],
+    queryFn: () => listAllExperiments(undefined, {}),
+  });
+
+  const queue = useQuery({
+    queryKey: ["reviews", "queue", experimentId, mode],
+    queryFn: () => listReviewQueue(experimentId as number, mode),
+    enabled: experimentId !== null,
+  });
+
+  const options = (experiments.data?.items ?? []).map((exp) => ({
+    value: exp.experiment_id,
+    label: `#${exp.experiment_id} ${exp.title}`,
+  }));
+
+  return (
+    <Card
+      title="批阅工作台"
+      extra={
+        <Space>
+          <Select
+            showSearch
+            optionFilterProp="label"
+            style={{ minWidth: 240 }}
+            placeholder="选择实验（必选）"
+            value={experimentId ?? undefined}
+            options={options}
+            loading={experiments.isPending}
+            onChange={(v: number) => setExperimentId(v)}
+          />
+          <Segmented
+            value={mode}
+            onChange={(v) => setMode(v as ReviewMode)}
+            options={[
+              { value: "FULL", label: "全量" },
+              { value: "FOCUS", label: "重点复核" },
+            ]}
+          />
+        </Space>
+      }
+    >
+      {experimentId === null ? (
+        <Empty
+          description={
+            <Space orientation="vertical" size={4}>
+              <Typography.Text>批阅队列按实验组织，先选一个实验。</Typography.Text>
+              <Typography.Text type="secondary">
+                还没发布过实验任务？去「任务与模板」（#26）建好并发布后回来。
+              </Typography.Text>
+            </Space>
+          }
+        >
+          <Button type="primary" onClick={() => navigate("/teacher/tasks")}>
+            去任务与模板
+          </Button>
+        </Empty>
+      ) : (
+        <RequestState query={queue}>
+          {(page) => (
+            <>
+              {mode === "FOCUS" && page.items.length === 0 ? (
+                <Alert
+                  type="success"
+                  showIcon
+                  title="这个实验没有需要重点复核的报告"
+                  description="「重点复核」只列有未处置高/中疑点或待人工判断维度的报告；切回「全量」可看全部待评阅。"
+                  style={{ marginBottom: 12 }}
+                />
+              ) : null}
+              <Typography.Text type="secondary">待评阅 {page.total} 份</Typography.Text>
+              <Table<QueueItemRead>
+                rowKey="report_id"
+                size="small"
+                style={{ marginTop: 8 }}
+                dataSource={page.items}
+                pagination={false}
+                columns={[
+                  {
+                    title: "学生 / 报告",
+                    render: (_, row) => (
+                      <Space orientation="vertical" size={0}>
+                        <Typography.Text strong>{row.student_name}</Typography.Text>
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          报告 #{row.report_id}
+                        </Typography.Text>
+                      </Space>
+                    ),
+                  },
+                  { title: "提交版本", render: (_, row) => `v${row.submitted_version}`, width: 90 },
+                  {
+                    title: "AI 预评",
+                    width: 120,
+                    render: (_, row) =>
+                      row.needs_human_review_count > 0 ? (
+                        <StatusTag tone="warning">待人工判断</StatusTag>
+                      ) : row.suggested_total_score ? (
+                        <Typography.Text>{row.suggested_total_score} 分</Typography.Text>
+                      ) : (
+                        <Typography.Text type="secondary">未给总分</Typography.Text>
+                      ),
+                  },
+                  {
+                    title: "疑点",
+                    width: 150,
+                    render: (_, row) => (
+                      <Space size={4}>
+                        {row.unresolved_high_count > 0 ? (
+                          <StatusTag tone="error">高危 {row.unresolved_high_count}</StatusTag>
+                        ) : null}
+                        {row.unresolved_medium_count > 0 ? (
+                          <StatusTag tone="warning">中 {row.unresolved_medium_count}</StatusTag>
+                        ) : null}
+                        {row.unresolved_high_count === 0 && row.unresolved_medium_count === 0 ? (
+                          <Typography.Text type="secondary">无未处置</Typography.Text>
+                        ) : null}
+                      </Space>
+                    ),
+                  },
+                  {
+                    title: "报告状态",
+                    width: 110,
+                    render: (_, row) => (
+                      <StatusTag tone={REPORT_STATUS_TONE[row.report_status as ReportStatus] ?? "neutral"}>
+                        {REPORT_STATUS_LABEL[row.report_status as ReportStatus] ?? row.report_status}
+                      </StatusTag>
+                    ),
+                  },
+                  {
+                    title: "我的批阅",
+                    width: 110,
+                    render: (_, row) =>
+                      row.review_status === "IN_PROGRESS" ? (
+                        <StatusTag tone="processing">进行中</StatusTag>
+                      ) : row.review_status === "CONFIRMED" ? (
+                        <StatusTag tone="success">已确认</StatusTag>
+                      ) : (
+                        <Typography.Text type="secondary">未开始</Typography.Text>
+                      ),
+                  },
+                  {
+                    title: "",
+                    width: 110,
+                    render: (_, row) => (
+                      <Button type="link" size="small" onClick={() => navigate(`/teacher/reviews/${row.report_id}`)}>
+                        进入批阅
+                      </Button>
+                    ),
+                  },
+                ]}
+              />
+            </>
+          )}
+        </RequestState>
+      )}
+    </Card>
+  );
+}

@@ -285,3 +285,368 @@ receipt: null
 ```
 
 `receipts/README.md` 定的是三件事：回执命名（`sites-*` / `ci-*` / `manual-*`）、必填字段（`siteId` 与 `operationId` 缺一不可，`source.commit` 必须是可解析的完整 SHA）、以及 deploy 条目该带哪两条 verify 命令。等 #19 部署完成，落进来的是真 JSON 回执加一条 `phase: deploy` 条目，而不是把这份口径文档当成证据。
+
+---
+
+## T0007 · #19 前端工程骨架与请求/状态层落地
+
+```yaml
+id: T0007
+ts: 2026-11-14T11:10:44Z
+line: B
+issue: 19
+refs: [T0003, T0006, 43, 4]
+phase: dev
+intent: 落地 Vite+React+TS+AntD 工程基座、三端路由守卫、统一请求层与会话/查询缓存状态层，按模块 mock 脱离后端跑通"鉴权+错误"整条链
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 762
+  chain: 4ed9b4452d7e8ecf9faa3eb1d7c00e52a70c494b65c4112c9b23a6782d6e60d4
+  prompts: 1
+  toolCalls: 231
+outputs:
+  - frontend/src/api/client.ts
+  - frontend/src/api/envelope.ts
+  - frontend/src/api/config.ts
+  - frontend/src/api/queryClient.ts
+  - frontend/src/stores/session.ts
+  - frontend/src/router/RequireRole.tsx
+  - frontend/src/router/AuthBoundary.tsx
+  - frontend/src/router/navigation.ts
+  - frontend/src/router/sessionNotice.ts
+  - frontend/scripts/check-api-types.mjs
+  - frontend/vite.config.ts
+  - frontend/README.md
+  - frontend/.env.example
+  - .github/workflows/frontend.yml
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 762 条、链指纹 4ed9b445…，与本条目 export.chain 一致
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 7，错误 0（T0007 为 dev 条目，规则5 不触发）
+  - cmd: grep -n "queryClient.clear()" frontend/src/stores/session.ts
+    result: setSession 与 clear 两处命中，跨会话缓存作废钉在 store 一处而非各页面
+  - cmd: grep -n "response.status === 401" frontend/src/api/client.ts
+    result: 命中失败分支单点，401 清本地会话并通知应用根，请求层不引用路由器
+judgment:
+  - 解除 T0001/T0003 记录的"本机无 Node"阻塞：取得许可后用 winget 装 Node LTS，非绕过或改用 Docker 兜路径；会话内 PATH 需显式 prepend "/c/Program Files/nodejs" 才取到 node.exe
+  - 依赖锁定为可复现组合（React 18.3 / TS 5.9 / Vite 7 / AntD 5.29 / react-router 7 / zustand 5 / TanStack Query 5 / MSW 2），不追注册表最新 major，验收环境因此可重现
+  - AI 初版请求层把 401 判定散成"成功后再查 UNAUTHENTICATED_CODES"两支，收敛到失败响应单点并删除死代码与未用常量
+  - 浏览器实测暴露跨会话缓存泄漏：登出后以 lin（教师）登录，界面仍渲染上一个学生身份——RequireRole 吃到了缓存里的旧 ["auth","me"]。修复落在 setSession/clear 里 queryClient.clear() 并预置新身份，这条是验收的真实产出而非静态可得的代码
+  - 会话失效 reason 被 RequireRole 与 AuthBoundary 两条出口竞态吞掉（实测落到 /login?next= 无 reason，登录页"会话已失效"提示不显示）。改为一次性 sessionNotice 让两条出口拼同一 URL，登录成功即清除，正常登出不误报失效
+  - 契约类型漂移脚本首版把 docs/ 相对 frontend/ 解析（路径不存在）且经 npx+shell 触发 DEP0190 弃用告警，改按 package.json 定位真实 CLI、用 process.execPath 直跑，Linux runner 与 Windows 一致且无告警
+  - mock 沿用 T0003 的按模块判据而非整包自造：auth/users/files/reports/ai-reviews 打 main 已有端点，teaching/experiments/reviews/grades 才 mock；ServiceStrip 与登录页明示被 mock 的模块，评审不会把假数据当已交付功能
+  - 登录页与三端首页为最小占位（视觉归 #44→#20/#33/#41），未实现菜单以禁用态标注归属 issue，不造空页面；单包 >500kB 警告刻意不处理——真实路由树前分包只增噪声
+  - 组件级测试未引入 @testing-library：当前只有请求层有可测行为，7 例覆盖头注入/409/401/429/非信封/204/参数过滤，界面测试等 #20 出真实页面再加，不在骨架里铺空壳
+pr: null
+commits: []
+receipt: null
+```
+
+本条目是 dev 阶段，`pr`/`commits` 按 §4 只记落地那一刻已存在的锚点：#19 代码与留痕条目同处新建分支 `feat/role-b-frontend`（基于 `feat/qoder-trail`，使条目链 T0006→T0007 连续），尚未推送、未开 PR，故 `pr: null`；本 commit 自身 SHA 不写进自己的 `commits`（自引用悖论，与 T0001–T0004 同口径）。推送与 PR 就绪时由后续条目补 `pr` 与此前 commit 短 SHA。
+
+T0006 明确把部署留痕推到"#19 前端自己可发时真落回执"，本条目只交付可构建的前端工程与请求链，未触发部署，因此仍无 `phase: deploy` 条目与 `receipts/` 回执——这是事实而非遗漏，部署侧证据留待真发布后补。
+
+---
+
+## T0008 · #32 异步任务进度接入
+
+```yaml
+id: T0008
+ts: 2026-11-14T12:21:00Z
+line: B
+issue: 32
+refs: [T0007, 43]
+phase: dev
+intent: 接入异步评阅任务进度——SSE-over-fetch 订阅、断线重连与轮询兜底、resume 重放，落管理员端 /admin/progress 进度页与 ai-reviews mock 流
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 1205
+  chain: ee8e384fbee91854cfd6df1e59a67763eb1fb7217759eef8f5491d4a1756fbea
+  prompts: 3
+  toolCalls: 349
+outputs:
+  - frontend/src/api/sse.ts
+  - frontend/src/api/sse.test.ts
+  - frontend/src/api/modules/aiReviews.ts
+  - frontend/src/api/client.ts
+  - frontend/src/hooks/useReviewJobProgress.ts
+  - frontend/src/pages/ReviewJobProgress.tsx
+  - frontend/src/router/index.tsx
+  - frontend/src/layouts/RoleLayout.tsx
+  - frontend/src/mocks/handlers/aiReviews.ts
+  - frontend/src/mocks/handlers/index.ts
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 1205 条、链指纹 ee8e384f…，与本条目 export.chain 一致（同会话较 T0007 前缀折叠后增长）
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 8，错误 0（T0008 为 dev 条目，规则5 不触发）
+  - cmd: grep -n "response.body.getReader()" frontend/src/api/sse.ts
+    result: 命中 fetch 响应体的流式读取器，证明走 SSE-over-fetch 而非 EventSource（EventSource 不能带 §9 要求的 Bearer 头）
+  - cmd: grep -n "onClose: scheduleReconnect" frontend/src/hooks/useReviewJobProgress.ts
+    result: 非终局收线接回重连调度，重连与 startPolling 降级同挂一个 cancelled/terminal 闩
+judgment:
+  - 传输选型定死在 SSE-over-fetch：契约 §9 要求事件流带 Authorization: Bearer，而浏览器 EventSource 不能设请求头，故手搓 splitSseFrames/parseSseFrame；两者拆成纯函数以便脱浏览器单测（10 例：注释心跳帧不发事件、多行 data 以换行拼接、冒号后单个前导空格属分隔符须剥、未闭合尾段留在 rest 不提前当完整帧）
+  - 停流只认事件名不猜 body：done/failed 即停订阅并停轮询，progress 复位重连退避——与"服务端发完终局帧主动收线"对齐，避免解析 data 猜状态与收线竞态
+  - 重连降级定则：指数退避 1s 起、封顶 15s、最多 5 次，超阈值降级 3s GET /jobs/{id} 快照轮询；快照与 SSE 首帧都携带当前状态，故首屏与断线补齐都不丢数、不重复计数
+  - resume 语义收敛为"只重启订阅"：POST /jobs/{id}/resume 后 bump nonce 让 effect 重开流，ResumeReviewJobOut 的重放/跳过已成功/进行中/预算耗尽四项单列展示，409 AI_JOB_NOT_RESUMABLE 归入 error 提示不抛崩页面
+  - 浏览器实测（ai-reviews mock 首连在 50% 主动断流以制造重连）：网络层见 3 次 GET /jobs/9001/events，进度实时爬到 COMPLETED 且 finished_at 落值，点"恢复/重放无人认领的行"返回 200 并重订阅——重连与失败重试是被观测到的行为而非静态代码
+  - 修 typecheck/lint 两处：hook 闭包内 jobId 在 fetchReviewJob/openReviewJobEvents 的嵌套函数里丢失 number 收窄（TS2345），守卫后 `const id = jobId` 捕获再传；null 复位从 effect 顶层直接 setState 改为 hoisted resetIdle() 调用，避开 react-hooks/set-state-in-effect 级联渲染告警而不减语义
+  - 承接用户"先实现功能界面、后续再优化"：进度页只做功能完整的最小 UI，视觉打磨与分包不在本条；>500kB chunk 警告仍刻意不处理（同 T0007 口径）
+  - 按模块 mock 不变：ai-reviews 打 main 已有端点故默认仍走真接口，本地 .env.development.local（gitignored、未提交）临时把 auth+ai-reviews 交给 MSW 仅为脱离后端跑演示，ServiceStrip 明示被 mock 模块，评审不会把假流当已交付真网关
+pr: null
+commits: []
+receipt: null
+```
+
+本条目仍是 dev 阶段，`pr`/`commits` 按 §4 只记落地时已存在的锚点：#32 代码与留痕条目同处分支 `feat/role-b-frontend`（承接 T0007，条目链 T0007→T0008 连续），尚未推送、未开 PR，故 `pr: null`；本 commit 自身 SHA 不写进自己的 `commits`（自引用悖论，与 T0001–T0007 同口径）。因与 T0007 是同一会话，导出记录按前缀折叠增长（762→1205），故本条目 `records`/`chain`/`prompts`/`toolCalls` 取导出时刻的更大值，不回改 T0007 已入账的数字。
+
+未触发部署，故无 `phase: deploy` 条目与 `receipts/` 回执；后端 ai-reviews 网关尚未联调，进度链的真实数据来源仍是 mock，真实订阅证据留待后端可用后再落条目。
+
+---
+
+## T0009 · #22 编辑器契约层先行（reports API 模块 + 学生侧状态机接线）
+
+```yaml
+id: T0009
+ts: 2026-11-14T13:41:00Z
+line: B
+issue: 22
+refs: [T0008, 43, 9]
+phase: dev
+intent: 不等 #34 视觉设计，先落 #22 中与信息架构无关的契约底座——合 main 取 #9 已落地的 reports 契约、刷新 OpenAPI 类型、写 reports 网络模块与学生侧状态机合法性接线并单测
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 1501
+  chain: e3d66cd44d198136ca209e133e8804787e7cd7f9bd92383303cf7725208f9981
+  prompts: 6
+  toolCalls: 422
+outputs:
+  - frontend/src/api/modules/reports.ts
+  - frontend/src/api/modules/reports.test.ts
+  - frontend/src/api/types/openapi.d.ts
+  - docs/api/openapi.json
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 1501 条、链指纹 e3d66cd4…，与本条目 export.chain 一致（同会话前缀折叠自 T0008 的 1205 增长）
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 9，错误 0（T0009 为 dev 条目，规则5 不触发）
+  - cmd: grep -c "\"/api/v1/reports" docs/api/openapi.json
+    result: reports 端点成组出现在合入后的 main 快照，坐实 #9 契约已落地、#22 不再需等 #9
+  - cmd: grep -n "const EDITABLE" frontend/src/api/modules/reports.ts
+    result: 学生侧可编辑集 DRAFT/RETURNED/WITHDRAWN 显式声明，与 api-conventions 第 13.1 节 TRANSITIONS 对齐
+judgment:
+  - 依 #43 队列核查现实后决定不等 #34：合 origin/main 后 OpenAPI 由 5 端点增至 44，reports 全套（draft/versions/submit/rollback/withdraw）已在 main，#9 前提消失；真正阻塞 #22 的只剩 C 线 #34 的编辑器信息架构，而那不影响契约底座，故按"契约层先行"切开做
+  - 合并前先用 merge-tree 预演冲突：本分支只动 frontend/ 与 qoder-trail/，main 只重写 docs/api/openapi.json，交集为空，确认无冲突再合，非盲目 merge
+  - 类型快照刷新走既有单点链路：先 check:api 暴露"落后于契约"，再 gen:api 重生成，typecheck 通过证明扩展契约向后兼容 #32 代码；未手改生成物
+  - reports 模块严守请求层约定：只经 request() 出入口、按 code 分支不解析 message、写副作用动作（submit）强制 idempotencyKey、正文只约束最外层是对象（第 13.3 节），不替后端猜结构
+  - 状态机接线只做学生侧合法子集（edit/submit/withdraw 三个集合），权威仍在后端 409 REPORT_STATE_INVALID；前端据此在进入只读态禁用工具栏，避免把注定失败的动作发上网络——这是契约层的纯逻辑，不需要 #34 视觉决策即可测
+  - 未铺 Tiptap UI、未接 reports 到任何页面：#22 本体与编辑器视觉归 #34 落地后，本条目只交付被单测锁死的契约底座（8 例覆盖 GET/PATCH/POST 方法路径与幂等头、版本分页透传、8 态可编辑/可提交/可撤回判定），页面等真实设计再加
+  - 承接用户"先功能界面后优化"与"正文一律中文"：本会话起新写代码注释与留痕均中文，>500kB 分包警告仍刻意不处理（同 T0007/T0008 口径）
+  - mock 判据复核：合入后 experiments 已有真实端点、teaching 仍无，DEFAULT_MOCK_MODULES 未回改（改它属 #26/#21 归属决策，不在契约层动），离线演示用 gitignored 的 .env.development.local 临时把模块交给 MSW，未提交
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，`pr`/`commits` 按 §4 记落地时已存在的锚点：#22 契约层与条目同处 `feat/role-b-frontend`（承接 T0008，链条 T0008→T0009 连续），未推送、未开 PR，故 `pr: null`；commit 自身 SHA 不写进自己的 `commits`。同会话前缀折叠（1205→1501），取导出时刻更大值，不回改 T0008。
+
+#22 的编辑器视觉本体与内容块（#23/#24）仍待 C 线 #34/#35 落地；本条目交付的是与之解耦、可独立测死的契约底座，作为那条链恢复时的即插前置。未触发部署，无 `phase: deploy` 条目与回执。
+
+## T0010 · #33 设计令牌接入与 React 19 + antd 6.7.0 升级
+
+```yaml
+id: T0010
+ts: 2026-11-14T23:43:00Z
+line: B
+issue: 33
+refs: [T0009, 43, 33, 22]
+phase: dev
+intent: 按 docs/design-system.md 第 10 节把 C 线 #33 的 5 个设计交付物接进前端工程；因规范锁定 antd 6.7.0+React 19 与工程现状 antd 5.29+18.3 冲突，经用户拍板"按规范升级"，同步完成 v6 弃用 API 迁移，使控制台零警告的验收项成立
+session: 667d39cb-879b-4ef6-a5c4-2a46d2f556f9
+export:
+  records: 2137
+  chain: a6ee1eca2bdad634489daaf85d0a9000e7003882a3fc0e15071f99951512456b
+  prompts: 15
+  toolCalls: 590
+outputs:
+  - frontend/src/design/
+  - frontend/src/main.tsx
+  - frontend/src/theme/antdTheme.ts
+  - frontend/src/styles/global.css
+  - frontend/src/components/PlaceholderRows.tsx
+  - frontend/src/pages/TeacherHome.tsx
+  - frontend/src/pages/StudentHome.tsx
+  - frontend/src/pages/AdminHome.tsx
+  - frontend/src/pages/LoginPage.tsx
+  - frontend/src/pages/ReviewJobProgress.tsx
+  - frontend/src/components/RequestState.tsx
+  - frontend/src/components/ServiceStrip.tsx
+  - frontend/src/layouts/RoleLayout.tsx
+  - frontend/package.json
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+  - qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/667d39cb-879b-4ef6-a5c4-2a46d2f556f9.skeleton.jsonl
+    result: 记录 2137 条、链指纹 a6ee1eca2bdad634…，与本条目 export.chain 一致（同会话前缀折叠自 T0009 的 1501 增长）
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 10，错误 0（规则6 trailer 跳过告警为本地运行常态）
+  - cmd: cmp design/antd-theme.ts frontend/src/design/antd-theme.ts
+    result: 逐字节一致——升级后 design/ 5 个复制件与 C 源零差异，v5 期间唯一被迫改动（colorBorderDisabled 行）已随版本选择还原
+  - cmd: grep -rn "bordered={false}\|direction=\"vertical\"" frontend/src --include=*.tsx
+    result: 无输出，v6 弃用 prop 零残留（Tag→variant="filled" 2 处、Space→orientation 3 处、Alert→title 5 处、List→PlaceholderRows 3 页）
+  - cmd: python -c "import json;d=json.load(open('frontend/package.json',encoding='utf-8'));print(d['dependencies']['antd'],d['dependencies']['react'])"
+    result: ^6.7.0 ^19.3.1，与 design/package.json 锁定版本对齐
+judgment:
+  - 版本冲突先量边界再决策：C 规范 10.1 锁定 antd 6.7.0+React 19，工程实际 5.29+18.3。先在 v5 上真实接入验证，唯一不兼容点是 v6 才有的 colorBorderDisabled 别名令牌（TS 直接报错），据此把"留 v5 记偏差"与"按规范升级"两条路的代价摆给用户；用户选升级后该差异自动消失
+  - 弃用 API 靠浏览器实测抓而非迁移文档背：C 的 10.6 验收只列了 Alert/Space 两处，教师端页面实测控制台另暴露 Tag bordered 与 List 整体弃用两条警告；以实测清单迁移后才复验登录→教师→管理员→评阅进度（SSE 至 COMPLETED）四页链路零警告
+  - List 不硬换 Listy：Listy 是虚拟列表（items/rowKey/itemRender，无 header/emptyText），语义不匹配占位页的两行小列表；改以 PlaceholderRows 行结构，分隔线取 var(--eelab-color-neutral-border-subtle) token，遵守规范 10.4"不自造第二套颜色"
+  - cssVar 工程选择债随升级消失：antd 6 默认启用 CSS 变量，主题插槽从 eelabTheme+cssVar 覆盖收敛为单行直引，仍保留为 B 线唯一合并点注释指向 C 的单一事实源
+  - 样式加载顺序与去重按 10.3 执行：reset→tokens→design/global→业务样式；删除 #19 时期 body background:#f5f5f5——它在顺序上会覆盖 token 背景，是 computed 验证（rgb(84,75,198) 主按钮、--eelab-* 变量）能精确命中的前提
+  - draft.ts 判据已过时但不动：teaching/experiments/grades 端点已随 #7/#16/#17 进快照，"main 里还没有端点"的草案注释前提不再成立；类型退役属 #26/#21 归属决策，不在本条目越界（同 T0009 口径）。>500kB chunk 警告刻意不处理（同 T0007/T0008 口径）
+  - UI 分工边界确认：#43 队列中 UI 线归 C、前端线归 B——C 交付的是规范+token+原型截图，React/AntD 装配实现归 B；本次接入即该分工第一次闭环，#22 编辑器 UI 的前置（主题与令牌）自此就位
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，`pr`/`commits` 按 §4 记落地时已存在的锚点：升级与接入改动同在 `feat/role-b-frontend`（承接 T0009，链条 T0009→T0010 连续），未推送、未开 PR，故 `pr: null`；commit 自身 SHA 不写进自己的 `commits`。同会话前缀折叠（1501→2137），取导出时刻更大值，不回改 T0009 已入账的数字。
+
+antd 6 的升级决策同时解锁 #22 编辑器 UI：主题与令牌已就位，Tiptap 本体可对照 #34 IA 文档与截图直接开工。未触发部署，无 `phase: deploy` 条目与回执。
+
+## T0011 · #22 七类内容块、四态与草稿保存闭环
+
+```yaml
+id: T0011
+ts: 2026-11-15T09:04:02Z
+line: B
+issue: 22
+refs: [34, 35, 21, 33]
+phase: dev
+intent: 交付 #22 编辑器本体与自动保存：七类内容块、四态、插入菜单与上传先接成可用编辑面；核对「自动存成草稿」文案时发现保存请求并不存在，补齐 2 秒防抖保存、失败提示、离页未保存拦截与刷新恢复，并在报告页补版本回滚，替换不实文案
+session: a759fb06-b2f4-47fd-9ac2-b58cc005a970
+export:
+  records: 4376
+  chain: 862b57ef88999b4f11ed4f701c1ebe1d9ab794d94ae4ec6b33a96ccb12b392f1
+  prompts: 22
+  toolCalls: 1357
+outputs:
+  - frontend/src/features/editor/schema.ts
+  - frontend/src/features/editor/extensions.ts
+  - frontend/src/features/editor/commands.ts
+  - frontend/src/features/editor/serialize.ts
+  - frontend/src/features/editor/blockState.ts
+  - frontend/src/features/editor/nodeViews/BlockView.tsx
+  - frontend/src/features/editor/nodeViews/SectionView.tsx
+  - frontend/src/features/editor/nodeViews/index.ts
+  - frontend/src/features/editor/editor.css
+  - frontend/src/features/editor/views.test.tsx
+  - frontend/src/pages/StudentReportEditorPage.tsx
+  - frontend/src/pages/StudentReportEditorPage.test.tsx
+  - frontend/src/hooks/useDraftAutosave.ts
+  - frontend/src/hooks/useDraftAutosave.test.tsx
+  - frontend/src/api/client.ts
+  - frontend/src/api/modules/reports.ts
+  - frontend/src/pages/StudentReportPage.tsx
+  - frontend/src/pages/StudentReportPage.test.tsx
+  - frontend/README.md
+  - docs/competition/screenshots/issue-22/01-editor-autosave.png
+  - docs/competition/screenshots/issue-22/02-editor-restored-buffer.png
+  - docs/competition/screenshots/issue-22/03-rollback-confirm.png
+  - docs/competition/screenshots/issue-22/04-rollback-version-created.png
+  - qoder-trail/TRAIL.md
+verify:
+  - cmd: cd frontend && npm run lint
+    result: eslint 无 error 无 warning
+  - cmd: cd frontend && npm run typecheck
+    result: tsc --noEmit 通过，无输出
+  - cmd: cd frontend && npm run test
+    result: 17 个测试文件、151 例全部通过；含 useDraftAutosave 9 例、报告编辑页 8 例、报告页回滚 2 例、七类块视图 12 例
+  - cmd: cd frontend && npm run build
+    result: built in 6.84s；仅保留既有 >500 kB 分包警告
+  - cmd: cd frontend && npm run check:api
+    result: 类型快照与契约一致
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.skeleton.jsonl
+    result: 记录 4376 条，链指纹 862b57ef…，与 export.chain 一致
+judgment:
+  - 先证伪再补实现：页面写着「自动存成草稿」，但全仓没有 saveReportDraft 的调用点，因此不把文案当已完成；先按「未保存」实现并改掉文案，而不是留着假承诺
+  - 防抖取契约 13.3 的 2 秒与 300 秒合并窗口；429 读 Retry-After 退避并封顶 30 秒，不自行发起重试风暴
+  - 1 MiB 上限在发请求前预检，超限不发网络请求、只留本地缓冲（沿用上传预检的同一条口径）
+  - 离页保护分四层：sessionStorage 暂存、beforeunload 仅在脏时拦截、pagehide 带 keepalive 补发、SPA 卸载走普通请求；恢复后横幅明说「还没存进草稿」，不把缓存当已保存
+  - 回滚按契约为「复制成新版本」，不删历史；最新版不出现回滚入口，避免无意义操作
+  - 与契约的差异不静默：表格单元格换行拼纯文本、语言/名称走纯文本前缀、SVG/CSV 白名单待统一、自由块使用 free 键，全部写进 README 的已知差异
+  - 浏览器对真实 mock 链路复验：三次 PATCH 草稿成功、指示器状态迁移、刷新后恢复横幅、回滚生成新版本且历史保留；控制台仅有 Vite/React DevTools 提示，截图 4 张入档
+  - 未提交、未推送：遵循「前端全部做完再统一推送」的用户边界，pr/commits 留空，等待另行指令
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，工作发生在 `feat/role-b-frontend` 工作树 `D:\VS Code项目\eelab-frontend`；按 §4 只记已存在的锚点，尚无 commit/PR，故 `pr: null`、`commits: []`。会话 `a759fb06` 自 #22 切片②起连续记录，上一份契约层条目为 T0009（同在 `feat/role-b-frontend`），链条 T0009→T0011 连续；T0010 是插入的 #33 升级，不回改。
+
+上传功能的 SVG/CSV 白名单口径仍未与后端统一，正式验收上传前需另开条目收口。未触发部署，无 `phase: deploy` 条目与回执。
+
+## T0012 · #22 交接包比对与上传白名单口径收口
+
+```yaml
+id: T0012
+ts: 2026-11-15T10:05:26Z
+line: B
+issue: 22
+refs: [T0011, 34, 35, 19]
+phase: dev
+intent: 收口 T0011 遗留的三类风险项：把交接包与仓库 design/、docs/、frontend/src/design/ 逐项比对确认无遗漏规范；按用户"后端冻结、前后端分离"的裁决把 SVG/CSV 白名单争议定为后端 CATEGORY_POLICY 唯一事实源并写入勘误；同时修掉上传预检误拒 xlsx/docx/pptx 的真实缺陷
+session: a759fb06-b2f4-47fd-9ac2-b58cc005a970
+export:
+  records: 4803
+  chain: 2e4a60a87ea490bda6f702433328b2be78b0f257dcaea31ed2df42f969425f95
+  prompts: 26
+  toolCalls: 1492
+outputs:
+  - docs/content-blocks.md
+  - frontend/README.md
+  - frontend/src/api/modules/files.ts
+  - frontend/src/mocks/editorContract.test.ts
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.skeleton.jsonl
+  - qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.summary.md
+verify:
+  - cmd: diff -r（交接包 handover/ 20 个文件 vs 仓库 design/、docs/、frontend/src/design/）
+    result: 除 CRLF 行尾外逐字节一致；仅 docs/handover-frontend-ui.md 与 index.html 为包内新增且已消费，包 README 差异与本项目无关；无遗失规范
+  - cmd: cd frontend && npm run lint && npm run typecheck
+    result: eslint 无 error 无 warning；tsc --noEmit 无输出
+  - cmd: cd frontend && npx vitest run editorContract
+    result: 13 例通过，含新增「浏览器给不出 MIME 时按扩展名补标准类型」与「CSV 不在附件白名单」两例
+  - cmd: cd frontend && npm run test
+    result: 17 个测试文件、153 例全部通过（较 T0011 的 151 增加 2 例）
+  - cmd: cd frontend && npm run build && npm run check:api
+    result: built in 6.80s，仅既有 >500 kB 分包警告；类型快照与契约一致
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.skeleton.jsonl
+    result: 记录 4803 条，链指纹 2e4a60a8…，与 export.chain 一致（同会话前缀折叠自 T0011 的 4376 增长）
+  - cmd: 浏览器对 mock 链路复验上传（browser-use 注入 File + 读网络日志）
+    result: PNG 走 POST /files/uploads 201 → PUT /files/uploads/9100 200 → GET /files/9100/preview-url 200，且触发 PATCH /reports/301/draft 200；CSV 与 SVG 被本地预检拦下、文案列出真实白名单，网络日志中无任何上传请求；控制台仅 Vite/React DevTools 提示
+judgment:
+  - 交接包先做全量比对再决定吸收什么：20 个文件与仓库现有 design/、docs/ 逐字节对照，结论是包内没有仓库缺的规范（design/docs 全部一致、仅行尾差异），因此不复制、不用静态原型替换 React 页面，结论比"逐个看一遍"更可复核
+  - 白名单争议按用户裁决收口而非改后端：后端冻结、两端分离，报告块上传以 files/service.py 的 CATEGORY_POLICY 为唯一事实源；docs/content-blocks.md 以引用块追加实现勘误（SVG 导 PNG、CSV 转 XLSX 或 ZIP），规范正文不动——勘误与规范分离，读者能看出哪句是设计意图、哪句是实现约束
+  - 顺手修掉一个真实缺陷：原预检用去掉括号说明后的扩展名匹配，浏览器不给 MIME 时 .xlsx/.docx 会被误拒；改为显式 extensions 数组 + MIME_BY_EXTENSION 推断标准类型后再发上传，并补两例契约测试锁住该行为，属于"发现即修"而不是留待验收
+  - README 与实现对齐而非继续美化文案：七类块不含自由块（free 只是可删标记）、四态为 空/编辑/错误/预览、字段按 formula.src / code.lang / table.rows 结构化、纯文本按 #11 实测逐格换行——上一轮 README 里写错的措辞逐条改正
+  - 分包仍不提前做：主包 gzip 约 504 kB 的警告与 #23 的 KaTeX/CodeMirror 一起处理（用户已选"#23 之后统一做"），避免两次调整构建
+  - 未提交、未推送：遵循"前端全部做完再统一推送"的用户边界；pr/commits 留空
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，工作仍发生在 `feat/role-b-frontend` 工作树 `D:\VS Code项目\eelab-frontend`；按 §4 只记已存在的锚点，尚无 commit/PR，故 `pr: null`、`commits: []`。同会话前缀折叠（4376→4803），取导出时刻更大值，不回改 T0011。
+
+上传白名单的"产品文档写 SVG/CSV、后端不收"这一冲突至此关闭为文档勘误；若后续后端放开，只需删勘误与扩展 `REPORT_UPLOAD_POLICY`，代码侧无其他耦合。未触发部署，无 `phase: deploy` 条目与回执。

@@ -35,6 +35,8 @@ C 线 UI 交付：内容块四态交互 + 图表编号与格式规范。原型�
 
 上传规则（原型以模拟文件清单演示，正式工程接 #9 file-storage，规则相同）：图片仅 png/jpg/svg，附件仅 csv/xlsx/pdf/zip；单文件 ≤ 10 MiB。格式/容量失败 → 错误态、文件不保留，文案如「不支持的格式 .exe（图片仅接受 png / jpg / svg）。」「文件 12.4 MB，超过 10 MiB 上限。」
 
+> **实现勘误（2026-11-15）**：后端 #8 的文件类别白名单已冻结，报告块上传以其 `CATEGORY_POLICY` 为准——图片 png/jpeg/webp/gif，附件 pdf/zip/doc(x)/xls(x)/ppt(x)/txt，前端再限 10 MiB。SVG 可携带脚本且后端不提供内联预览，请导出 PNG；CSV 请另存 XLSX 或打包 ZIP。
+
 ## 3. 插入菜单
 
 - 每个章节底部「+ 插入内容块」打开菜单，七项 = answer_type 能力清单，每项名称 + 一行说明（公式/代码注明正式实现库）。
@@ -58,6 +60,13 @@ C 线 UI 交付：内容块四态交互 + 图表编号与格式规范。原型�
 - table 节点：head/rows 二维结构；空单元格序列化为 ""（解析与 #24 检查共用口径）。
 - image/attachment 节点：上传走 #9 file-storage，attrs 存文件引用（name/size/storage key）；校验规则第 2 节。
 - 章节纯文本 `section_plain_text`（#11）：深度优先文本叶子、块间 `\n`、码点偏移；formula 叶子取源码、code 取源码、table 取单元格文本（行内空格连接）、image 取图题。前端实现以 #11 单测样例为准。
+
+> **实现勘误（2026-11-15，#23 落地）**：
+> 1. 公式校验改为 `throwOnError: true` + 捕获异常，只把映射后的中文文案交给界面；`throwOnError: false` 会把 KaTeX 自己的红色错误 HTML 渲染进预览，与 #35 的冻结文案不是一套。第 2 节"原型白名单子集"彻底退役：`a \ b`、`\approx`、`pmatrix`、`\sqrt[3]{x}`、积分号等合法输入原先被白名单误杀，现一律以 KaTeX 解析结果为准。
+> 2. 代码高亮：CM6 无官方 MATLAB 包，matlab 用 `@codemirror/legacy-modes` 的 Octave 流式模式；`c` 与 `cpp` 共用 `@codemirror/lang-cpp`。括号配对先剔除字符串与注释再配对，注释符随语言走（C 的 `//`、`/* */`，python 的 `#`，MATLAB 的 `%`），避免把注释里的括号算进配对；MATLAB 的 `'` 兼作共轭转置，只有前一个非空白字符是操作数时才按转置放行（`A'`、`A.'`、`x(1)'`），字符串内连写两个引号表示一个引号。
+
+
+> **实现勘误（2026-11-15）**：table 的纯文本按后端 #11 实测为逐格换行（空单元格占行但空串被丢弃），`code.lang` 与附件 `file.name` 也计入；以 #11 单测样例为准。
 - 自动保存/草稿/版本沿用 #34 第 4 节（2s/300s/1 MiB、SUBMISSION 快照），块增删改均触发。
 
 ## 6. 验收对照与验证

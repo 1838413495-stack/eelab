@@ -1,0 +1,50 @@
+name: frontend
+
+# 前端质量门：lint / 类型 / 单测 / 构建 / 契约类型漂移。
+# docs/api/openapi.json 进入触发路径，因为 check:api 要拿它比对已提交的生成类型——
+# 后端改了契约而没同步前端类型时，这条流水线要变红。
+on:
+  push:
+    paths:
+      - "frontend/**"
+      - "docs/api/openapi.json"
+      - ".github/workflows/frontend.yml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "docs/api/openapi.json"
+      - ".github/workflows/frontend.yml"
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 静态检查
+        run: npm run lint
+
+      - name: 类型检查
+        run: npm run typecheck
+
+      - name: 单元测试
+        run: npm run test
+
+      - name: 生产构建
+        run: npm run build
+
+      - name: 契约类型快照校验
+        run: npm run check:api

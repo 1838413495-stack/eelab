@@ -1,0 +1,27 @@
+/* #29 证据高亮：AI 语义色（紫）单次闪烁 2.4s，落点指到正文哪就亮哪。 */
+
+.eelab-evidence-flash {
+  background: rgba(114, 46, 209, 0.16);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(114, 46, 209, 0.35);
+  animation: eelab-evidence-fade 2.4s ease forwards;
+}
+
+.eelab-evidence-box {
+  position: absolute;
+  border: 2px solid #722ed1;
+  background: rgba(114, 46, 209, 0.12);
+  border-radius: 4px;
+  pointer-events: none;
+  animation: eelab-evidence-fade 2.4s ease forwards;
+}
+
+@keyframes eelab-evidence-fade {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

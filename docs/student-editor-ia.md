@@ -83,6 +83,7 @@ C 线 UI 交付：高保真原型 + 交互说明。原型位于 `design/prototyp
 - #35 已交付 `docs/content-blocks.md`：插入菜单（能力清单 = `SectionAnswerType` 七值）、四态状态机与逐类校验文案、图表编号与格式规范（表题在上/图题在下、编号派生不序列化）、Tiptap 扩展映射。块模型已迁入 `state.js` 的 `sections`；#34 预留的块位与锚点不变。
 - #22 Tiptap 映射：模板章节 = 不可删除节点；自由块 = 普通节点；每块带稳定 `block_id`；章节纯文本按 `section_plain_text` 口径（深度优先文本叶子、块间 `\n`、码点计偏移），前端实现以 #11 的单测样例为准。
 - #24 检查引擎输出建议契约：`{ id, kind, section_key, block_id, label, ignorable: true }`；忽略记录 `{ ignored_at, actor }` 随提交保存。这是提交前规则建议，与提交后 AI 不确定项（`docs/evidence-schema.md`）分属两层，见第 3 节。
+- #24 落地（`frontend/src/features/checks.ts`）：三条规则——表格完整性（数据区空单元格聚合一条、列出「行 · 列」，全空表说「还没有填入数据」）、数据单位（纯数值列的符号表头如 `UCE` 没有任何单位标记 `/ ( ) % °` 才提示，中文表头与非数值列不提示）、格式（波形图图注未出现「空载/负载」）。图/表前缀由 `blockNumbers` 派生。忽略记录挂正文顶层 `check_ignores: [{ id, ignored_at, actor: { user_id, name } }]`；后端解析只读 `sections`，多这个键不触发 `PARSE_FAILED`，故不改后端。忽略/恢复与编辑合并进同一份正文走自动保存；`focusBlock` 命令把选区落到具体块并滚进视口。
 
 ## 7. 验收对照
 

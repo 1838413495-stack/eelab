@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from app.modules import (
     ai_review,
+    audit,
     auth,
     experiments,
     files,
@@ -31,4 +32,6 @@ MODULES: tuple[ModuleSpec, ...] = (
     # 横切模块：其他模块引用它的 file_id，但它不反过来依赖任何模块。
     # 注册顺序即 /api/v1/meta 的展示顺序，追加在业务模块之后。
     files.MODULE,
+    # 审计只读面：读 operation_logs 并批量回填操作人姓名；写入口仍分散在各业务模块。
+    audit.MODULE,
 )

@@ -1,0 +1,362 @@
+/* #22 撰写视图的三栏骨架（#34 第 1 节，桌面-only）：216px 大纲 / 自适应正文 / 316px 必要项。 */
+
+.eelab-editor-shell {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr) 316px;
+  gap: var(--eelab-space-6, 24px);
+  align-items: start;
+}
+
+.eelab-editor-side {
+  position: sticky;
+  top: var(--eelab-space-4, 16px);
+}
+
+.eelab-editor-outline-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--eelab-radius-sm, 6px);
+  background: none;
+  color: var(--eelab-color-neutral-text-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eelab-editor-outline-item:hover {
+  background: var(--eelab-color-neutral-bg-hover);
+}
+
+.eelab-editor-outline-item.is-active {
+  border-color: var(--eelab-color-brand-primary-border);
+  background: var(--eelab-color-brand-primary-soft);
+}
+
+.eelab-editor-outline-tag {
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-size: 12px;
+}
+
+.eelab-editor-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--eelab-color-status-warning-border, var(--eelab-color-neutral-border-subtle));
+  border-radius: var(--eelab-radius-sm, 6px);
+  background: var(--eelab-color-status-warning-bg, var(--eelab-color-neutral-bg-subtle));
+}
+
+/* 正文列：ProseMirror 自己就是滚动容器，撑满即可，不额外造滚动条。 */
+.eelab-editor-main .ProseMirror {
+  min-height: 320px;
+  padding: 4px 0;
+  outline: none;
+}
+
+.eelab-editor-section {
+  margin-bottom: var(--eelab-space-5, 20px);
+}
+
+.eelab-editor-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.eelab-editor-section-title {
+  color: var(--eelab-color-neutral-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.eelab-editor-section-kind {
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-size: 12px;
+}
+
+.eelab-editor-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* —— 内容块四态（#35 第 2 节）：状态色只是辅助，标签文字与文案才是主通道。 —— */
+.eelab-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eelab-space-2, 8px);
+  padding: var(--eelab-space-3, 12px);
+  border: 1px solid var(--eelab-color-neutral-border-subtle);
+  border-radius: var(--eelab-radius-md, 6px);
+  background: var(--eelab-color-neutral-bg-container);
+  font-size: var(--eelab-typography-font-size-base, 14px);
+}
+
+.eelab-block--empty {
+  border-style: dashed;
+  background: var(--eelab-color-neutral-bg-subtle);
+}
+
+.eelab-block--editing {
+  border-color: var(--eelab-color-status-processing-border);
+  box-shadow: 0 0 0 2px var(--eelab-focus-halo);
+}
+
+.eelab-block--error {
+  border-color: var(--eelab-color-status-error-border);
+  background: var(--eelab-color-status-error-bg);
+}
+
+.eelab-block--preview {
+  border-color: var(--eelab-color-status-success-border);
+}
+
+.eelab-block-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eelab-block-kind,
+.eelab-block-num {
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+}
+
+.eelab-block-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.eelab-block-empty {
+  color: var(--eelab-color-neutral-text-placeholder);
+  font-size: var(--eelab-typography-font-size-sm, 13px);
+}
+
+.eelab-block-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--eelab-color-status-error-fg);
+  font-size: var(--eelab-typography-font-size-sm, 13px);
+}
+
+.eelab-block-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--eelab-color-status-error-fg);
+}
+
+.eelab-block-note,
+.eelab-block-live {
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+}
+
+.eelab-block-live {
+  color: var(--eelab-color-status-error-fg);
+}
+
+.eelab-block-field {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2, 8px);
+  color: var(--eelab-color-neutral-text-secondary);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+}
+
+.eelab-block-field--stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* 文本块是唯一直接敲字的地方：空的时候给出可点提示，有字就是正文本身。 */
+.eelab-block-text {
+  min-height: 22px;
+  outline: none;
+}
+
+.eelab-block-text:empty::before {
+  content: attr(data-empty-hint);
+  color: var(--eelab-color-neutral-text-placeholder);
+}
+
+.eelab-block-tex {
+  padding: var(--eelab-space-2, 8px) var(--eelab-space-3, 12px);
+  border-radius: var(--eelab-radius-sm, 4px);
+  background: var(--eelab-color-neutral-bg-subtle);
+  font-size: var(--eelab-typography-font-size-md, 16px);
+  overflow-x: auto;
+}
+
+.eelab-block-tex .katex-display {
+  margin: 0;
+}
+
+/* 编辑态的实时预览：与预览态同底色但更矮，提示它只是回声、不是定稿。 */
+.eelab-block-tex--live {
+  margin-top: var(--eelab-space-2, 8px);
+  padding: var(--eelab-space-2, 8px);
+  font-size: var(--eelab-typography-font-size-sm, 13px);
+}
+
+.eelab-block-code {
+  margin: 0;
+  padding: var(--eelab-space-3, 12px);
+  border-radius: var(--eelab-radius-sm, 4px);
+  background: var(--eelab-color-neutral-bg-subtle);
+  color: var(--eelab-color-neutral-text-primary);
+  font-family: var(--eelab-typography-font-family-code);
+  font-size: var(--eelab-typography-font-size-sm, 13px);
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+/* 代码块的 CodeMirror 宿主：边框与底色和预览态的 pre 对齐，切态时不跳动。 */
+.eelab-block-cm {
+  border: 1px solid var(--eelab-color-neutral-border-subtle);
+  border-radius: var(--eelab-radius-sm, 4px);
+  background: var(--eelab-color-neutral-bg-subtle);
+  overflow: hidden;
+}
+
+.eelab-block-cm .cm-editor {
+  min-height: 132px;
+}
+
+.eelab-block-cm .cm-scroller {
+  max-height: 380px;
+}
+
+.eelab-block-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--eelab-typography-font-size-sm, 13px);
+}
+
+.eelab-block-table th,
+.eelab-block-table td {
+  border: 1px solid var(--eelab-color-neutral-border-subtle);
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.eelab-block-table th {
+  background: var(--eelab-color-neutral-bg-subtle);
+  font-weight: 600;
+}
+
+.eelab-block-table td.is-empty {
+  color: var(--eelab-color-neutral-text-disabled);
+}
+
+.eelab-block-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.eelab-block-cap {
+  color: var(--eelab-color-neutral-text-secondary);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+  text-align: center;
+}
+
+.eelab-block-cap--top {
+  text-align: left;
+}
+
+.eelab-block-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.eelab-block-figure img {
+  max-height: 260px;
+  border: 1px solid var(--eelab-color-neutral-border-subtle);
+  border-radius: var(--eelab-radius-sm, 4px);
+}
+
+.eelab-block-filename,
+.eelab-block-file .eelab-block-filename {
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+}
+
+.eelab-block-file {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2, 8px);
+  padding: var(--eelab-space-2, 8px) var(--eelab-space-3, 12px);
+  border: 1px solid var(--eelab-color-neutral-border-subtle);
+  border-radius: var(--eelab-radius-md, 6px);
+  background: var(--eelab-color-neutral-bg-subtle);
+}
+
+.eelab-block-ext {
+  padding: 2px 6px;
+  border-radius: var(--eelab-radius-sm, 4px);
+  background: var(--eelab-color-status-neutral-bg);
+  color: var(--eelab-color-status-neutral-fg);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+}
+
+.eelab-block-fileinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--eelab-typography-font-size-sm, 13px);
+}
+
+/* 文件选择框由「上传」按钮代点，本身不占版。 */
+.eelab-block-picker {
+  display: none;
+}
+
+/* 章节底部的插入入口（#35 第 3 节）。 */
+.eelab-editor-insert {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.eelab-editor-insert-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+}
+
+.eelab-editor-insert-item em {
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+  font-style: normal;
+}
+
+.eelab-editor-section-lock {
+  color: var(--eelab-color-neutral-text-disabled);
+  font-size: var(--eelab-typography-font-size-caption, 12px);
+}
+
+.eelab-editor-section-rename {
+  max-width: 220px;
+}
+
+.eelab-editor-add-section {
+  margin-top: 6px;
+}
