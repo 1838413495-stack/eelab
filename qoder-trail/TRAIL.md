@@ -523,3 +523,130 @@ receipt: null
 本条目为 dev 阶段，`pr`/`commits` 按 §4 记落地时已存在的锚点：升级与接入改动同在 `feat/role-b-frontend`（承接 T0009，链条 T0009→T0010 连续），未推送、未开 PR，故 `pr: null`；commit 自身 SHA 不写进自己的 `commits`。同会话前缀折叠（1501→2137），取导出时刻更大值，不回改 T0009 已入账的数字。
 
 antd 6 的升级决策同时解锁 #22 编辑器 UI：主题与令牌已就位，Tiptap 本体可对照 #34 IA 文档与截图直接开工。未触发部署，无 `phase: deploy` 条目与回执。
+
+## T0011 · #22 七类内容块、四态与草稿保存闭环
+
+```yaml
+id: T0011
+ts: 2026-11-15T09:04:02Z
+line: B
+issue: 22
+refs: [34, 35, 21, 33]
+phase: dev
+intent: 交付 #22 编辑器本体与自动保存：七类内容块、四态、插入菜单与上传先接成可用编辑面；核对「自动存成草稿」文案时发现保存请求并不存在，补齐 2 秒防抖保存、失败提示、离页未保存拦截与刷新恢复，并在报告页补版本回滚，替换不实文案
+session: a759fb06-b2f4-47fd-9ac2-b58cc005a970
+export:
+  records: 4376
+  chain: 862b57ef88999b4f11ed4f701c1ebe1d9ab794d94ae4ec6b33a96ccb12b392f1
+  prompts: 22
+  toolCalls: 1357
+outputs:
+  - frontend/src/features/editor/schema.ts
+  - frontend/src/features/editor/extensions.ts
+  - frontend/src/features/editor/commands.ts
+  - frontend/src/features/editor/serialize.ts
+  - frontend/src/features/editor/blockState.ts
+  - frontend/src/features/editor/nodeViews/BlockView.tsx
+  - frontend/src/features/editor/nodeViews/SectionView.tsx
+  - frontend/src/features/editor/nodeViews/index.ts
+  - frontend/src/features/editor/editor.css
+  - frontend/src/features/editor/views.test.tsx
+  - frontend/src/pages/StudentReportEditorPage.tsx
+  - frontend/src/pages/StudentReportEditorPage.test.tsx
+  - frontend/src/hooks/useDraftAutosave.ts
+  - frontend/src/hooks/useDraftAutosave.test.tsx
+  - frontend/src/api/client.ts
+  - frontend/src/api/modules/reports.ts
+  - frontend/src/pages/StudentReportPage.tsx
+  - frontend/src/pages/StudentReportPage.test.tsx
+  - frontend/README.md
+  - docs/competition/screenshots/issue-22/01-editor-autosave.png
+  - docs/competition/screenshots/issue-22/02-editor-restored-buffer.png
+  - docs/competition/screenshots/issue-22/03-rollback-confirm.png
+  - docs/competition/screenshots/issue-22/04-rollback-version-created.png
+  - qoder-trail/TRAIL.md
+verify:
+  - cmd: cd frontend && npm run lint
+    result: eslint 无 error 无 warning
+  - cmd: cd frontend && npm run typecheck
+    result: tsc --noEmit 通过，无输出
+  - cmd: cd frontend && npm run test
+    result: 17 个测试文件、151 例全部通过；含 useDraftAutosave 9 例、报告编辑页 8 例、报告页回滚 2 例、七类块视图 12 例
+  - cmd: cd frontend && npm run build
+    result: built in 6.84s；仅保留既有 >500 kB 分包警告
+  - cmd: cd frontend && npm run check:api
+    result: 类型快照与契约一致
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.skeleton.jsonl
+    result: 记录 4376 条，链指纹 862b57ef…，与 export.chain 一致
+judgment:
+  - 先证伪再补实现：页面写着「自动存成草稿」，但全仓没有 saveReportDraft 的调用点，因此不把文案当已完成；先按「未保存」实现并改掉文案，而不是留着假承诺
+  - 防抖取契约 13.3 的 2 秒与 300 秒合并窗口；429 读 Retry-After 退避并封顶 30 秒，不自行发起重试风暴
+  - 1 MiB 上限在发请求前预检，超限不发网络请求、只留本地缓冲（沿用上传预检的同一条口径）
+  - 离页保护分四层：sessionStorage 暂存、beforeunload 仅在脏时拦截、pagehide 带 keepalive 补发、SPA 卸载走普通请求；恢复后横幅明说「还没存进草稿」，不把缓存当已保存
+  - 回滚按契约为「复制成新版本」，不删历史；最新版不出现回滚入口，避免无意义操作
+  - 与契约的差异不静默：表格单元格换行拼纯文本、语言/名称走纯文本前缀、SVG/CSV 白名单待统一、自由块使用 free 键，全部写进 README 的已知差异
+  - 浏览器对真实 mock 链路复验：三次 PATCH 草稿成功、指示器状态迁移、刷新后恢复横幅、回滚生成新版本且历史保留；控制台仅有 Vite/React DevTools 提示，截图 4 张入档
+  - 未提交、未推送：遵循「前端全部做完再统一推送」的用户边界，pr/commits 留空，等待另行指令
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，工作发生在 `feat/role-b-frontend` 工作树 `D:\VS Code项目\eelab-frontend`；按 §4 只记已存在的锚点，尚无 commit/PR，故 `pr: null`、`commits: []`。会话 `a759fb06` 自 #22 切片②起连续记录，上一份契约层条目为 T0009（同在 `feat/role-b-frontend`），链条 T0009→T0011 连续；T0010 是插入的 #33 升级，不回改。
+
+上传功能的 SVG/CSV 白名单口径仍未与后端统一，正式验收上传前需另开条目收口。未触发部署，无 `phase: deploy` 条目与回执。
+
+## T0012 · #22 交接包比对与上传白名单口径收口
+
+```yaml
+id: T0012
+ts: 2026-11-15T10:05:26Z
+line: B
+issue: 22
+refs: [T0011, 34, 35, 19]
+phase: dev
+intent: 收口 T0011 遗留的三类风险项：把交接包与仓库 design/、docs/、frontend/src/design/ 逐项比对确认无遗漏规范；按用户"后端冻结、前后端分离"的裁决把 SVG/CSV 白名单争议定为后端 CATEGORY_POLICY 唯一事实源并写入勘误；同时修掉上传预检误拒 xlsx/docx/pptx 的真实缺陷
+session: a759fb06-b2f4-47fd-9ac2-b58cc005a970
+export:
+  records: 4803
+  chain: 2e4a60a87ea490bda6f702433328b2be78b0f257dcaea31ed2df42f969425f95
+  prompts: 26
+  toolCalls: 1492
+outputs:
+  - docs/content-blocks.md
+  - frontend/README.md
+  - frontend/src/api/modules/files.ts
+  - frontend/src/mocks/editorContract.test.ts
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.skeleton.jsonl
+  - qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.summary.md
+verify:
+  - cmd: diff -r（交接包 handover/ 20 个文件 vs 仓库 design/、docs/、frontend/src/design/）
+    result: 除 CRLF 行尾外逐字节一致；仅 docs/handover-frontend-ui.md 与 index.html 为包内新增且已消费，包 README 差异与本项目无关；无遗失规范
+  - cmd: cd frontend && npm run lint && npm run typecheck
+    result: eslint 无 error 无 warning；tsc --noEmit 无输出
+  - cmd: cd frontend && npx vitest run editorContract
+    result: 13 例通过，含新增「浏览器给不出 MIME 时按扩展名补标准类型」与「CSV 不在附件白名单」两例
+  - cmd: cd frontend && npm run test
+    result: 17 个测试文件、153 例全部通过（较 T0011 的 151 增加 2 例）
+  - cmd: cd frontend && npm run build && npm run check:api
+    result: built in 6.80s，仅既有 >500 kB 分包警告；类型快照与契约一致
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/a759fb06-b2f4-47fd-9ac2-b58cc005a970.skeleton.jsonl
+    result: 记录 4803 条，链指纹 2e4a60a8…，与 export.chain 一致（同会话前缀折叠自 T0011 的 4376 增长）
+  - cmd: 浏览器对 mock 链路复验上传（browser-use 注入 File + 读网络日志）
+    result: PNG 走 POST /files/uploads 201 → PUT /files/uploads/9100 200 → GET /files/9100/preview-url 200，且触发 PATCH /reports/301/draft 200；CSV 与 SVG 被本地预检拦下、文案列出真实白名单，网络日志中无任何上传请求；控制台仅 Vite/React DevTools 提示
+judgment:
+  - 交接包先做全量比对再决定吸收什么：20 个文件与仓库现有 design/、docs/ 逐字节对照，结论是包内没有仓库缺的规范（design/docs 全部一致、仅行尾差异），因此不复制、不用静态原型替换 React 页面，结论比"逐个看一遍"更可复核
+  - 白名单争议按用户裁决收口而非改后端：后端冻结、两端分离，报告块上传以 files/service.py 的 CATEGORY_POLICY 为唯一事实源；docs/content-blocks.md 以引用块追加实现勘误（SVG 导 PNG、CSV 转 XLSX 或 ZIP），规范正文不动——勘误与规范分离，读者能看出哪句是设计意图、哪句是实现约束
+  - 顺手修掉一个真实缺陷：原预检用去掉括号说明后的扩展名匹配，浏览器不给 MIME 时 .xlsx/.docx 会被误拒；改为显式 extensions 数组 + MIME_BY_EXTENSION 推断标准类型后再发上传，并补两例契约测试锁住该行为，属于"发现即修"而不是留待验收
+  - README 与实现对齐而非继续美化文案：七类块不含自由块（free 只是可删标记）、四态为 空/编辑/错误/预览、字段按 formula.src / code.lang / table.rows 结构化、纯文本按 #11 实测逐格换行——上一轮 README 里写错的措辞逐条改正
+  - 分包仍不提前做：主包 gzip 约 504 kB 的警告与 #23 的 KaTeX/CodeMirror 一起处理（用户已选"#23 之后统一做"），避免两次调整构建
+  - 未提交、未推送：遵循"前端全部做完再统一推送"的用户边界；pr/commits 留空
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，工作仍发生在 `feat/role-b-frontend` 工作树 `D:\VS Code项目\eelab-frontend`；按 §4 只记已存在的锚点，尚无 commit/PR，故 `pr: null`、`commits: []`。同会话前缀折叠（4376→4803），取导出时刻更大值，不回改 T0011。
+
+上传白名单的"产品文档写 SVG/CSV、后端不收"这一冲突至此关闭为文档勘误；若后续后端放开，只需删勘误与扩展 `REPORT_UPLOAD_POLICY`，代码侧无其他耦合。未触发部署，无 `phase: deploy` 条目与回执。

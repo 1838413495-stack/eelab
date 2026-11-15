@@ -4,11 +4,19 @@ import { setupServer } from "msw/node";
 import { API_BASE_URL } from "@/api/config";
 import {
   canEditReport,
+  canReparseReport,
   canSubmitReport,
   canWithdrawReport,
   fetchReportDetail,
+  fetchReportEvents,
   fetchReportVersion,
+  isParseActive,
+  listAllReports,
+  listReports,
   listReportVersions,
+  REPORT_STATUS_LABEL,
+  REPORT_STATUS_TONE,
+  reparseReport,
   rollbackReport,
   saveReportDraft,
   submitReport,
@@ -146,5 +154,87 @@ describe("学生侧状态机接线（api-conventions 第 13.1 节 STUDENT 子集
     expect(withdrawable.every(canWithdrawReport)).toBe(true);
     expect(canWithdrawReport("SUBMITTED")).toBe(false);
     expect(canWithdrawReport("WITHDRAWN")).toBe(false);
+  });
+});
+
+describe("#32 解析进度接线", () => {
+  it("reparseReport 走 POST /reports/{id}/reparse", async () => {
+    const seen = captureSlot();
+    server.use(
+      http.post(`${API_BASE_URL}/reports/18/reparse`, ({ request: req }) => {
+        seen.method = req.method;
+        return ok({ id: 18, status: "SUBMITTED" }, 202);
+      }),
+    );
+    const report = await reparseReport(18);
+    expect(seen.method).toBe("POST");
+    expect(report).toMatchObject({ status: "SUBMITTED" });
+  });
+
+  it("listReports 透传 status 过滤，fetchReportEvents 命中 events 路径", async () => {
+    const seen = captureSlot();
+    server.use(
+      http.get(`${API_BASE_URL}/reports`, ({ request: req }) => {
+        seen.url = req.url;
+        return ok({ items: [], total: 0, page: 1, page_size: 20 });
+      }),
+      http.get(`${API_BASE_URL}/reports/18/events`, ({ request: req }) => {
+        seen.url = req.url;
+        return ok({ items: [], total: 0, page: 1, page_size: 8 });
+      }),
+    );
+    await listReports({ status: "PARSING" });
+    expect(seen.url).toBe(`${API_BASE_URL}/reports?status=PARSING`);
+    await fetchReportEvents(18, { page: 1, page_size: 8 });
+    expect(seen.url).toBe(`${API_BASE_URL}/reports/18/events?page=1&page_size=8`);
+  });
+
+  it("listAllReports 逐页收集全部报告，过滤条件在每一页都保留", async () => {
+    const rows = [1, 2, 3, 4, 5].map((id) => ({ id, status: "DRAFT" }));
+    const urls: string[] = [];
+    server.use(
+      http.get(`${API_BASE_URL}/reports`, ({ request: req }) => {
+        urls.push(req.url);
+        const url = new URL(req.url);
+        const page = Number(url.searchParams.get("page"));
+        const pageSize = Number(url.searchParams.get("page_size"));
+        return ok({
+          items: rows.slice((page - 1) * pageSize, page * pageSize),
+          total: rows.length,
+          page,
+          page_size: pageSize,
+        });
+      }),
+    );
+
+    const collected = await listAllReports({ status: "DRAFT" }, { pageSize: 2 });
+    expect(collected.items.map((row) => row.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(collected.truncated).toBe(false);
+    // 单页请求只会拿到前 2 条，第 3–5 份报告在任务列表里会被当成"尚未创建"。
+    expect(urls).toHaveLength(3);
+    expect(urls.every((url) => url.includes("status=DRAFT"))).toBe(true);
+  });
+
+  it("状态显示口径覆盖八值；解析中双值同文案；reparse 守卫与后端同集合", () => {
+    const statuses: ReportStatus[] = [
+      "DRAFT",
+      "SUBMITTED",
+      "PARSING",
+      "AWAITING_REVIEW",
+      "CONFIRMED",
+      "PUBLISHED",
+      "RETURNED",
+      "WITHDRAWN",
+    ];
+    expect(statuses.every((status) => REPORT_STATUS_LABEL[status].length > 0)).toBe(true);
+    expect(statuses.every((status) => REPORT_STATUS_TONE[status] !== undefined)).toBe(true);
+    expect(REPORT_STATUS_LABEL.SUBMITTED).toBe(REPORT_STATUS_LABEL.PARSING);
+    expect(isParseActive("SUBMITTED")).toBe(true);
+    expect(isParseActive("PARSING")).toBe(true);
+    expect(isParseActive("AWAITING_REVIEW")).toBe(false);
+    expect(canReparseReport("SUBMITTED")).toBe(true);
+    expect(canReparseReport("AWAITING_REVIEW")).toBe(true);
+    expect(canReparseReport("PUBLISHED")).toBe(false);
+    expect(canReparseReport("DRAFT")).toBe(false);
   });
 });
