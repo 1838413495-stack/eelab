@@ -61,12 +61,23 @@ from app.modules.ai_review.models import (
 from app.modules.experiments.models import (
     Experiment,
     ExperimentClassTarget,
+    ExperimentMaterial,
     ExperimentStatus,
+    ExperimentTaskDraft,
+    ExperimentTaskDraftField,
+    ExperimentTaskFieldEvidence,
+    MaterialKind,
     ReportTemplate,
     ReportTemplateSection,
     SectionAnswerType,
+    TaskFieldKind,
+    TaskFieldStatus,
+    TaskDraftStatus,
+    TaskUnderstandingJob,
     TemplateSource,
     TemplateStatus,
+    UnderstandingJobStage,
+    UnderstandingJobStatus,
 )
 from app.modules.grades.models import (
     GradePublication,
@@ -281,6 +292,174 @@ def add_experiment(
         dimensions[key] = dimension
     db.flush()
     return experiment, template, version, dimensions
+
+
+def add_task_draft_demo(db: Session, *, course: Course, owner: User) -> Experiment:
+    """#26 的演示场景：一个 DRAFT 实验带任务理解草案（前端 MSW 场景 9 的同构数据）。
+
+    六字段按 AI 交付的真实分布铺：四份 PRESENT 带证据、一份 UNCERTAIN（两处扫频范围冲突）、
+    一份 MISSING——教师端确认闸门因此拦截，演示"修订后再确认 / 显式允许未决"两条路径。
+    材料行不带 file_id：文件本体属 #8 的对象存储演示，草案链只消费元数据引用。
+    """
+    experiment = Experiment(
+        course_id=course.id,
+        title="RC 低通滤波器频率响应",
+        summary="测绘幅频特性曲线，读取截止频率并与理论值比对。",
+        description="待教师确认任务理解草案后下发；本行由演示种子创建，用于 #26 审核动线。",
+        status=ExperimentStatus.DRAFT,
+        max_score=Decimal("100.00"),
+        due_at=utc_now() + timedelta(days=21),
+        created_by=owner.id,
+    )
+    db.add(experiment)
+    db.flush()
+
+    guide = ExperimentMaterial(
+        experiment_id=experiment.id,
+        kind=MaterialKind.GUIDE,
+        title="RC 滤波器实验指导书.pdf",
+        sort_order=0,
+    )
+    refs = ExperimentMaterial(
+        experiment_id=experiment.id,
+        kind=MaterialKind.REFERENCE,
+        title="元件清单与注意事项.pdf",
+        sort_order=1,
+    )
+    db.add_all([guide, refs])
+    db.flush()
+
+    template = ReportTemplate(
+        experiment_id=experiment.id,
+        version=1,
+        status=TemplateStatus.DRAFT,
+        source=TemplateSource.AI_DRAFT,
+        name="RC 低通滤波器 报告模板（AI 草案）",
+        instructions="由任务理解草案生成，教师确认前不对学生生效。",
+    )
+    db.add(template)
+    db.flush()
+    for order, (key, label, answer_type, required) in enumerate(SECTIONS):
+        db.add(
+            ReportTemplateSection(
+                template_id=template.id,
+                key=key,
+                title=label,
+                answer_type=answer_type,
+                required=required,
+                sort_order=order,
+            )
+        )
+
+    job = TaskUnderstandingJob(
+        experiment_id=experiment.id,
+        requested_by=owner.id,
+        status=UnderstandingJobStatus.COMPLETED,
+        stage=UnderstandingJobStage.COMPLETED,
+        progress=100,
+        material_fingerprint=hashlib.sha256(
+            f"seed:{experiment.id}:{guide.id}:{refs.id}".encode()
+        ).hexdigest(),
+        idempotency_key=f"seed-task-draft-{experiment.id}",
+    )
+    db.add(job)
+    db.flush()
+
+    draft = ExperimentTaskDraft(
+        experiment_id=experiment.id,
+        job_id=job.id,
+        template_id=template.id,
+        version=1,
+        status=TaskDraftStatus.DRAFT,
+        title=experiment.title,
+        summary=experiment.summary,
+        overall_confidence=Decimal("0.8150"),
+    )
+    db.add(draft)
+    db.flush()
+    job.draft_id = draft.id
+    job.template_id = template.id
+
+    fields = (
+        (
+            TaskFieldKind.PURPOSE,
+            TaskFieldStatus.PRESENT,
+            Decimal("0.9300"),
+            "观测 RC 低通网络的幅频特性，验证截止频率 f₀=1/(2πRC)。",
+            None,
+            (guide, 2, "实验目的位于第 2 节开头。", Decimal("0.9500")),
+        ),
+        (
+            TaskFieldKind.PRINCIPLE,
+            TaskFieldStatus.PRESENT,
+            Decimal("0.9100"),
+            "一阶 RC 低通：|H(jω)|=1/√(1+(ωRC)²)，截止处幅值衰减 3 dB。",
+            None,
+            (guide, 2, "传递函数推导见第 2 节原理部分。", Decimal("0.9200")),
+        ),
+        (
+            TaskFieldKind.OPERATION_REQUIREMENTS,
+            TaskFieldStatus.UNCERTAIN,
+            Decimal("0.4500"),
+            "信号发生器 CH1 输入 5 Vpp，示波器双通道同步观测输出；需逐点扫频并等步距取值。",
+            "扫频范围在材料中出现 100Hz-10kHz 与 200Hz-20kHz 两处不一致，无法确定以哪份为准。",
+            (guide, 3, "扫频范围：100Hz-10kHz，对数间隔。", Decimal("0.6000")),
+            (refs, 5, "扫频范围建议 200Hz-20kHz，覆盖两倍 f₀。", Decimal("0.5200")),
+        ),
+        (
+            TaskFieldKind.KEY_PARAMETERS,
+            TaskFieldStatus.MISSING,
+            None,
+            None,
+            "材料未给出 R、C 的标称值与容差，需教师补充后学生才能选件。",
+        ),
+        (
+            TaskFieldKind.DATA_RECORDING,
+            TaskFieldStatus.PRESENT,
+            Decimal("0.8800"),
+            "每个频点记录输入/输出幅值与相位差，截止频率附近加密取点；表格提交。",
+            None,
+            (guide, 4, "数据记录表：频率、Vin、Vout、相位差。", Decimal("0.9000")),
+        ),
+        (
+            TaskFieldKind.REPORT_REQUIREMENTS,
+            TaskFieldStatus.PRESENT,
+            Decimal("0.9000"),
+            "报告含幅频/相频曲线、实测 f₀ 与理论值偏差分析、误差来源讨论。",
+            None,
+            (guide, 6, "报告要求：曲线、偏差、误差分析三部分。", Decimal("0.9100")),
+            (refs, 5, "误差讨论须覆盖仪器带宽与元件容差。", Decimal("0.8400")),
+        ),
+    )
+    for order, entry in enumerate(fields):
+        kind, status, confidence, content, reason, *evidences = entry
+        field = ExperimentTaskDraftField(
+            draft_id=draft.id,
+            field_kind=kind,
+            status=status,
+            content=content,
+            confidence=confidence,
+            uncertainty_reason=reason,
+            sort_order=order + 1,
+        )
+        db.add(field)
+        db.flush()
+        for material, page, excerpt, evidence_confidence in evidences:
+            db.add(
+                ExperimentTaskFieldEvidence(
+                    field_id=field.id,
+                    material_id=material.id,
+                    block_id=f"seed-{kind.value.lower()}-{page}",
+                    page=page,
+                    section_path=f"第 {page} 页",
+                    start_offset=0,
+                    end_offset=len(excerpt),
+                    excerpt=excerpt,
+                    confidence=evidence_confidence,
+                )
+            )
+    db.flush()
+    return experiment
 
 
 def review_chain(
@@ -820,6 +999,8 @@ def main() -> int:
                     )
                 )
         db.flush()
+        # #26 审核动线的活样本：DRAFT 实验 + 未确认任务理解草案，随课程标记一起清理重建。
+        add_task_draft_demo(db, course=course1, owner=teacher1)
 
         def new_job(
             experiment: Experiment, version: RubricVersion, owner: User, total: int
