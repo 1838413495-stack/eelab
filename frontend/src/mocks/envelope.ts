@@ -16,6 +16,7 @@ export function fail(
   code: string,
   message: string,
   details?: Record<string, unknown>,
+  init?: { headers?: Record<string, string> },
 ) {
   const body: Envelope<null> = {
     code,
@@ -24,7 +25,7 @@ export function fail(
     details,
     request_id: requestId(),
   };
-  return HttpResponse.json(body, { status });
+  return HttpResponse.json(body, { status, headers: init?.headers });
 }
 
 export function noContent() {

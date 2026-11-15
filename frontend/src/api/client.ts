@@ -15,6 +15,8 @@ export interface RequestOptions {
   /** 提交、批量导入、导出等重复执行有副作用的接口使用（api-conventions 第 2/9/13 节）。 */
   idempotencyKey?: string;
   signal?: AbortSignal;
+  /** 页面卸载前最后一笔保存：fetch 带 keepalive，请求在文档销毁后仍会发完。 */
+  keepalive?: boolean;
 }
 
 type UnauthenticatedHandler = (error: ApiError) => void;
@@ -66,7 +68,7 @@ function fallbackRequestId(): string {
  * 返回值是信封里的 `data`；`details` 只在抛出的 ApiError 上可见。
  */
 export async function request<T>(options: RequestOptions): Promise<T> {
-  const { method = "GET", path, query, body, headers, idempotencyKey, signal } = options;
+  const { method = "GET", path, query, body, headers, idempotencyKey, signal, keepalive } = options;
   const token = getToken();
   const requestHeaders: Record<string, string> = {
     Accept: "application/json",
@@ -84,6 +86,7 @@ export async function request<T>(options: RequestOptions): Promise<T> {
       headers: requestHeaders,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
+      keepalive,
     });
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
