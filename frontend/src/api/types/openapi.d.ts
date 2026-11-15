@@ -736,6 +736,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operation-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Operation Logs */
+        get: operations["list_operation_logs_api_v1_operation_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports": {
         parameters: {
             query?: never;
@@ -1904,6 +1921,22 @@ export interface components {
              */
             code: string;
             data?: components["schemas"]["PageData_MaterialOut_"] | null;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Request Id */
+            request_id?: string;
+        };
+        /** ApiResponse[PageData[OperationLogOut]] */
+        ApiResponse_PageData_OperationLogOut__: {
+            /**
+             * Code
+             * @default OK
+             */
+            code: string;
+            data?: components["schemas"]["PageData_OperationLogOut_"] | null;
             /**
              * Message
              * @default success
@@ -3577,6 +3610,31 @@ export interface components {
              */
             within_tolerance_count: number;
         };
+        /** OperationLogOut */
+        OperationLogOut: {
+            /** Action */
+            action: string;
+            /** Actor Name */
+            actor_name: string | null;
+            /** Actor Role */
+            actor_role: string | null;
+            /** Actor User Id */
+            actor_user_id: number | null;
+            /** Created At */
+            created_at: string;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            } | null;
+            /** Id */
+            id: number;
+            /** Request Id */
+            request_id: string | null;
+            /** Target Id */
+            target_id: number | null;
+            /** Target Type */
+            target_type: string;
+        };
         /** PageData[ClassStudentOut] */
         PageData_ClassStudentOut_: {
             /** Items */
@@ -3625,6 +3683,17 @@ export interface components {
         PageData_MaterialOut_: {
             /** Items */
             items: components["schemas"]["MaterialOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** PageData[OperationLogOut] */
+        PageData_OperationLogOut_: {
+            /** Items */
+            items: components["schemas"]["OperationLogOut"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -6948,6 +7017,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_MetaInfo_"];
+                };
+            };
+        };
+    };
+    list_operation_logs_api_v1_operation_logs_get: {
+        parameters: {
+            query?: {
+                /** @description 按操作人筛选 */
+                actor_user_id?: number | null;
+                /** @description 如 user.role_change */
+                action?: string | null;
+                /** @description 如 user / class */
+                target_type?: string | null;
+                /** @description 按对象 ID 筛选 */
+                target_id?: number | null;
+                /** @description 页码，从 1 开始 */
+                page?: number;
+                /** @description 每页条数 */
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PageData_OperationLogOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

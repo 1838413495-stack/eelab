@@ -29,6 +29,7 @@
 | `experiments` | `/experiments` | #7、#13 |
 | `reports` | `/reports` | #9 |
 | `files` | `/files` | #8（横切模块，注册在业务模块之后） |
+| `audit` | `/operation-logs` | #31（只读查询，写入口仍在各业务模块） |
 | `ai_review` | `/ai-reviews` | #10–#15 |
 | `review` | `/reviews` | #16 |
 | `grades` | `/grades` | #17 |
@@ -56,7 +57,15 @@
 | `GET /api/v1/users/{user_id}` | 用户详情 |
 | `PATCH /api/v1/users/{user_id}` | 修改姓名、状态等 |
 | `PATCH /api/v1/users/{user_id}/role` | 变更角色（留痕） |
-| `POST /api/v1/users/import` | 批量导入学生账号 |
+| `POST /api/v1/users/import` | 批量导入学生账号（#31 明确不做，学生账号逐个创建） |
+
+## 3.1 操作记录（#31）
+
+| 方法与路径 | 用途 |
+|---|---|
+| `GET /api/v1/operation-logs?actor_user_id=&action=&target_type=&target_id=&page=` | 管理员只读查询跨模块审计记录，时间倒序 |
+
+`operation_logs` 表与各业务模块内的写入保持不变；本端点只负责按条件分页读取，并批量回填操作人姓名与角色。学生与教师访问返回 `403 AUTH_FORBIDDEN`。
 
 ## 4. 课程与教学班（#7 已实现，#31 补充运维视图）
 
