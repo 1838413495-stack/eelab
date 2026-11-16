@@ -103,7 +103,7 @@ export default function LoginPage() {
         </div>
 
         {/* 中间标语 */}
-        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380, marginTop: -200 }}>
+        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380, marginTop: -260 }}>
           <h1 style={{ fontSize: 32, fontWeight: 600, margin: "0 0 16px 0", lineHeight: 1.3 }}>
             智能辅助评阅
             <br />
