@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,6 +16,7 @@ import {
   Segmented,
   Select,
   Space,
+  Steps,
   Typography,
 } from "antd";
 import { fetchExperimentTemplate } from "@/api/modules/experiments";
@@ -63,6 +64,21 @@ import {
  * 右 = 教师决定（采用/修改/拒绝 + 必填理由、批语、闸门自检、确认与发布）。
  * AI 分数永远只是参考——每条 AI 结论旁都挂「仅供教师参考，不构成最终成绩」。
  */
+
+/**
+ * 对照阅读不丢上下文（#36）：两侧栏吸顶并各自滚动——正文滚到证据处时，
+ * 疑点列表与评分面板仍在视野里，不需要来回翻页。
+ */
+const SIDE_COL: CSSProperties = {
+  position: "sticky",
+  top: 12,
+  maxHeight: "calc(100vh - 96px)",
+  overflowY: "auto",
+  paddingBottom: 4,
+};
+
+/** 复核动线（#36）：五步固定顺序，当前步由真实状态推导，不靠手点。 */
+const FLOW_STEPS = ["核对版本与提交", "处置高危疑点", "逐项评分", "闸门自检", "确认并发布"];
 
 interface RowDraft {
   decision: "ACCEPT" | "EDIT" | "REJECT";
@@ -312,10 +328,24 @@ export default function TeacherReviewDetailPage() {
         const studentLabel = student
           ? `${student.name}（${student.student_no ?? "无学号"}）`
           : `学生 #${report?.student_id ?? "—"}`;
+        const undecided = (data.teacher_scores ?? []).filter((t) => rowOf(t).score === "").length;
+        const unresolvedHigh = (ai?.uncertainties ?? []).filter(
+          (u) => u.status === "UNRESOLVED" && u.severity === "HIGH",
+        ).length;
+        const flowDone = [!stale, unresolvedHigh === 0, undecided === 0, blockers.length === 0, confirmed];
+        const firstOpen = flowDone.findIndex((done) => !done);
 
         return (
-          <Row gutter={12}>
+          <>
+            <Steps
+              size="small"
+              current={firstOpen === -1 ? flowDone.length : firstOpen}
+              items={FLOW_STEPS.map((title) => ({ title }))}
+              style={{ marginBottom: 16 }}
+            />
+            <Row gutter={12}>
             <Col span={6}>
+              <div style={SIDE_COL}>
               <Card
                 size="small"
                 title="AI 预评 · 证据"
@@ -400,6 +430,7 @@ export default function TeacherReviewDetailPage() {
                   </div>
                 ))}
               </Card>
+              </div>
             </Col>
 
             <Col span={11}>
@@ -437,6 +468,7 @@ export default function TeacherReviewDetailPage() {
             </Col>
 
             <Col span={7}>
+              <div style={SIDE_COL}>
               <Card
                 size="small"
                 title="教师决定"
@@ -595,6 +627,7 @@ export default function TeacherReviewDetailPage() {
                   </Button>
                 </Space>
               </Card>
+              </div>
             </Col>
 
             <Modal
@@ -653,6 +686,7 @@ export default function TeacherReviewDetailPage() {
               onClose={() => setPdf(null)}
             />
           </Row>
+          </>
         );
       }}
     </RequestState>

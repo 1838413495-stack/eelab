@@ -19,7 +19,6 @@
 </header>
 
 <main class="page" id="app"></main>
-<button class="btn btn-ghost back-score" id="back-score">↑ 返回评分处</button>
 
 <script src="state.js"></script>
 <script>
@@ -40,8 +39,8 @@ function doneList() { return load().teacher.queue.filter((r) => r.status === "pu
 function renderQueue() {
   const pending = pendingList();
   const done = doneList();
-  const tabs = [["pending", "待复核", pending.length], ["done", "已复核", done.length], ["all", "全部", pending.length + done.length]];
-  const rows = (queueTab === "done" ? done : queueTab === "all" ? [...pending, ...done] : pending);
+  const tabs = [["pending", "待复核", pending.length], ["focus", "重点复核", pending.filter((r) => r.focus.kind !== "none").length], ["done", "已复核", done.length], ["all", "全部", pending.length + done.length]];
+  const rows = (queueTab === "done" ? done : queueTab === "all" ? [...pending, ...done] : queueTab === "focus" ? pending.filter((r) => r.focus.kind !== "none") : pending);
 
   app.innerHTML = `
     <div class="page-head">
@@ -58,7 +57,7 @@ function renderQueue() {
             <div class="cell-sub">${r.status === "published" ? "已发布 " + r.published.at : (r.draft ? "有草稿 · " + r.draft.savedAt : "未开始复核")}</div></div>
           <div class="secondary">${r.onTime ? "按时" : '<span class="tag tag-warning"><span class="dot"></span>逾期</span>'}<div class="cell-sub">${r.submittedAt}</div></div>
           <div>${r.focus.kind === "none" ? '<span class="muted">无</span>' : `<span class="flag">${r.focus.text}</span>`}</div>
-          <div class="muted" style="font-size:13px">${r.status === "published" ? "已确认" : "待确认"}</div>
+          <div class="dim-score">${aiTotalOf(r) === null ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断</span>' : `AI 建议 ${aiTotalOf(r)} / 100`}</div>
           <div>${r.status === "published"
             ? `<button class="btn btn-ghost btn-sm" data-review="${r.id}">查看 →</button>`
             : `<button class="btn ${r.focus.kind === "none" ? "btn-ghost" : "btn-primary"} btn-sm" data-review="${r.id}">${r.draft ? "继续复核 →" : "进入复核 →"}</button>`}</div>
@@ -66,8 +65,6 @@ function renderQueue() {
         : '<div style="padding:40px;text-align:center" class="muted">该分组暂无报告</div>'}
     </div>`;
 }
-
-function aiTotal(r) { return Object.values(r.ai).reduce((a, b) => a + b, 0); }
 
 /* ---------------- 工作台 ---------------- */
 function draftOf(r) {
@@ -80,6 +77,32 @@ function teacherTotal(r, d) {
   return dims.reduce((sum, dm) => sum + (d.decisions[dm.id] ? d.decisions[dm.id].score : 0), 0);
 }
 
+/* 疑点示例数据（#36）：code / 严重度 / 处置态沿用 #41 封闭词表，锚点指向原文四节。 */
+const UNC_BY_REPORT = {
+  linxiao: [
+    { dim: "d2", code: "EVIDENCE_MISSING", sev: "high", status: "UNRESOLVED", conf: "91%", anchor: "sec-wave", reason: "只提交空载波形，带载增益无法核验。" },
+    { dim: "d3", code: "CRITERIA_AMBIGUOUS", sev: "medium", status: "ACCEPTED", conf: "70%", anchor: "sec-conc", reason: "失真原因未讨论，但量规第 3 条只要求对比理论值。", resolved: "林老师 · 11-16 14:08" },
+    { dim: "d5", code: "UNREADABLE_IMAGE", sev: "low", status: "UNRESOLVED", conf: "55%", anchor: "sec-wave", reason: "截图右下读数区反光。" },
+  ],
+  sutong: [
+    { dim: "d3", code: "UNREADABLE_IMAGE", sev: "medium", status: "UNRESOLVED", conf: "48%", anchor: "sec-conc", reason: "引用的失真分析链接打不开，真实性待核——AI 未给分。", nhr: true },
+    { dim: "d5", code: "CONDITION_MISSING", sev: "medium", status: "UNRESOLVED", conf: "66%", anchor: "sec-qpoint", reason: "数据表单位标注不全。" },
+  ],
+  zhao: [
+    { dim: "d2", code: "SECTION_MISSING", sev: "high", status: "UNRESOLVED", conf: "95%", anchor: "sec-qpoint", reason: "静态工作点表格为空，偏置合理性无从判断。" },
+  ],
+};
+const uncsOf = (r) => UNC_BY_REPORT[r.id] || [];
+const unresolvedOf = (r) => uncsOf(r).filter((u) => u.status === "UNRESOLVED");
+const nhrDimsOf = (r) => uncsOf(r).filter((u) => u.nhr).map((u) => u.dim);
+const isNhr = (r, dimId) => nhrDimsOf(r).includes(dimId);
+/** §4.1：任一维度 NHR 就不给 AI 建议总分。 */
+function aiTotalOf(r) {
+  if (nhrDimsOf(r).length) return null;
+  return Object.values(r.ai).reduce((a, b) => a + b, 0);
+}
+let focusMode = false;
+
 function renderReview(id) {
   const r = findReport(id);
   if (!r) { location.hash = "#queue"; return; }
@@ -88,9 +111,16 @@ function renderReview(id) {
   const total = teacherTotal(r, d);
   const left = dims.length - decidedCount(d);
   const readOnly = r.status === "published";
+  const uncs = uncsOf(r);
+  const unresolved = unresolvedOf(r);
+  // 详情聚焦 = 有疑点的维度（含已处置/低危），比队列 FOCUS 宽；视图过滤不参与闸门。
+  const focusDims = new Set(uncs.map((u) => u.dim));
+  const shownDims = focusMode ? dims.filter((dm) => focusDims.has(dm.id)) : dims;
+  const hiddenDims = dims.length - shownDims.length;
 
   const reportHtml = `
     <div class="card report-body">
+      <div class="loc-receipt" id="loc-receipt"></div>
       <h3 class="anchor-target" id="sec-aim">一、实验目的与原理</h3>
       <p>掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响。（原文略）</p>
       <h3 class="anchor-target" id="sec-qpoint">二、静态工作点测量</h3>
@@ -109,20 +139,31 @@ function renderReview(id) {
       <div style="font-weight:600;margin-bottom:6px">${r.gap.title}</div>
       <p class="secondary" style="margin:0 0 12px;font-size:13px;line-height:1.7">${r.gap.body}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-soft btn-sm" data-act="locate">在原文中定位</button>
+        <button class="btn btn-soft btn-sm" data-anchor="${r.gap.anchor}">在原文中定位</button>
         <span class="muted" style="font-size:12px;align-self:center">缺口不影响您作出专业判断，但发布前需说明处理结论</span>
       </div>
     </div>` : "";
 
+  /* 疑点区块（#36）：严重度 + code + 依据 + 定位与处置入口；未处置高危阻塞确认（#41 §3.3）。 */
+  const uncCard = uncs.length ? `
+    <div class="panel-card">
+      <h4>AI 疑点 <span class="tag tag-${unresolved.length ? "red" : "green"}">${unresolved.length ? "未处置 " + unresolved.length : "已全部处置"}</span></h4>
+      ${uncs.map((u) => UNC_ROW(u.code, u.sev, { reason: u.reason, conf: u.conf, acts: u.anchor, resolved: u.status !== "UNRESOLVED", detail: "维度：" + dims.find((x) => x.id === u.dim).name })).join("")}
+      ${uncs.map((u) => u.status === "UNRESOLVED" ? "" : `<div class="unc-meta" style="padding:0 0 10px 30px">${u.resolved} · 原判断保留可回退（§6 留痕）</div>`).join("")}
+    </div>` : "";
+
   const aiCard = `
     <div class="panel-card ai">
-      <h4>AI 建议 <span class="tag tag-purple">AI 生成 · 未确认</span></h4>
-      ${dims.map((dm) => `
+      <h4>AI 建议 <span class="tag tag-purple">AI 生成 · 未确认</span>
+        <button class="link-btn" style="margin-left:auto;font-size:12px" data-act="focus-toggle">${focusMode ? "退出聚焦" : "聚焦疑点"}</button></h4>
+      ${shownDims.map((dm) => `
         <div class="dim-row">
-          <div class="dim-head"><span class="dim-name">${dm.name}</span><span class="dim-score">AI 建议 ${r.ai[dm.id]} / ${dm.max}</span></div>
+          <div class="dim-head"><span class="dim-name">${dm.name}</span>
+            <span class="dim-score">${isNhr(r, dm.id) ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断</span>' : `AI 建议 ${r.ai[dm.id]} / ${dm.max}`}</span></div>
           ${r.rationale[dm.id] ? `<button class="link-btn" style="font-size:12px" data-rationale="${dm.id}">查看依据 ▾</button><div class="dim-note" id="rat-${dm.id}" hidden>${r.rationale[dm.id]}</div>` : ""}
         </div>`).join("")}
-      <p class="dim-note" style="margin-top:10px">AI 建议合计 <strong>${aiTotal(r)} / 100</strong>，仅供教师参考，不构成最终成绩。请逐项采用、修改或拒绝。</p>
+      ${hiddenDims ? `<p class="dim-note">聚焦模式只隐藏无疑点的维度，当前隐藏 ${hiddenDims} 个（含已处置与低危疑点的维度仍保留在场）。这是视图过滤，不影响发布闸门；队列「重点复核」只列未处置高/中疑点或待人工判断的报告，口径更严。</p>` : ""}
+      <p class="dim-note" style="margin-top:10px">AI 建议合计 <strong>${aiTotalOf(r) === null ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断，不给总分</span>' : aiTotalOf(r) + " / 100"}</strong>，仅供教师参考，不构成最终成绩。请逐项采用、修改或拒绝。</p>
     </div>`;
 
   const decideBtn = (dm) => readOnly ? "" : `
@@ -153,7 +194,7 @@ function renderReview(id) {
   const decideCard = `
     <div class="panel-card">
       <h4>教师决定 <span class="tag tag-green"><span class="dot"></span>教师为准</span></h4>
-      ${dims.map((dm) => `
+      ${shownDims.map((dm) => `
         <div class="dim-row">
           <div class="dim-head"><span class="dim-name">${dm.name}</span></div>
           ${decisionRow(dm)}
@@ -183,8 +224,25 @@ function renderReview(id) {
       <span class="secondary" style="font-size:13px">最终 ${r.published.total} / 100 · 队列状态已更新</span>
     </div>` : "";
 
+  /* 复核动线（#36）：五步固定顺序，当前步由真实状态推导，不靠手点。 */
+  const flow = [
+    ["核对版本与提交", true],
+    ["处置 AI 疑点", unresolved.length === 0],
+    ["逐项评分", left === 0],
+    ["闸门自检", left === 0 && unresolved.length === 0],
+    ["确认并发布", readOnly],
+  ];
+  const curStep = flow.findIndex(([, done]) => !done);
+  const flowBar = `
+    <div class="card" style="padding:12px 20px;margin-bottom:16px">
+      <ol class="flow">${flow.map(([label, done], i) =>
+        `<li class="${done ? "done" : i === curStep ? "cur" : ""}"><span class="n">${i + 1}</span>${label}</li>`).join("")}</ol>
+      <p class="legend" style="margin:6px 0 0">高危疑点未处置或未评完全部维度时，第 4 步的闸门自检会拦住「确认并发布」；服务端是最终裁判，此处只做即时提示。</p>
+    </div>`;
+
   app.innerHTML = `
     ${publishedBanner}
+    ${flowBar}
     <div class="page-head">
       <button class="btn btn-ghost btn-sm" data-go-queue>← 返回队列</button>
       <h1>${r.name} · ${r.exp}</h1>
@@ -192,7 +250,7 @@ function renderReview(id) {
     </div>
     <div class="workbench">
       <div class="report-col">${reportHtml}</div>
-      <div class="panel-col"><div class="panel">${gapCard}${aiCard}${decideCard}${finalCard}</div></div>
+      <div class="panel-col"><div class="panel">${gapCard}${uncCard}${aiCard}${decideCard}${finalCard}</div></div>
     </div>`;
 }
 
@@ -340,20 +398,6 @@ function renderStates() {
 }
 
 /* ---------------- 交互 ---------------- */
-function locate() {
-  const t = document.getElementById("sec-wave");
-  if (!t) return;
-  t.scrollIntoView({ behavior: "smooth", block: "center" });
-  t.classList.add("lit");
-  document.getElementById("back-score").classList.add("show");
-  setTimeout(() => t.classList.remove("lit"), 2400);
-}
-function scrollScore() {
-  const cards = document.querySelectorAll(".panel-card");
-  const target = cards[cards.length - 1];
-  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-  document.getElementById("back-score").classList.remove("show");
-}
 function currentId() { return (location.hash.match(/id=([^&]+)/) || [])[1]; }
 
 function persistDraft(mutate) {
@@ -377,8 +421,8 @@ document.addEventListener("click", (e) => {
   if (jump) { location.hash = "#review?id=" + jump.dataset.jump; return; }
   const anchor = e.target.closest("[data-anchor]");
   if (anchor) {
-    location.hash = "#review?id=linxiao";
     pendingAnchor = anchor.dataset.anchor;
+    if (!currentId()) location.hash = "#review?id=linxiao";
     route();
     return;
   }
@@ -390,7 +434,7 @@ document.addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
-  if (a === "locate") return locate();
+  if (a === "focus-toggle") { focusMode = !focusMode; return renderReview(currentId()); }
   if (a === "save-draft") { persistDraft(() => {}); toast("草稿已保存"); return renderReview(currentId()); }
   if (a === "publish") return openPublish();
   const dim = act.dataset.dim;
@@ -422,7 +466,6 @@ document.addEventListener("click", (e) => {
   if (a === "confirm-publish") return doPublish();
   if (a === "close-modal") return closeModal();
 });
-document.getElementById("back-score").addEventListener("click", scrollScore);
 
 /* 发布弹窗 */
 function openPublish() {
@@ -481,7 +524,6 @@ function closeModal() { const ov = document.querySelector(".overlay"); if (ov) o
 
 function route() {
   const h = (location.hash || "#queue").slice(1);
-  document.getElementById("back-score").classList.remove("show");
   if (h.startsWith("states")) return renderStates();
   if (h.startsWith("review")) { renderReview(currentId()); return jumpToAnchor(); }
   renderQueue();
@@ -494,7 +536,10 @@ function jumpToAnchor() {
   if (!t) return;
   t.scrollIntoView({ behavior: "smooth", block: "center" });
   t.classList.add("lit");
-  document.getElementById("back-score").classList.add("show");
+  /* 回执（#36 §36.2 第四步）：原型锚点只到小节，文案就只写到小节，不编造块级目标。
+     回到评分处不另给浮钮：两侧栏已吸顶，评分面板始终在场（§36.1）。 */
+  const rc = document.getElementById("loc-receipt");
+  if (rc) { rc.textContent = "定位：" + t.textContent.trim() + "（证据所在小节）"; rc.classList.add("show"); }
   setTimeout(() => t.classList.remove("lit"), 2400);
 }
 window.addEventListener("hashchange", route);
