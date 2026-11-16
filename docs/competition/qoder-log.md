@@ -281,3 +281,25 @@ Qoder 实际工作：
 - 验证：CDP 真实点击全断言通过（四态转换、编号 1/2/3 重排与回退、门槛 4/4、提交闭环、1440 无溢出、最小字号 12、三端零异常）；9 张 issue-35 截图；issue-34 四张截图在最终代码重生成。
 
 Commit / PR：用户确认 #35 单独分支提交+推送+建 PR（同 #34 先例，解除 #23 阻塞）；提交 `d4ede52`（feat/content-blocks），PR #69（base main，叠在 #67 上）；备份 stash `eelab-34-pre-desktop-only-sync-20261114` 经确认删除。
+
+### 18. AI 建议 / 教师确认 / 不确定性状态视觉语言（issue #41，2026-11-16）
+
+用户决策：
+
+- 核查远程进度后确认「前后端都完成」不成立：后端主线收口、B 线已合并，但 C 线 6 条设计规范未交付、#25/#30 缺页面。用户要求把成员 C 名下 8 条全部做完。
+- #36–#39 的原型/规范与已合并的教师端实现（#26–#29）冲突时：**以设计规范为准，顺手把前端改到符合规范**。
+- 节奏：按依赖顺序连续做完，每条一个 commit，最后一次性汇报；推送与 PR 等汇报后再确认。
+- 原型图标方案二选一时选 1：原型自带内联 SVG，规范登记「以 #33 图标资产为准」，不抽公共图标模块。
+
+Qoder 实际工作：
+
+- 补齐被四处引用却不存在的事实源 `docs/ai-visual-language.md`：一句话规则 + 五层语义（L1 来源 / L2 判断 / L3 处置 / L4 证据 / L5 留痕）+ 色彩与非色彩通道表和 4 条禁则 + 封闭词表（verdict 两态、九 `code` 的图标/默认严重度/操作入口/定位口径、severity 三档、status 三态）+ 数字口径 + 证据标识 + 修改留痕与发布边界 + 无障碍 + 落点与偏差登记 + 验收对照。
+- 前端唯一词表 `features/aiState.ts`：`AI_DISCLAIMER` / `AI_DRAFT_DISCLAIMER`、`VERDICT_NHR_LABEL`、`AI_TOTAL_WITHHELD_LABEL`、来源 `provenanceOf`、九 code 标签与图标、severity tone/label/icon、处置态标签、`fieldStatusTone`、`formatConfidence`、证据 kind/source 文案（从 `review.ts`、`taskDraft.ts` 迁入并删除重复映射与死代码 `TASK_FIELD_STATUS_TONE`）。
+- 新组件 `components/AiStateTag.tsx`（`UncertaintyTags`）：严重度标签 + code 图标与文案 + 处置态 + 处置人/时间留痕；`TeacherReviewDetailPage` 疑点区、AI 维度行 NHR、AI 建议总分三态、`缺引用`、置信度小字全部改走词表；`TeacherHome` 队列计数标签与 AI 预评列同步；`TaskFieldReviewCard` 的来源用容器、处置用标签按规范归位。
+- mock 补一条 `OVERRIDDEN` 中危疑点（`CRITERIA_AMBIGUOUS`），使「已改判」留痕有真实数据可演示。
+- 原型 `teacher.html` 新增 `#states` 状态语言三屏（五层与色彩 / 九 code / 数字与留痕），`app.css` 加 `.prov-ai` / `.prov-teacher` / `.unc-*` / `.ev-chip` / `.matrix` / `.tag-processing`；九 code 图标由 ASCII 字形换成内联 SVG 路径；疑点「定位」入口跳回 linxiao 复核屏并点亮锚点。
+- 修掉规范定稿时发现的偏差：教师为准由琥珀改成功绿、`ACCEPTED`/`OVERRIDDEN` 分流为 success/processing、置信度统一百分比取整、`ConflictOutlined`（v6 未导出）改 `DiffOutlined`、`PRESENT` 不再固定绿、批阅页 4 处 `#eef0f2` 硬编码换成 `var(--eelab-color-neutral-border-subtle)`。
+- 验证：`npx tsc --noEmit` 无输出；`npx vitest run` 33 文件 294 测试全通过（含新增 `features/aiState.test.ts` 9 条词表与禁则守卫）；浏览器实测 `/teacher/reviews/307`（高危未处置 + 已采信 + 已改判留痕）、`/teacher/reviews/308`（NHR 不给总分 + 缺引用）与原型 `#states` 三屏，控制台无异常；5 张 issue-41 截图。
+
+Commit / PR：#41 单条 commit 落在本地分支 `feat/role-c-design`；推送与 PR 待 8 条全部完成后统一确认。
+

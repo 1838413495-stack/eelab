@@ -1,53 +1,12 @@
 import type { QueueItemRead, ReviewGateRead } from "@/api/modules/reviews";
-import type {
-  DimensionScoreRead,
-  EvidenceKind,
-  EvidenceSource,
-  UncertaintySeverity,
-} from "@/api/modules/aiReviews";
+import type { DimensionScoreRead } from "@/api/modules/aiReviews";
+import { VERDICT_NHR_LABEL } from "@/features/aiState";
 
 /**
  * 批阅工作台的纯口径（issue #29）。规则镜像 `review/service.py`：
  * 这里只负责即时展示与提交前自检，服务端仍是最终裁判。
+ * 疑点 code / severity / 处置态的文案与图标在 `features/aiState.ts`（docs/ai-visual-language.md 第 3 节）。
  */
-
-/** 疑点 code 封闭词表（scoring.py 提示词第 7 条），前端图标/文案只认这九个。 */
-export const UNCERTAINTY_CODES = [
-  "UNREADABLE_IMAGE",
-  "UNRECOGNIZED_CIRCUIT",
-  "VALUE_MISMATCH",
-  "DATA_CONTRADICTION",
-  "CONDITION_MISSING",
-  "SECTION_MISSING",
-  "EVIDENCE_MISSING",
-  "CRITERIA_AMBIGUOUS",
-  "LOW_CONFIDENCE",
-] as const;
-
-export type UncertaintyCode = (typeof UNCERTAINTY_CODES)[number];
-
-export const UNCERTAINTY_CODE_LABEL: Record<UncertaintyCode, string> = {
-  UNREADABLE_IMAGE: "图像不可辨",
-  UNRECOGNIZED_CIRCUIT: "电路未识别",
-  VALUE_MISMATCH: "数值不符",
-  DATA_CONTRADICTION: "数据矛盾",
-  CONDITION_MISSING: "条件缺失",
-  SECTION_MISSING: "章节缺失",
-  EVIDENCE_MISSING: "证据缺失",
-  CRITERIA_AMBIGUOUS: "标准存疑",
-  LOW_CONFIDENCE: "把握不足",
-};
-
-/** 词表外的 code 照常展示原文，但拿不到图标——封闭集合由渲染层兜底。 */
-export function uncertaintyCodeLabel(code: string): string {
-  return UNCERTAINTY_CODE_LABEL[code as UncertaintyCode] ?? code;
-}
-
-export const SEVERITY_LABEL: Record<UncertaintySeverity, string> = {
-  HIGH: "高危",
-  MEDIUM: "中",
-  LOW: "低",
-};
 
 /** 闸门 reason 封闭词表（service.py _gate_reasons），逐条给中文可执行文案。 */
 export const GATE_REASON_LABEL: Record<string, string> = {
@@ -101,7 +60,7 @@ export function needsReason(aiScore: number | string | null, score: number | str
 
 /** NHR 维度 score 必为 null：显示「待人工判断」，绝不落到 0 或破折号。 */
 export function dimensionScoreLabel(score: number | string | null, verdict: string | null): string {
-  if (verdict === "NEEDS_HUMAN_REVIEW") return "待人工判断";
+  if (verdict === "NEEDS_HUMAN_REVIEW") return VERDICT_NHR_LABEL;
   if (score === null || score === undefined) return "—";
   return String(score);
 }
@@ -130,26 +89,6 @@ export function isFocusRow(row: QueueItemRead): boolean {
 
 export function queueRowBlocked(row: QueueItemRead): boolean {
   return row.unresolved_high_count > 0;
-}
-
-/** 「证 n」与证据锚点：kind 只影响取数方式，不改变可点性。 */
-export function evidenceKindLabel(kind: EvidenceKind): string {
-  switch (kind) {
-    case "TEXT":
-      return "文字";
-    case "FORMULA":
-      return "公式";
-    case "TABLE":
-      return "表格";
-    case "CODE":
-      return "代码";
-    case "IMAGE":
-      return "图像";
-  }
-}
-
-export function evidenceSourceLabel(source: EvidenceSource): string {
-  return source === "MATERIAL" ? "指导书" : "报告";
 }
 
 /** 确认前自检：按后端闸门顺序返回阻断文案（空数组 = 可确认）。 */

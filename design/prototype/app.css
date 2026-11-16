@@ -245,3 +245,40 @@ textarea.mono { font-size: 12.5px; line-height: 1.7; }
 .upload-row.sel { border-color: var(--eelab-color-brand-primary); background: var(--eelab-color-brand-primary-soft); }
 .upload-row.bad .d { color: var(--eelab-color-error-soft-text); }
 
+/* ---------- AI 状态视觉语言（#41，docs/ai-visual-language.md） ---------- */
+.prov { border: 1px solid var(--eelab-color-neutral-border-subtle); border-left: 3px solid var(--eelab-color-neutral-border-strong); border-radius: var(--eelab-radius-lg); padding: 12px 14px; }
+.prov-ai { background: var(--eelab-color-status-processing-bg); border-color: var(--eelab-color-status-processing-border); border-left: 3px dashed var(--eelab-color-brand-primary); }
+.prov-teacher { background: var(--eelab-color-status-success-bg); border-color: var(--eelab-color-status-success-border); border-left: 3px solid var(--eelab-color-status-success-fg); }
+.prov h5 { margin: 0 0 6px; font-size: var(--eelab-typography-font-size-sm); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prov-note { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); margin: 8px 0 0; line-height: 1.6; }
+.tag-processing { background: var(--eelab-color-status-processing-bg); border-color: var(--eelab-color-status-processing-border); color: var(--eelab-color-status-processing-fg); }
+.tag-error { background: var(--eelab-color-status-error-bg); border-color: var(--eelab-color-status-error-border); color: var(--eelab-color-status-error-fg); }
+
+/* 疑点条目：严重度标签 + code 图标与文案 + reason + 操作入口（未处置必须有入口） */
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+.unc-row { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--eelab-color-neutral-border-subtle); }
+.unc-row:last-child { border-bottom: none; }
+.unc-icon { flex: none; width: 20px; height: 20px; display: grid; place-items: center; color: var(--eelab-color-neutral-text-secondary); margin-top: 1px; }
+.unc-main { flex: 1; min-width: 0; }
+.unc-meta { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); margin-top: 6px; }
+.unc-reason { font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); margin: 4px 0 0; line-height: 1.7; }
+.unc-detail { margin-top: 8px; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); }
+.unc-detail summary { cursor: pointer; }
+
+/* 证据徽标：链接形态，不是状态标签 */
+.ev-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--eelab-color-brand-primary-border); background: var(--eelab-color-neutral-bg-container); color: var(--eelab-color-brand-primary); border-radius: var(--eelab-radius-sm); padding: 1px 7px; font-size: var(--eelab-typography-font-size-caption); font-family: inherit; cursor: pointer; }
+.ev-chip:hover { background: var(--eelab-color-brand-primary-soft); border-color: var(--eelab-color-brand-primary-border-hover); }
+
+.matrix { width: 100%; border-collapse: collapse; font-size: var(--eelab-typography-font-size-sm); }
+.matrix-wrap { overflow-x: auto; }
+.k { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); font-variant-numeric: tabular-nums; }
+.matrix th, .matrix td { border: 1px solid var(--eelab-color-neutral-border-subtle); padding: 8px 10px; text-align: left; vertical-align: top; }
+.matrix th { background: var(--eelab-color-neutral-bg-subtle); font-weight: var(--eelab-typography-weight-medium); font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-secondary); }
+.matrix .k { font-variant-numeric: tabular-nums; color: var(--eelab-color-neutral-text-tertiary); font-size: var(--eelab-typography-font-size-caption); }
+.matrix td.acts { white-space: nowrap; }
+.legend { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); margin: 8px 0 0; line-height: 1.8; }
+.state-sec { padding: var(--eelab-space-5) var(--eelab-space-6); margin-bottom: var(--eelab-space-4); }
+.state-sec h3 { margin: 0 0 4px; font-size: var(--eelab-typography-font-size-md); }
+.state-sec > .sub { font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); margin: 0 0 var(--eelab-space-4); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--eelab-space-4); }
+

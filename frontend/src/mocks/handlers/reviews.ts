@@ -222,6 +222,12 @@ if (rubric && rubric.dimensions.length >= 3) {
     code: "UNREADABLE_IMAGE", reason: "截图右下读数区反光，人工核对已采信。",
     severity: "LOW", status: "ACCEPTED", resolved_by: 2001, resolved_at: FIXED_NOW, created_at: FIXED_NOW,
   };
+  // 已改判走 processing 并留处置人/时间：教师否定 AI 判断本身也要可追（#41 规范 3.3）。
+  const u307Overridden: MockUncertainty = {
+    id: 5153, result_id: 5101, dimension_id: dAnalysis.id, evidence_id: 5116,
+    code: "CRITERIA_AMBIGUOUS", reason: "量规按面包板搭建写，这份用仿真平台完成，AI 判为不符。",
+    severity: "MEDIUM", status: "OVERRIDDEN", resolved_by: 2001, resolved_at: FIXED_NOW, created_at: FIXED_NOW,
+  };
   registerResult({
     result_id: 5101, job_id: 9501, report_id: 307, report_version: 1,
     rubric_version_id: rubric.versionId, status: "PENDING_REVIEW",
@@ -230,11 +236,11 @@ if (rubric && rubric.dimensions.length >= 3) {
     summary: "数据面存在正文与表格的矛盾点；分析对高频衰减的解释成立；搭建证据来自仿真截图。",
     scores: [
       { dimension_id: dData.id, score: "26.00", confidence: "0.90", verdict: "SUGGEST", rationale: "数据表覆盖三个频点，但一处正文断言与表格不符。", evidence_ids: [5111, 5112, 5113, 5114], uncertainty_ids: [5151] },
-      { dimension_id: dAnalysis.id, score: "30.00", confidence: "0.72", verdict: "SUGGEST", rationale: "高频衰减解释与极间电容原理一致。", evidence_ids: [5116], uncertainty_ids: [] },
+      { dimension_id: dAnalysis.id, score: "30.00", confidence: "0.72", verdict: "SUGGEST", rationale: "高频衰减解释与极间电容原理一致。", evidence_ids: [5116], uncertainty_ids: [5153] },
       { dimension_id: dCircuit.id, score: "18.00", confidence: "0.80", verdict: "SUGGEST", rationale: "截图可辨认但局部反光。", evidence_ids: [5115], uncertainty_ids: [5152] },
     ],
     evidences: [e307Text, e307CellLow, e307CellTheo, e307Code, e307Image, e307Guide],
-    uncertainties: [u307High, u307Low],
+    uncertainties: [u307High, u307Low, u307Overridden],
     verification: {
       items: [
         {

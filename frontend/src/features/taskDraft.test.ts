@@ -3,8 +3,6 @@ import type { TaskDraftFieldRead, TaskDraftRead } from "@/api/modules/taskDrafts
 import type { components } from "@/api/types/openapi";
 import {
   confirmGate,
-  fieldOriginLabel,
-  formatConfidence,
   orderedFields,
   publishBlocker,
   summarizeFields,
@@ -118,15 +116,6 @@ describe("确认与下发闸门", () => {
   });
 });
 
-describe("置信度显示口径", () => {
-  it("字符串 Decimal 转百分比，非法值给破折号", () => {
-    expect(formatConfidence("0.93")).toBe("93%");
-    expect(formatConfidence(0.5)).toBe("50%");
-    expect(formatConfidence(null)).toBe("—");
-    expect(formatConfidence("abc")).toBe("—");
-  });
-});
-
 describe("模板章节校验", () => {
   const okSection: SectionInput = { key: "purpose", title: "实验目的", answer_type: "TEXT", required: true, sort_order: 1 };
 
@@ -159,12 +148,5 @@ describe("模板章节校验", () => {
       { ...okSection, answer_type: "AUDIO" as SectionInput["answer_type"] },
     ]);
     expect(issues.map((issue) => issue.code)).toContain("ANSWER_TYPE_INVALID");
-  });
-});
-
-describe("字段卡来源文案", () => {
-  it("修订前后文案切换", () => {
-    expect(fieldOriginLabel(false)).toBe("AI 生成 · 未确认");
-    expect(fieldOriginLabel(true)).toBe("教师为准");
   });
 });

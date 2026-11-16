@@ -13,6 +13,7 @@
     <a href="#queue" class="active">批阅队列</a>
     <a href="#tasks">实验任务</a>
     <a href="#analytics">教学分析</a>
+    <a href="#states">状态语言</a>
   </nav>
   <span class="topbar-right">教师 · 模拟电子技术 · 电子信息工程 2 班</span>
 </header>
@@ -25,6 +26,8 @@
 const { load, save, toast, findReport, saveReport } = window.EELab;
 const app = document.getElementById("app");
 let queueTab = "pending";
+let stateTab = "layers";
+let pendingAnchor = null;
 
 /* ---------------- 队列 ---------------- */
 function pendingList() {
@@ -149,7 +152,7 @@ function renderReview(id) {
 
   const decideCard = `
     <div class="panel-card">
-      <h4>教师决定 <span class="tag tag-ink">以教师为准</span></h4>
+      <h4>教师决定 <span class="tag tag-green"><span class="dot"></span>教师为准</span></h4>
       ${dims.map((dm) => `
         <div class="dim-row">
           <div class="dim-head"><span class="dim-name">${dm.name}</span></div>
@@ -163,7 +166,7 @@ function renderReview(id) {
       <h4>最终发布</h4>
       <div class="field"><label>教师批语（学生可见）</label>
         <textarea class="input" id="comment" placeholder="填写总体评价；如存在证据缺口，请说明处理结论" ${readOnly ? "disabled" : ""}>${d.comment}</textarea></div>
-      <p class="dim-note">发布后学生可见：最终分数、各项得分、教师批语。<br>不会展示给学生：AI 建议与分数、证据缺口标记。</p>
+      <p class="dim-note">发布后学生可见：最终分数、各项得分、教师批语。<br>不会展示给学生：AI 建议与分数、证据缺口标记、code 与严重度、证据徽标、疑点处置过程。</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
         ${readOnly
           ? `<span class="tag tag-green"><span class="dot"></span>已于 ${r.published.at} 发布 · 学生可见</span><button class="btn btn-ghost btn-sm" data-go-queue>返回队列</button>`
@@ -190,6 +193,149 @@ function renderReview(id) {
     <div class="workbench">
       <div class="report-col">${reportHtml}</div>
       <div class="panel-col"><div class="panel">${gapCard}${aiCard}${decideCard}${finalCard}</div></div>
+    </div>`;
+}
+
+/* ---------------- 状态语言（#41） ---------------- */
+/* 九 code 的界面义务：封闭集，逐条给图标/严重度/操作入口/定位口径（docs/ai-visual-language.md 第 3 节）。
+   图标用内联 SVG 路径，形状各自可辨且常伴中文文案——不单靠形状，也不单靠颜色。 */
+const ICON_PATHS = {
+  fileimage: '<path d="M3.4 5h17.2v14H3.4Z"/><circle cx="8.4" cy="10" r="1.5"/><path d="M20.6 15.4 16 10.8 6.6 19"/>',
+  apartment: '<path d="M9.2 3.4h5.6v5.2H9.2Z"/><path d="M2.8 15.4h5.6v5.2H2.8Z"/><path d="M15.6 15.4h5.6v5.2h-5.6Z"/><path d="M12 8.6v3.4"/><path d="M5.6 15.4v-3.4h12.8v3.4"/>',
+  calculator: '<path d="M5.4 2.8h13.2v18.4H5.4Z"/><path d="M8.4 6.2h7.2v3.4H8.4Z"/><path d="M9 13.6h.01"/><path d="M12 13.6h.01"/><path d="M15 13.6h.01"/><path d="M9 17.2h.01"/><path d="M12 17.2h.01"/><path d="M15 17.2h.01"/>',
+  diff: '<path d="M12 3.2v4.6"/><path d="M9.8 5.4 12 3.2l2.2 2.2"/><path d="M12 20.8v-4.6"/><path d="M9.8 18.6 12 20.8l2.2-2.2"/><path d="M4.4 8h5.2"/><path d="M4.4 11.4h3.2"/><path d="M14.4 12.6h5.2"/><path d="M16.4 16h3.2"/>',
+  sliders: '<path d="M4 7.4h9.2"/><path d="M18.4 7.4h1.6"/><circle cx="16" cy="7.4" r="2"/><path d="M4 16.6h3.2"/><path d="M11.2 16.6h6.8"/><circle cx="9.6" cy="16.6" r="2"/>',
+  profile: '<path d="M3.4 3.4h17.2v17.2H3.4Z"/><path d="M6.6 7.6h7.2"/><path d="M6.6 11.4h7.2"/><path d="M6.6 15.2h3.6"/><path d="M13.4 13.6h4v4h-4Z"/>',
+  audit: '<path d="M20 21H4V3h16v18Z"/><path d="M8 8.4l2.2 2.2L14.6 6.2"/><path d="M8 13.4h8"/><path d="M8 16.8h5"/>',
+  question: '<circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.6a2.4 2.4 0 1 1 3.5 2.2c-.7.4-1.1.9-1.1 1.7"/><path d="M12 16.6h.01"/>',
+  dashboard: '<path d="M4.4 17.6a9.2 9.2 0 1 1 15.2 0"/><path d="M12 13.6l3.6-4"/><circle cx="12" cy="14.8" r="1.1"/>',
+  edit: '<path d="m4 20 4-1 10-10-3-3L5 16l-1 4Z"/><path d="m14 6 4 4"/>',
+};
+const SEV_PATHS = {
+  high: '<circle cx="12" cy="12" r="8.6"/><path d="M8.6 8.6l6.8 6.8"/><path d="M15.4 8.6l-6.8 6.8"/>',
+  medium: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v5.2"/><path d="M12 16.4h.01"/>',
+  low: '<circle cx="12" cy="12" r="8.6"/><path d="M8 12h8"/>',
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
+const sevIcon = (sev) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${SEV_PATHS[sev] || ""}</svg>`;
+const UNCERTAINTY_CODES = [
+  ["UNREADABLE_IMAGE", "图像不可辨", "fileimage", "medium", "查看原图", "图片块 / 证据框"],
+  ["UNRECOGNIZED_CIRCUIT", "电路未识别", "apartment", "medium", "按拓扑人工判分", "电路图块"],
+  ["VALUE_MISMATCH", "数值不符", "calculator", "high", "定位数据行", "表格单元格"],
+  ["DATA_CONTRADICTION", "数据矛盾", "diff", "high", "定位两处冲突", "表格 + 正文两处"],
+  ["CONDITION_MISSING", "条件缺失", "sliders", "medium", "定位参数区", "章节 / 表格"],
+  ["SECTION_MISSING", "章节缺失", "profile", "high", "定位章节标题", "章节（缺失时定位其后一节）"],
+  ["EVIDENCE_MISSING", "证据缺失", "audit", "high", "整篇提示", "无证据锚点，落整篇"],
+  ["CRITERIA_AMBIGUOUS", "标准存疑", "question", "medium", "转人工判分", "维度行"],
+  ["LOW_CONFIDENCE", "把握不足", "dashboard", "low", "采用 / 修改 / 拒绝", "维度行"],
+];
+const sevTag = (sev) => `<span class="tag tag-${sev === "high" ? "red" : sev === "medium" ? "warning" : "neutral"}">${sevIcon(sev)}${{ high: "高危", medium: "中", low: "低" }[sev]}</span>`;
+const UNC_ROW = (code, sev, extra) => {
+  const e = UNCERTAINTY_CODES.find((x) => x[0] === code);
+  return `<div class="unc-row">
+    <span class="unc-icon">${icon(e[2])}</span>
+    <div class="unc-main">${sevTag(sev)} <strong style="margin-left:6px">${e[1]}</strong><code class="k"> ${e[0]}</code>
+      <p class="unc-reason">${extra.reason}</p>
+      <div class="unc-meta">置信度 <strong>${extra.conf}</strong>${extra.acts ? ` · <button class="link-btn" data-anchor="${extra.acts}" style="font-size:12px">${e[4]}</button>` : ""}</div>
+      ${extra.resolved ? "" : `<div class="dim-actions" style="margin-top:8px">
+        <button class="btn btn-ghost btn-sm">采信</button><button class="btn btn-ghost btn-sm">改判</button>${extra.note ? `<span class="muted" style="font-size:12px;align-self:center">${extra.note}</span>` : ""}</div>`}
+      ${extra.detail ? `<details class="unc-detail"><summary>判定依据</summary>${extra.detail}</details>` : ""}
+    </div>
+  </div>`;
+};
+const RESOLVED_ROW = (code, label, tone, note) => `<div class="unc-row">
+  <span class="unc-icon">${icon(code)}</span>
+  <div class="unc-main"><span class="tag tag-${tone}"><span class="dot"></span>${label}</span><div class="unc-meta">${note}</div></div>
+</div>`;
+const DIM_ROW = (name, aiScore, conf) => `
+  <div class="dim-row">
+    <div class="dim-head"><span class="dim-name">${name}</span>
+      <span class="dim-score">${aiScore === null ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断</span>' : `AI ${aiScore} 分`} <span class="k">置信度 ${conf}</span></span></div>
+  </div>`;
+
+function renderStates() {
+  const tabs = [["layers", "五层与色彩"], ["codes", "九 code"], ["numbers", "数字与留痕"]];
+  let body = "";
+
+  if (stateTab === "layers") {
+    body = `
+      <div class="grid2">
+        <div class="prov prov-ai">
+          <h5>${icon("audit")} 待评内容 <span class="tag tag-purple">AI 生成 · 未确认</span> <span class="tag tag-processing"><span class="dot"></span>AI 已评 · 待确认</span></h5>
+          <div class="dim-row"><div class="dim-head"><span class="dim-name">数据分析与结论</span><span class="dim-score">AI 17 分 / 20</span></div>
+            <div class="dim-note">增益趋势与理论一致，但两处实测与仿真对不上，未给满分。</div></div>
+          <p class="prov-note">L1 来源 = 紫底 + 左侧 3px 虚线（AI 容器），不是状态标签；标签只说「这条结论处于哪个判断阶段」。</p>
+        </div>
+        <div class="prov prov-teacher">
+          <h5>${icon("edit")} 教师决定 <span class="tag tag-green"><span class="dot"></span>教师为准</span></h5>
+          <div class="dim-row"><div class="dim-head"><span class="dim-name">数据分析与结论</span><span class="dim-score">18 / 20</span></div></div>
+          <p class="prov-note">L1 来源 = 绿底 + 左侧 3px 实线。「教师为准」是来源标签，用 success，不用琥珀色（禁则 2）。</p>
+        </div>
+      </div>
+      <p class="legend">
+        五层语义：L1 来源（容器边框/底色 + 来源标签）· L2 判断（状态标签）· L3 处置（严重度标签 + 图标 + 操作入口）· L4 证据（链接形态徽标）· L5 留痕（次级灰字，不与状态同权重）。<br>
+        色彩只表达严重度与处置：高危 error 红 / 中 warning 琥珀 / 低与已采信 neutral。三处禁则——AI 区域禁成功绿（「已采用建议」除外）、教师为准禁琥珀、不用红绿分正反。<br>
+        信息永不只靠颜色：每处彩色都有图标或文字同时承载，灰度打印与色觉障碍下结论不变。
+      </p>`;
+  } else if (stateTab === "codes") {
+    body = `
+      <div class="matrix-wrap"><table class="matrix">
+        <thead><tr><th>code</th><th>中文界面文案</th><th>图标</th><th>默认严重度</th><th>操作入口</th><th>定位口径</th></tr></thead>
+        <tbody>${UNCERTAINTY_CODES.map((e) => `<tr>
+          <td><code>${e[0]}</code></td><td>${e[1]}</td><td>${icon(e[2])}</td>
+          <td>${sevTag(e[3])}</td><td class="acts">${e[4]}</td><td>${e[5]}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <div class="panel-card" style="margin-top:16px">
+        <h4>处置示例 <span class="tag tag-red">${sevIcon("high")}高危未处置阻塞确认</span></h4>
+        ${UNC_ROW("DATA_CONTRADICTION", "high", { reason: "正文称增益与理论一致，但 10kHz 点实测 8.9，偏差 11% 超出 5% 容差。", conf: "78%", acts: "sec-wave", detail: "表格 10kHz 行与「结论」段的说法相反。" })}
+        ${UNC_ROW("SECTION_MISSING", "high", { reason: "缺「误差分析」一节，量规第 4 条无从给分。", conf: "95%", acts: "sec-conc" })}
+        ${UNC_ROW("UNREADABLE_IMAGE", "medium", { reason: "负载波形截图反光，读数不可辨。", conf: "64%", acts: "sec-wave" })}
+        ${UNC_ROW("LOW_CONFIDENCE", "low", { reason: "搭建过程没有截图，AI 对「电路搭建」把握不足。", conf: "52%", acts: "", note: "该项不定位，处置在「教师决定」区：采用 / 修改 / 拒绝" })}
+        ${RESOLVED_ROW("UNREADABLE_IMAGE", "已采信", "green", "林老师（演示教师） · 11-16 14:08 · 原判断：图像不可辨（中）—— 核对第 5 页附图后采信 AI 分。")}
+        ${RESOLVED_ROW("CRITERIA_AMBIGUOUS", "已改判", "processing", "林老师（演示教师） · 11-16 14:12 · 原判断：标准存疑（中）—— 这份用仿真平台完成，量规按面包板撰写；方案不同不是扣分理由，按数据可重复性给中间档。")}
+        <p class="legend">图标 + 中文文案 + 严重度标签三者同时给，不只用图标或颜色。已处置条目灰显、保留处置人与时间，并可展开原判断（L5 留痕）；「已改判」走 processing，不画成成功绿。</p>
+      </div>`;
+  } else {
+    body = `
+      <div class="panel-card ai">
+        <h4>AI 建议 <span class="tag tag-purple">AI 生成 · 未确认</span></h4>
+        ${DIM_ROW("实验目的与原理", 18, "90%")}
+        ${DIM_ROW("静态工作点", 26, "83%")}
+        ${DIM_ROW("仿真与波形", null, "—")}
+        ${DIM_ROW("数据分析与结论", 17, "76%")}
+        <div class="total-line" style="border-top:1px dashed var(--eelab-color-status-processing-border)">
+          <span class="secondary">AI 建议总分</span>
+          <span class="total-num"><span class="tag tag-warning"><span class="dot"></span>待人工判断，不给总分</span></span>
+        </div>
+        <p class="prov-note">§4.1 硬规则：任一维度 NHR（score 为 null）时<strong>不得</strong>把剩余维度加总当作 AI 建议总分——部分维度没结论时，加总本身就是误导。此时该区块视觉强度必须高于给出数字的区块。</p>
+      </div>
+      <div class="panel-card" style="margin-top:16px">
+        <h4>教师决定 <span class="tag tag-green"><span class="dot"></span>教师为准</span></h4>
+        <div class="dim-row"><div class="dim-head"><span class="dim-name">仿真与波形</span><span class="dim-score">24 / 30</span></div>
+          <div class="dim-actions"><span class="dim-decision dec-edit">${icon("edit")} 已修改</span>
+            <span class="muted" style="font-size:12px;align-self:center">原判断 <strong>AI 27 / 30 · 置信度 71%</strong></span>
+            <button class="link-btn" style="font-size:12px" data-jump="linxiao">更改</button></div></div>
+        <div class="total-line"><span class="secondary">最终成绩（由您的逐项决定计算）</span><span class="total-num">85 / 100</span></div>
+        <p class="prov-note">§4.4–4.5：教师总分为唯一主数字，AI 建议总分只作次级对比；改分后原建议以「原判断 …」次级灰字保留，不静默覆盖。</p>
+      </div>
+      <div class="panel-card" style="margin-top:16px">
+        <h4>证据标识 <span class="tag tag-neutral">引用不是标签</span></h4>
+        <p class="secondary" style="font-size:13px;line-height:1.9;margin:0">
+          <button class="ev-chip" data-anchor="sec-wave">证 3-2</button> 空载波形截图（图片，学生提交）　
+          <button class="ev-chip" data-anchor="sec-qpoint">证 2-5</button> 实测表格（表格，学生提交）　
+          <span class="ev-chip" style="border-style:dashed;cursor:not-allowed">缺引用</span> 该维度两项证据都空，标记不可静默。
+        </p>
+        <p class="prov-note">§5：徽标文案固定为「证 维度号-序号」，随来源与时间稳定，重评后已处置引用不得失效；点击滚到原文锚点并点亮，用导航栏「↑ 返回评分处」回跳。</p>
+      </div>`;
+  }
+
+  app.innerHTML = `
+    <div class="page-head"><h1>状态视觉语言</h1>
+      <span class="sub">规范见 docs/ai-visual-language.md（#41）· 前端唯一词表 frontend/src/features/aiState.ts · 本页与上方示例均可点击</span></div>
+    <div class="card">
+      <div class="tabs" style="padding:0 20px">${tabs.map(([k, label]) =>
+        `<button class="${stateTab === k ? "active" : ""}" data-tab="${k}">${label}</button>`).join("")}</div>
+      <div style="padding:16px 20px 20px">${body}</div>
     </div>`;
 }
 
@@ -223,7 +369,19 @@ function persistDraft(mutate) {
 
 document.addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab]");
-  if (tab) { queueTab = tab.dataset.tab; return renderQueue(); }
+  if (tab) {
+    if ((location.hash || "").startsWith("#states")) { stateTab = tab.dataset.tab; return renderStates(); }
+    queueTab = tab.dataset.tab; return renderQueue();
+  }
+  const jump = e.target.closest("[data-jump]");
+  if (jump) { location.hash = "#review?id=" + jump.dataset.jump; return; }
+  const anchor = e.target.closest("[data-anchor]");
+  if (anchor) {
+    location.hash = "#review?id=linxiao";
+    pendingAnchor = anchor.dataset.anchor;
+    route();
+    return;
+  }
   const rv = e.target.closest("[data-review]");
   if (rv) { location.hash = "#review?id=" + rv.dataset.review; return; }
   if (e.target.closest("[data-go-queue]")) { location.hash = "#queue"; if (location.hash === "#queue") route(); return; }
@@ -324,9 +482,20 @@ function closeModal() { const ov = document.querySelector(".overlay"); if (ov) o
 function route() {
   const h = (location.hash || "#queue").slice(1);
   document.getElementById("back-score").classList.remove("show");
-  const reviewing = h.startsWith("review");
-  if (reviewing) return renderReview(currentId());
+  if (h.startsWith("states")) return renderStates();
+  if (h.startsWith("review")) { renderReview(currentId()); return jumpToAnchor(); }
   renderQueue();
+}
+/* 状态语言页的「定位」入口：跳到 linxiao 的复核屏并点亮对应锚点（§5 证据定位口径）。 */
+function jumpToAnchor() {
+  if (!pendingAnchor) return;
+  const t = document.getElementById(pendingAnchor);
+  pendingAnchor = null;
+  if (!t) return;
+  t.scrollIntoView({ behavior: "smooth", block: "center" });
+  t.classList.add("lit");
+  document.getElementById("back-score").classList.add("show");
+  setTimeout(() => t.classList.remove("lit"), 2400);
 }
 window.addEventListener("hashchange", route);
 route();

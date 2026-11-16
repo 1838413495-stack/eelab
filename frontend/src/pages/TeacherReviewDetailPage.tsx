@@ -39,17 +39,23 @@ import {
 import { ApiError } from "@/api/envelope";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
+import UncertaintyTags from "@/components/AiStateTag";
 import ReportBody from "@/features/evidence/ReportBody";
 import PdfPreview from "@/features/evidence/PdfPreview";
 import { describeTarget, evidenceTarget, firstImageBlockId, type EvidenceTarget } from "@/features/evidence/locate";
+import { useIdentity } from "@/hooks/useIdentity";
 import {
-  SEVERITY_LABEL,
+  AI_DISCLAIMER,
+  AI_TOTAL_WITHHELD_LABEL,
+  evidenceKindLabel,
+  evidenceSourceLabel,
+  formatConfidence,
+} from "@/features/aiState";
+import {
   aiTotalLabel,
   confirmBlockers,
   dimensionScoreLabel,
-  evidenceKindLabel,
-  evidenceSourceLabel,
-  uncertaintyCodeLabel,
+  hasNeedsHumanReview,
 } from "@/features/review";
 
 /**
@@ -180,6 +186,14 @@ export default function TeacherReviewDetailPage() {
     return new Map(list.map((ev) => [ev.id, ev]));
   }, [ai]);
 
+  // 处置留痕只带 user_id（#16 契约）；是本人就用身份里的姓名，其他人不越权反查，退回 id。
+  const identity = useIdentity();
+  const resolverName = (userId: number | null): string | null => {
+    if (userId == null) return null;
+    const me = identity.data;
+    return me && me.user_id === userId ? me.name : null;
+  };
+
   // 教师行的基线从服务端派生（已存分 > AI 建议；AI 为 null 默认「修改」待填），
   // 本地只存覆盖项：保存成功后清空覆盖，界面自然回落到最新服务端态。
   const rowOf = (t: TeacherDimensionScoreRead): RowDraft => {
@@ -306,7 +320,7 @@ export default function TeacherReviewDetailPage() {
                 size="small"
                 title="AI 预评 · 证据"
                 style={{ marginBottom: 12 }}
-                extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>仅供教师参考，不构成最终成绩</Typography.Text>}
+                extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>{AI_DISCLAIMER}</Typography.Text>}
               >
                 {stale ? (
                   <Alert
@@ -320,15 +334,26 @@ export default function TeacherReviewDetailPage() {
                 <Descriptions size="small" column={1} style={{ marginBottom: 8 }}>
                   <Descriptions.Item label="报告">#{report?.report_id} · {report?.title}</Descriptions.Item>
                   <Descriptions.Item label="学生">{studentLabel}</Descriptions.Item>
-                  <Descriptions.Item label="AI 建议总分">{aiTotal ?? "待人工判断，不给总分"}</Descriptions.Item>
+                  <Descriptions.Item label="AI 建议总分">
+                    {aiTotal
+                      ? aiTotal
+                      : hasNeedsHumanReview(ai?.scores ?? [])
+                        ? <StatusTag tone="warning">{AI_TOTAL_WITHHELD_LABEL}</StatusTag>
+                        : <Typography.Text type="secondary">未给总分</Typography.Text>}
+                  </Descriptions.Item>
                 </Descriptions>
                 {(ai?.scores ?? []).map((s, dimIndex) => {
                   const evidenceIds = s.evidence_ids ?? [];
+                  const uncertaintyIds = s.uncertainty_ids ?? [];
                   return (
-                    <div key={s.dimension_id} style={{ border: "1px solid #eef0f2", borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
+                    <div key={s.dimension_id} style={{ border: "1px solid var(--eelab-color-neutral-border-subtle)", borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
                       <Space style={{ width: "100%", justifyContent: "space-between" }}>
                         <Typography.Text strong>维度 {dimIndex + 1}</Typography.Text>
-                        <Typography.Text>{dimensionScoreLabel(s.score, s.verdict)}{s.score !== null ? " 分" : ""}</Typography.Text>
+                        {s.verdict === "NEEDS_HUMAN_REVIEW" ? (
+                          <StatusTag tone="warning">{dimensionScoreLabel(s.score, s.verdict)}</StatusTag>
+                        ) : (
+                          <Typography.Text>AI {dimensionScoreLabel(s.score, s.verdict)}{s.score !== null ? " 分" : ""}</Typography.Text>
+                        )}
                       </Space>
                       {s.rationale ? (
                         <Typography.Paragraph type="secondary" style={{ fontSize: 12, margin: "4px 0" }}>
@@ -336,8 +361,11 @@ export default function TeacherReviewDetailPage() {
                         </Typography.Paragraph>
                       ) : null}
                       <Space size={4} wrap>
-                        {s.confidence ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>置信 {s.confidence}</Typography.Text> : null}
+                        {s.confidence ? <Typography.Text type="secondary" style={{ fontSize: 12 }}>置信度 {formatConfidence(s.confidence)}</Typography.Text> : null}
                         <EvidenceChips ids={evidenceIds} byId={evidences} scope={dimIndex + 1} onLocate={locateEvidence} />
+                        {!evidenceIds.length && !uncertaintyIds.length ? (
+                          <StatusTag tone="warning">缺引用</StatusTag>
+                        ) : null}
                       </Space>
                     </div>
                   );
@@ -347,14 +375,8 @@ export default function TeacherReviewDetailPage() {
               <Card size="small" title={`疑点（未处置 ${(ai?.uncertainties ?? []).filter((u) => u.status === "UNRESOLVED").length}）`}>
                 {(ai?.uncertainties ?? []).length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有疑点" /> : null}
                 {(ai?.uncertainties ?? []).map((u) => (
-                  <div key={u.id} style={{ border: "1px solid #eef0f2", borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
-                    <Space size={6} wrap>
-                      <StatusTag tone={u.severity === "HIGH" ? "error" : u.severity === "MEDIUM" ? "warning" : "neutral"}>
-                        {SEVERITY_LABEL[u.severity]}
-                      </StatusTag>
-                      <Typography.Text strong>{uncertaintyCodeLabel(u.code)}</Typography.Text>
-                      {u.status !== "UNRESOLVED" ? <StatusTag tone="success">{u.status === "ACCEPTED" ? "已采信" : "已改判"}</StatusTag> : null}
-                    </Space>
+                  <div key={u.id} style={{ border: "1px solid var(--eelab-color-neutral-border-subtle)", borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
+                    <UncertaintyTags uncertainty={u} resolverLabel={resolverName(u.resolved_by)} />
                     <Typography.Paragraph type="secondary" style={{ fontSize: 12, margin: "4px 0" }}>
                       {u.reason}
                     </Typography.Paragraph>
@@ -432,7 +454,7 @@ export default function TeacherReviewDetailPage() {
                   const patch = (next: Partial<RowDraft>) =>
                     setOverrides((prev) => ({ ...prev, [t.dimension_id]: { ...row, ...prev[t.dimension_id], ...next } }));
                   return (
-                    <div key={t.dimension_id} style={{ border: "1px solid #eef0f2", borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
+                    <div key={t.dimension_id} style={{ border: "1px solid var(--eelab-color-neutral-border-subtle)", borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
                       <Space style={{ width: "100%", justifyContent: "space-between" }}>
                         <Typography.Text strong>{t.name}</Typography.Text>
                         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -527,7 +549,7 @@ export default function TeacherReviewDetailPage() {
 
               <Card size="small" title="批语">
                 {(data.comments ?? []).map((c) => (
-                  <div key={c.id} style={{ borderBottom: "1px dashed #eef0f2", padding: "6px 0" }}>
+                  <div key={c.id} style={{ borderBottom: "1px dashed var(--eelab-color-neutral-border-subtle)", padding: "6px 0" }}>
                     <Space size={6}>
                       <StatusTag tone={c.visibility === "STUDENT" ? "processing" : "neutral"}>
                         {c.visibility === "STUDENT" ? "学生会看到" : "仅教师可见"}
