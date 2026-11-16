@@ -1,4 +1,4 @@
-import { Alert, Button, Form, Input, Typography } from "antd";
+import { Alert, Button, Checkbox, Form, Input, Typography } from "antd";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError, apiErrorHint } from "@/api/envelope";
@@ -8,8 +8,7 @@ import { useSession } from "@/stores/session";
 
 /**
  * 登录页（#20/#44）：左右分栏布局。
- * 左侧品牌区（渐变背景 + 系统名称），右侧登录表单。
- * 参考高校统一身份认证门户的视觉风格。
+ * 左侧品牌背景区，右侧登录表单卡片。
  */
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -31,31 +30,35 @@ export default function LoginPage() {
   const error = signIn.error;
 
   return (
-    <div style={{ display: "flex", height: "100vh", width: "100vw" }}>
+    <div
+      style={{
+        display: "flex",
+        height: "100vh",
+        width: "100vw",
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      }}
+    >
       {/* 左侧品牌区 */}
       <div
         style={{
-          flex: 1,
-          minWidth: 400,
+          flex: "0 0 55%",
           background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          color: "#fff",
-          padding: 48,
           position: "relative",
           overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "48px 56px",
         }}
       >
-        {/* 装饰性背景元素 */}
+        {/* 装饰圆形 */}
         <div
           style={{
             position: "absolute",
-            top: -100,
-            left: -100,
-            width: 300,
-            height: 300,
+            top: -80,
+            right: -80,
+            width: 240,
+            height: 240,
             borderRadius: "50%",
             background: "rgba(255,255,255,0.1)",
           }}
@@ -63,59 +66,121 @@ export default function LoginPage() {
         <div
           style={{
             position: "absolute",
-            bottom: -150,
-            right: -150,
-            width: 400,
-            height: 400,
+            bottom: -120,
+            left: -120,
+            width: 320,
+            height: 320,
             borderRadius: "50%",
             background: "rgba(255,255,255,0.08)",
           }}
         />
 
-        <div style={{ position: "relative", zIndex: 1, textAlign: "center", maxWidth: 400 }}>
-          <div style={{ fontSize: 72, marginBottom: 24 }}>🔬</div>
-          <h1 style={{ fontSize: 42, fontWeight: 600, marginBottom: 16, margin: 0, lineHeight: 1.2 }}>
-            eelab
-          </h1>
-          <p style={{ fontSize: 20, opacity: 0.95, margin: "0 0 32px 0", lineHeight: 1.4 }}>
-            电子信息实验智能辅助评阅系统
-          </p>
+        {/* 顶部 Logo */}
+        <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 14 }}>
           <div
             style={{
-              padding: "20px 28px",
-              background: "rgba(255,255,255,0.15)",
-              borderRadius: 12,
-              backdropFilter: "blur(10px)",
+              width: 44,
+              height: 44,
+              borderRadius: 10,
+              background: "rgba(255,255,255,0.95)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 22,
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
             }}
           >
-            <p style={{ fontSize: 15, margin: 0, opacity: 0.9, lineHeight: 1.6 }}>
-              AI 辅助报告解析 · 智能评分建议 · 教学数据分析
-            </p>
+            🔬
           </div>
+          <div>
+            <div style={{ color: "#fff", fontSize: 22, fontWeight: 700, letterSpacing: 0.5 }}>
+              eelab
+            </div>
+            <div style={{ color: "rgba(255,255,255,0.8)", fontSize: 12, marginTop: 2 }}>
+              电子信息实验智能辅助评阅系统
+            </div>
+          </div>
+        </div>
+
+        {/* 中间标语 */}
+        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380 }}>
+          <h1 style={{ fontSize: 32, fontWeight: 600, margin: "0 0 16px 0", lineHeight: 1.3 }}>
+            智能辅助评阅
+            <br />
+            提升教学效率
+          </h1>
+          <p style={{ fontSize: 15, margin: 0, opacity: 0.9, lineHeight: 1.7 }}>
+            AI 驱动的报告解析、智能评分建议与教学数据分析，
+            为电子信息类实验课程提供全流程支持。
+          </p>
+        </div>
+
+        {/* 底部版权 */}
+        <div style={{ position: "relative", zIndex: 1, color: "rgba(255,255,255,0.6)", fontSize: 12 }}>
+          Copyright © eelab Team. All Rights Reserved.
         </div>
       </div>
 
-      {/* 右侧登录表单区 */}
+      {/* 右侧登录区 */}
       <div
         style={{
-          width: 480,
+          flex: "0 0 45%",
+          background: "#f0f2f5",
           display: "flex",
-          flexDirection: "column",
+          alignItems: "center",
           justifyContent: "center",
-          padding: "0 64px",
-          background: "#fff",
+          padding: 40,
         }}
       >
-        <div style={{ maxWidth: 360, margin: "0 auto", width: "100%" }}>
-          <div style={{ marginBottom: 32 }}>
-            <h2 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8, color: "#1a1a1a" }}>
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 420,
+            background: "#fff",
+            borderRadius: 12,
+            padding: "48px 44px",
+            boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
+          }}
+        >
+          {/* 标题区 */}
+          <div style={{ marginBottom: 36 }}>
+            <h2
+              style={{
+                fontSize: 26,
+                fontWeight: 600,
+                color: "#1a1a1a",
+                margin: 0,
+              }}
+            >
               统一身份认证登录
             </h2>
-            <p style={{ fontSize: 14, color: "#666", margin: 0 }}>
-              请使用学号/工号或邮箱登录
-            </p>
+            <div style={{ display: "flex", gap: 20, marginTop: 20 }}>
+              <span
+                style={{
+                  fontSize: 15,
+                  color: "#1a73e8",
+                  borderBottom: "2px solid #1a73e8",
+                  paddingBottom: 10,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                }}
+              >
+                账号登录
+              </span>
+              <span
+                style={{
+                  fontSize: 15,
+                  color: "#999",
+                  paddingBottom: 10,
+                  cursor: "pointer",
+                }}
+              >
+                手机验证码登录
+              </span>
+            </div>
           </div>
 
+          {/* 会话失效提示 */}
           {(reason === "AUTH_SESSION_EXPIRED" || reason === "AUTH_UNAUTHORIZED") && (
             <Alert
               type="info"
@@ -125,48 +190,65 @@ export default function LoginPage() {
             />
           )}
 
+          {/* 登录表单 */}
           <Form
             layout="vertical"
-            size="large"
             onFinish={(values) =>
               signIn.mutate({ login: values.login, password: values.password })
             }
           >
             <Form.Item
               name="login"
-              label="用户名"
               rules={[{ required: true, message: "请输入学号/工号/手机号" }]}
             >
               <Input
                 placeholder="请输入学号/工号/手机号"
                 autoComplete="username"
-                style={{ height: 44 }}
+                size="large"
+                style={{ height: 46 }}
               />
             </Form.Item>
 
             <Form.Item
               name="password"
-              label="密码"
               rules={[{ required: true, message: "请输入密码" }]}
             >
               <Input.Password
                 placeholder="请输入密码"
                 autoComplete="current-password"
-                style={{ height: 44 }}
+                size="large"
+                style={{ height: 46 }}
               />
             </Form.Item>
 
-            <Form.Item style={{ marginBottom: 24 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 28,
+              }}
+            >
+              <Checkbox style={{ fontSize: 14 }}>记住密码</Checkbox>
+              <a href="#" style={{ color: "#1a73e8", fontSize: 14, textDecoration: "none" }}>
+                忘记密码？
+              </a>
+            </div>
+
+            <Form.Item style={{ marginBottom: 0 }}>
               <Button
                 type="primary"
                 htmlType="submit"
                 block
                 loading={signIn.isPending}
+                size="large"
                 style={{
-                  height: 44,
+                  height: 46,
                   fontSize: 16,
                   background: "#1a73e8",
                   borderColor: "#1a73e8",
+                  borderRadius: 6,
+                  fontWeight: 500,
                 }}
               >
                 登 录
@@ -174,6 +256,7 @@ export default function LoginPage() {
             </Form.Item>
           </Form>
 
+          {/* 错误提示 */}
           {error && (
             <Alert
               type="error"
@@ -186,15 +269,26 @@ export default function LoginPage() {
                   </Typography.Text>
                 ) : null
               }
-              style={{ marginTop: 16 }}
+              style={{ marginTop: 20 }}
             />
           )}
 
-          <div style={{ marginTop: 32, textAlign: "center" }}>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              演示账号：2024001（学生）/ lin（教师）/ admin（管理员）
+          {/* 演示账号提示 */}
+          <div
+            style={{
+              marginTop: 28,
+              padding: "14px 18px",
+              background: "#f8f9fa",
+              borderRadius: 8,
+              border: "1px solid #e9ecef",
+            }}
+          >
+            <Typography.Text type="secondary" style={{ fontSize: 12, lineHeight: 1.8 }}>
+              <strong style={{ color: "#666" }}>演示账号：</strong>
               <br />
-              口令任意
+              学生：2024001 &nbsp;|&nbsp; 教师：lin &nbsp;|&nbsp; 管理员：admin
+              <br />
+              口令任意填写
             </Typography.Text>
           </div>
         </div>
