@@ -2,16 +2,29 @@ import { Space, Typography } from "antd";
 import type { UncertaintyRecordRead } from "@/api/modules/aiReviews";
 import { formatDateTime } from "@/features/datetime";
 import {
-  RESOLVED_STATUS_ICON,
   RESOLVED_STATUS_LABEL,
   RESOLVED_STATUS_TONE,
   SEVERITY_LABEL,
   SEVERITY_TONE,
-  severityIcon,
-  uncertaintyCodeIcon,
   uncertaintyCodeLabel,
 } from "@/features/aiState";
 import StatusTag from "@/components/StatusTag";
+import {
+  ApartmentOutlined,
+  AuditOutlined,
+  CalculatorOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  DashboardOutlined,
+  DiffOutlined,
+  EditOutlined,
+  ExclamationCircleOutlined,
+  FileImageOutlined,
+  MinusCircleOutlined,
+  ProfileOutlined,
+  QuestionCircleOutlined,
+  SlidersOutlined,
+} from "@ant-design/icons";
 
 /**
  * 疑点标签组（docs/ai-visual-language.md 第 2、3.3 节）：严重度 + code + 处置态与留痕。
@@ -25,8 +38,6 @@ export default function UncertaintyTags({
   /** 处置人姓名；取不到时退回 `#id`，留痕不能因为查不到名字就消失。 */
   resolverLabel?: string | null;
 }) {
-  const CodeIcon = uncertaintyCodeIcon(uncertainty.code);
-  const SeverityIcon = severityIcon(uncertainty.severity);
   const resolved = uncertainty.status !== "UNRESOLVED";
   const resolvedBy = uncertainty.resolved_by == null
     ? null
@@ -34,11 +45,11 @@ export default function UncertaintyTags({
 
   return (
     <Space size={6} wrap>
-      <StatusTag tone={SEVERITY_TONE[uncertainty.severity]} icon={<SeverityIcon />}>
+      <StatusTag tone={SEVERITY_TONE[uncertainty.severity]} icon={<SeverityIcon severity={uncertainty.severity} />}>
         {SEVERITY_LABEL[uncertainty.severity]}
       </StatusTag>
       <Space size={4} style={{ alignItems: "center" }}>
-        {CodeIcon ? <CodeIcon /> : null}
+        <CodeIcon code={uncertainty.code} />
         <Typography.Text strong>{uncertaintyCodeLabel(uncertainty.code)}</Typography.Text>
       </Space>
       {resolved ? (
@@ -56,7 +67,49 @@ export default function UncertaintyTags({
   );
 }
 
+function SeverityIcon({ severity }: { severity: UncertaintyRecordRead["severity"] }) {
+  switch (severity) {
+    case "HIGH":
+      return <CloseCircleOutlined />;
+    case "MEDIUM":
+      return <ExclamationCircleOutlined />;
+    case "LOW":
+      return <MinusCircleOutlined />;
+  }
+}
+
+function CodeIcon({ code }: { code: string }) {
+  switch (code) {
+    case "UNREADABLE_IMAGE":
+      return <FileImageOutlined />;
+    case "UNRECOGNIZED_CIRCUIT":
+      return <ApartmentOutlined />;
+    case "VALUE_MISMATCH":
+      return <CalculatorOutlined />;
+    case "DATA_CONTRADICTION":
+      return <DiffOutlined />;
+    case "CONDITION_MISSING":
+      return <SlidersOutlined />;
+    case "SECTION_MISSING":
+      return <ProfileOutlined />;
+    case "EVIDENCE_MISSING":
+      return <AuditOutlined />;
+    case "CRITERIA_AMBIGUOUS":
+      return <QuestionCircleOutlined />;
+    case "LOW_CONFIDENCE":
+      return <DashboardOutlined />;
+    default:
+      return null;
+  }
+}
+
 function ResolvedIcon({ status }: { status: UncertaintyRecordRead["status"] }) {
-  const Icon = status === "UNRESOLVED" ? null : RESOLVED_STATUS_ICON[status];
-  return Icon ? <Icon /> : null;
+  switch (status) {
+    case "ACCEPTED":
+      return <CheckCircleOutlined />;
+    case "OVERRIDDEN":
+      return <EditOutlined />;
+    default:
+      return null;
+  }
 }
