@@ -201,6 +201,33 @@
           { id: "ee305", name: "高频电子线路", code: "EE305", cls: "通信工程 2 班", teacher: null, students: 0, status: "未开始",
             issue: { kind: "no-teacher", level: "risk", text: "未指派任课教师", impact: "课程无法运行，需立即处理", resolved: false } },
         ],
+        /* 成绩反馈（#40/#25）：学生端成绩 + 教师端分析。 */
+        grades: {
+          student: {
+            linxiao: {
+              experimentId: 5, experimentName: "实验 05 · 共射放大电路",
+              totalScore: 82, maxScore: 100, releasedAt: "11-15 14:00",
+              dimensions: [
+                { key: "data", name: "数据完整性", score: 25, maxScore: 30, weight: 30 },
+                { key: "analysis", name: "结果分析", score: 32, maxScore: 40, weight: 40 },
+                { key: "circuit", name: "电路搭建", score: 25, maxScore: 30, weight: 30 },
+              ],
+              teacherComment: "数据记录完整，但误差分析不够深入。",
+            },
+          },
+          analytics: {
+            5: {
+              experimentName: "实验 05 · 共射放大电路",
+              totalStudents: 48, submitted: 45, avgScore: 78.5, medianScore: 80,
+              distribution: { "90-100": 8, "80-89": 18, "70-79": 12, "60-69": 5, "<60": 2 },
+              dimensionAvg: [
+                { key: "data", name: "数据完整性", avg: 26.5, max: 30 },
+                { key: "analysis", name: "结果分析", avg: 31.2, max: 40 },
+                { key: "circuit", name: "电路搭建", avg: 24.8, max: 30 },
+              ],
+            },
+          },
+        },
       },
     };
   };

@@ -359,3 +359,20 @@ textarea.mono { font-size: 12.5px; line-height: 1.7; }
 .sub-table { width: 100%; border-collapse: collapse; font-size: var(--eelab-typography-font-size-sm); }
 .sub-table th, .sub-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--eelab-color-neutral-border-subtle); }
 .sub-table th { font-weight: var(--eelab-typography-weight-medium); color: var(--eelab-color-neutral-text-secondary); font-size: var(--eelab-typography-font-size-caption); }
+
+/* ---------------- 成绩反馈与分析（#40/#25/#30） ---------------- */
+.gf-total { font-size: var(--eelab-typography-font-size-lg); margin-bottom: 20px; }
+.gf-total-score { color: var(--eelab-color-brand-primary); font-weight: var(--eelab-typography-weight-semibold); }
+.gf-dims { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.gf-dim { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--eelab-color-neutral-border-subtle); }
+.gf-score { display: flex; align-items: center; gap: 12px; min-width: 200px; }
+.gf-bar { height: 8px; background: var(--eelab-color-brand-primary); border-radius: 4px; flex: 1; max-width: 120px; }
+.gf-comment { padding: 12px; background: var(--eelab-color-neutral-bg-subtle); border-radius: var(--eelab-radius-md); font-size: var(--eelab-typography-font-size-sm); }
+.ga-summary { display: flex; gap: 24px; margin-bottom: 20px; padding: 12px; background: var(--eelab-color-neutral-bg-subtle); border-radius: var(--eelab-radius-md); }
+.ga-summary b { display: block; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-secondary); margin-bottom: 4px; }
+.ga-dist, .ga-dims { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.ga-bar-row, .ga-dim-row { display: flex; align-items: center; gap: 12px; }
+.ga-range, .ga-dim-row > span:first-child { min-width: 80px; font-size: var(--eelab-typography-font-size-sm); }
+.ga-bar-bg { flex: 1; height: 12px; background: var(--eelab-color-neutral-bg-subtle); border-radius: 6px; overflow: hidden; }
+.ga-bar { height: 100%; background: var(--eelab-color-brand-primary); border-radius: 6px; }
+.ga-count { min-width: 40px; text-align: right; font-size: var(--eelab-typography-font-size-sm); }

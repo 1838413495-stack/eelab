@@ -1000,6 +1000,65 @@ function subClick(e) {
   return false;
 }
 
+/* ---------------- 成绩反馈与分析（#40/#25/#30） ---------------- */
+function renderGradeFeedback(studentId) {
+  const g = (load().grades.student || {})[studentId];
+  if (!g) { app.innerHTML = '<p class="muted">成绩未发布。</p>'; return; }
+  const dimRows = g.dimensions.map((d) =>
+    '<div class="gf-dim"><div><b>' + d.name + '</b> <span class="muted">权重 ' + d.weight + '%</span></div>' +
+    '<div class="gf-score"><span class="gf-bar" style="width:' + (d.score / d.maxScore * 100) + '%"></span>' +
+    '<span>' + d.score + ' / ' + d.maxScore + '</span></div></div>').join("");
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>成绩反馈</h1><span class="sub">' + g.experimentName + ' · 发布于 ' + g.releasedAt + '</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px">' +
+    '<div class="gf-total"><b>总分</b> <span class="gf-total-score">' + g.totalScore + ' / ' + g.maxScore + '</span></div>' +
+    '<div class="gf-dims">' + dimRows + '</div>' +
+    (g.teacherComment ? '<div class="gf-comment"><b>教师评语：</b>' + g.teacherComment + '</div>' : '') +
+    '<p class="muted" style="margin-top:20px;font-size:12px">AI 建议分与置信度不向学生展示（#41 §4.1）。</p>' +
+    '</div></div>';
+}
+
+function renderAnalytics(expId) {
+  const a = (load().grades.analytics || {})[expId];
+  if (!a) { app.innerHTML = '<p class="muted">无分析数据。</p>'; return; }
+  const distBars = Object.entries(a.distribution).map(([range, count]) =>
+    '<div class="ga-bar-row"><span class="ga-range">' + range + '</span>' +
+    '<div class="ga-bar-bg"><div class="ga-bar" style="width:' + (count / a.totalStudents * 100) + '%"></div></div>' +
+    '<span class="ga-count">' + count + '</span></div>').join("");
+  const dimBars = a.dimensionAvg.map((d) =>
+    '<div class="ga-dim-row"><span>' + d.name + '</span>' +
+    '<div class="ga-bar-bg"><div class="ga-bar" style="width:' + (d.avg / d.max * 100) + '%"></div></div>' +
+    '<span>' + d.avg.toFixed(1) + ' / ' + d.max + '</span></div>').join("");
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>教学分析</h1><span class="sub">' + a.experimentName + '</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px">' +
+    '<div class="ga-summary"><div><b>提交率</b> ' + a.submitted + ' / ' + a.totalStudents + '（' + Math.round(a.submitted / a.totalStudents * 100) + '%）</div>' +
+    '<div><b>平均分</b> ' + a.avgScore.toFixed(1) + '</div><div><b>中位数</b> ' + a.medianScore + '</div></div>' +
+    '<h3>分数分布</h3><div class="ga-dist">' + distBars + '</div>' +
+    '<h3>维度平均</h3><div class="ga-dims">' + dimBars + '</div>' +
+    '</div></div>';
+}
+
+function renderGrades() {
+  const h = location.hash;
+  if (h.includes("student=")) { const m = h.match(/student=(\w+)/); if (m) return renderGradeFeedback(m[1]); }
+  if (h.includes("exp=")) { const m = h.match(/exp=(\d+)/); if (m) return renderAnalytics(Number(m[1])); }
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>成绩与分析</h1><span class="sub">学生反馈 · 教学分析</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px;display:flex;gap:12px;flex-wrap:wrap">' +
+    '<button class="btn btn-ghost" data-ga-student="linxiao">学生反馈示例（林晓）</button>' +
+    '<button class="btn btn-ghost" data-ga-exp="5">教学分析示例（实验 05）</button>' +
+    '</div></div>';
+}
+
+function gradeClick(e) {
+  const s = e.target.closest("[data-ga-student]");
+  if (s) { location.hash = "#grades?student=" + s.dataset.gaStudent; return true; }
+  const exp = e.target.closest("[data-ga-exp]");
+  if (exp) { location.hash = "#grades?exp=" + exp.dataset.gaExp; return true; }
+  return false;
+}
+
 /* ---------------- 交互 ---------------- */
 function currentId() { return (location.hash.match(/id=([^&]+)/) || [])[1]; }
 
@@ -1041,6 +1100,8 @@ document.addEventListener("click", (e) => {
   if (tc) return;
   const sc = subClick(e);
   if (sc) return;
+  const gc = gradeClick(e);
+  if (gc) return;
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
@@ -1138,6 +1199,7 @@ function route() {
   if (h.startsWith("rubric")) return renderRubric();
   if (h.startsWith("tasks")) return renderTasks();
   if (h.startsWith("submissions")) return renderSubmissions();
+  if (h.startsWith("grades")) return renderGrades();
   if (h.startsWith("review")) { renderReview(currentId()); return jumpToAnchor(); }
   renderQueue();
 }
