@@ -18,6 +18,7 @@ import TeacherSubmissionsPage from "@/pages/TeacherSubmissionsPage";
 import TeacherTasksPage from "@/pages/TeacherTasksPage";
 import TeacherTaskDetailPage from "@/pages/TeacherTaskDetailPage";
 import StudentGradePage from "@/pages/StudentGradePage";
+import TeacherAnalyticsPage from "@/pages/TeacherAnalyticsPage";
 
 /**
  * 三端各挂一个角色布局，登录后只能进自己那一端；
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
           { path: "tasks/:experimentId", element: <TeacherTaskDetailPage /> },
           { path: "rubrics", element: <TeacherRubricsPage /> },
           { path: "rubrics/:rubricId", element: <TeacherRubricDetailPage /> },
+          { path: "analytics/:experimentId", element: <TeacherAnalyticsPage /> },
           { path: "progress", element: <ReviewJobProgress /> },
         ],
       },
