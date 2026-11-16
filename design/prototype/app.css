@@ -335,3 +335,22 @@ textarea.mono { font-size: 12.5px; line-height: 1.7; }
 .pv-sub { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); padding: 0 0 6px; line-height: 1.7; }
 .pv-note { margin: 10px 0 0; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-secondary); }
 .pv-off { margin-top: 12px; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); }
+
+/* ---------------- 任务配置（#38） ---------------- */
+.tc-list { display: flex; flex-direction: column; gap: 8px; }
+.tc-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border: 1px solid var(--eelab-color-neutral-border-subtle); border-radius: var(--eelab-radius-md); cursor: pointer; background: var(--eelab-color-neutral-bg-container); }
+.tc-row.cur { border-color: var(--eelab-color-brand-primary); background: var(--eelab-color-brand-primary-soft); }
+.tc-row:hover { background: var(--eelab-color-neutral-bg-hover); }
+.tc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.tc-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.tc-card { padding: 14px; border-radius: var(--eelab-radius-md); border: 1px solid var(--eelab-color-neutral-border-subtle); background: var(--eelab-color-neutral-bg-container); }
+.tc-card.purple { border-color: var(--eelab-color-brand-primary-border); border-style: dashed; }
+.tc-card.green { border-color: var(--eelab-color-success-border); }
+.tc-card.warning { border-color: var(--eelab-color-warning-border); background: var(--eelab-color-warning-soft); }
+.tc-card.red { border-color: var(--eelab-color-error-border); background: var(--eelab-color-error-soft); }
+.tc-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.tc-evidence, .tc-uncertain { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--eelab-color-neutral-border-subtle); font-size: var(--eelab-typography-font-size-sm); }
+.tc-evidence b, .tc-uncertain b { display: block; margin-bottom: 4px; }
+.tc-locked { text-align: center; padding: 40px 20px; }
+.tc-locked h3 { margin: 0 0 12px; }
+.tc-foot { margin-top: 20px; display: flex; align-items: center; gap: 12px; }

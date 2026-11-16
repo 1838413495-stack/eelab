@@ -139,6 +139,38 @@
             focus: { kind: "none", text: "无" }, ai: { d1: 23, d2: 21, d3: 17, d4: 14, d5: 13 },
             rationale: {}, gap: null, status: "pending", draft: null, published: null },
         ],
+        /* 任务理解草案（#38）：实验 9 为活样本（DRAFT + 1 UNCERTAIN + 1 MISSING），实验 5 为锁定只读。 */
+        experiments: [
+          { id: 5, name: "实验 05 · 共射放大电路", draftStatus: "CONFIRMED", hasTemplate: true, confirmedAt: "11-10 14:22" },
+          { id: 9, name: "实验 09 · 有源滤波器设计", draftStatus: "DRAFT", hasTemplate: false,
+            draft: {
+              source: "AI_DRAFT", createdAt: "11-14 09:12",
+              fields: [
+                { kind: "PURPOSE", status: "PRESENT", revised: true, confidence: 0.92,
+                  content: "掌握有源滤波器的设计方法，理解截止频率与品质因数的关系。",
+                  evidence: [{ block: "材料第 2 页", text: "实验目的：掌握有源滤波器…" }] },
+                { kind: "PRINCIPLE", status: "PRESENT", revised: false, confidence: 0.88,
+                  content: "基于运算放大器的 Sallen-Key 拓扑，通过 RC 网络实现低通/高通/带通滤波。",
+                  evidence: [{ block: "材料第 3-4 页", text: "Sallen-Key 电路…" }] },
+                { kind: "OPERATION_REQUIREMENTS", status: "PRESENT", revised: false, confidence: 0.85,
+                  content: "按给定参数搭建电路，测量幅频特性曲线，记录 -3dB 截止频率。",
+                  evidence: [{ block: "材料第 5 页", text: "实验步骤…" }] },
+                { kind: "KEY_PARAMETERS", status: "MISSING", revised: false, confidence: null,
+                  content: null, evidence: [], uncertaintyReason: "材料未明确列出关键参数清单" },
+                { kind: "DATA_RECORDING", status: "PRESENT", revised: false, confidence: 0.79,
+                  content: "记录输入频率、输出电压幅值、相位差，绘制 Bode 图。",
+                  evidence: [{ block: "材料第 6 页", text: "数据记录表…" }] },
+                { kind: "REPORT_REQUIREMENTS", status: "UNCERTAIN", revised: false, confidence: 0.65,
+                  content: "报告需包含电路原理图、实测数据、Bode 图与误差分析。",
+                  evidence: [
+                    { block: "材料第 7 页", text: "报告要求：原理图、数据…" },
+                    { block: "材料第 8 页", text: "附录 B：报告模板（未提及 Bode 图）" }
+                  ],
+                  uncertaintyReason: "两处材料对报告内容要求不一致" },
+              ],
+            },
+          },
+        ],
       },
       admin: {
         courses: [

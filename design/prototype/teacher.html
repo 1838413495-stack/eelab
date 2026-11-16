@@ -827,6 +827,116 @@ document.addEventListener("change", (e) => {
   renderRubric();
 });
 
+/* ---------------- 任务配置（#38） ---------------- */
+const TASK_FIELD_KINDS = ["PURPOSE", "PRINCIPLE", "OPERATION_REQUIREMENTS", "KEY_PARAMETERS", "DATA_RECORDING", "REPORT_REQUIREMENTS"];
+const TASK_FIELD_LABEL = { PURPOSE: "实验目的", PRINCIPLE: "实验原理", OPERATION_REQUIREMENTS: "操作要求", KEY_PARAMETERS: "关键参数", DATA_RECORDING: "数据记录", REPORT_REQUIREMENTS: "报告规范" };
+const TASK_STATUS_TONE = { PRESENT: "purple", MISSING: "warning", UNCERTAIN: "red" };
+const TASK_STATUS_LABEL = { PRESENT: "AI 生成 · 未确认", MISSING: "材料缺失", UNCERTAIN: "存疑待定" };
+
+let taskSelectedExp = null;
+
+function renderTaskList() {
+  const exps = load().teacher.experiments || [];
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>实验任务配置</h1><span class="sub">任务理解草案审核 · 模板确认 · 下发闸门</span></div>' +
+    '<div class="card"><div class="tc-list">' +
+    exps.map((e) =>
+      '<div class="tc-row' + (e.id === taskSelectedExp ? " cur" : "") + '" data-tc-exp="' + e.id + '">' +
+      '<div><b>' + e.name + '</b></div>' +
+      '<div><span class="tag tag-' + (e.draftStatus === "CONFIRMED" ? "success" : "neutral") + '">' +
+      (e.draftStatus === "CONFIRMED" ? "已确认" : "草案") + '</span>' +
+      (e.hasTemplate ? ' <span class="tag tag-green">模板就绪</span>' : ' <span class="tag tag-neutral">无模板</span>') +
+      (e.confirmedAt ? ' <span class="muted">确认于 ' + e.confirmedAt + '</span>' : '') +
+      '</div></div>').join("") +
+    '</div></div>';
+}
+
+function renderTaskDetail(expId) {
+  const exp = (load().teacher.experiments || []).find((e) => e.id === Number(expId));
+  if (!exp) { app.innerHTML = '<p class="muted">实验不存在。</p>'; return; }
+  const draft = exp.draft;
+  const locked = exp.draftStatus === "CONFIRMED";
+  const body = locked ? renderTaskLocked(exp) : renderTaskDraft(exp, draft);
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>' + exp.name + '</h1><span class="sub">任务理解草案 · ' + (locked ? "已确认 · 只读" : "草案 · 可编辑") + '</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px">' + body + '</div></div>';
+}
+
+function renderTaskLocked(exp) {
+  return '<div class="tc-locked"><h3>草案已确认</h3><p>确认于 ' + exp.confirmedAt + '。已确认草案不允许再次编辑（契约 409 EXPERIMENT_DRAFT_LOCKED）。</p>' +
+    '<p class="muted">要调整请基于当前版本新建草案（#38 后续迭代）。</p></div>';
+}
+
+function renderTaskDraft(exp, draft) {
+  if (!draft) return '<p class="muted">暂无草案。点击「AI 生成草案」发起理解作业（依赖 #11 文档解析）。</p>' +
+    '<button class="btn btn-ghost" disabled>AI 生成草案 <span class="muted">（依赖 #11）</span></button>';
+  const cards = draft.fields.map((f) => renderFieldCard(f)).join("");
+  const unresolved = draft.fields.filter((f) => f.status !== "PRESENT" || f.uncertaintyReason);
+  return '<div class="tc-head"><button class="btn btn-ghost" disabled>AI 生成草案 <span class="muted">（依赖 #11 文档解析，未交付）</span></button>' +
+    '<span class="muted">草案来源：' + draft.source + ' · 创建于 ' + draft.createdAt + '</span></div>' +
+    '<div class="tc-cards">' + cards + '</div>' +
+    '<div class="tc-foot"><button class="btn btn-primary" data-tc-confirm="' + exp.id + '">确认草案</button>' +
+    (unresolved.length ? '<span class="muted" style="margin-left:12px">有 ' + unresolved.length + ' 个未决字段，确认时需显式允许</span>' : '') + '</div>';
+}
+
+function renderFieldCard(f) {
+  const tone = TASK_STATUS_TONE[f.status];
+  const label = TASK_FIELD_LABEL[f.kind];
+  const revised = f.revised ? '<span class="tag tag-green">教师为准</span>' : '';
+  const confidence = f.confidence != null ? '<span class="muted" style="font-size:12px">置信度 ' + Math.round(f.confidence * 100) + '%</span>' : '';
+  const content = f.content ? '<p>' + f.content + '</p>' : '<p class="muted">（无内容）</p>';
+  const evidence = f.evidence && f.evidence.length ? '<div class="tc-evidence"><b>证据：</b>' + f.evidence.map((e) => '<div><span class="muted">' + e.block + '：</span>' + e.text + '</div>').join("") + '</div>' : '';
+  const uncertain = f.uncertaintyReason ? '<div class="tc-uncertain"><b>存疑原因：</b>' + f.uncertaintyReason + '</div>' : '';
+  return '<div class="tc-card tc-' + tone + '"><div class="tc-card-head"><b>' + label + '</b> <span class="tag tag-' + tone + '">' + TASK_STATUS_LABEL[f.status] + '</span>' + revised + confidence + '</div>' +
+    content + evidence + uncertain + '</div>';
+}
+
+function openTaskConfirmModal(expId) {
+  const exp = (load().teacher.experiments || []).find((e) => e.id === Number(expId));
+  if (!exp || !exp.draft) return;
+  const unresolved = exp.draft.fields.filter((f) => f.status !== "PRESENT");
+  const hasUncertain = unresolved.some((f) => f.status === "UNCERTAIN");
+  const body = unresolved.length
+    ? '<p>以下字段未决：</p><ul>' + unresolved.map((f) => '<li><b>' + TASK_FIELD_LABEL[f.kind] + '</b>：' + TASK_STATUS_LABEL[f.status] + (f.uncertaintyReason ? ' · ' + f.uncertaintyReason : '') + '</li>').join("") + '</ul>' +
+      '<p>两条出路：</p><ul><li><b>修订后再确认</b>：回去补齐/裁决，字段转为 PRESENT 即可正常确认。</li>' +
+      '<li><b>显式允许未决</b>：教师签字行为，请求体带 <code>allow_unresolved_uncertainties=true</code>。</li></ul>'
+    : '<p>全部字段已就绪，确认后将固化报告模板。</p>';
+  showModal('' +
+    '<div class="modal-head"><h3>确认任务草案？</h3><button class="link-btn" data-act="close-modal">关闭</button></div>' +
+    '<div class="modal-body">' + body +
+    (hasUncertain ? '<p class="prov-note">确认后草案与模板同步变为 CONFIRMED，历史版本标记为 SUPERSEDED。</p>' : '') +
+    '</div>' +
+    '<div class="modal-foot"><button class="btn btn-ghost" data-act="close-modal">返回修订</button>' +
+    (unresolved.length ? '<button class="btn btn-warning" data-tc-confirm-force="' + expId + '">显式允许未决并确认</button>' : '<button class="btn btn-primary" data-tc-confirm-done="' + expId + '">确认</button>') + '</div>');
+}
+
+function taskClick(e) {
+  const row = e.target.closest("[data-tc-exp]");
+  if (row) { taskSelectedExp = Number(row.dataset.tcExp); location.hash = "#tasks?id=" + taskSelectedExp; return true; }
+  const confirmBtn = e.target.closest("[data-tc-confirm]");
+  if (confirmBtn) { openTaskConfirmModal(confirmBtn.dataset.tcConfirm); return true; }
+  const forceBtn = e.target.closest("[data-tc-confirm-force]");
+  if (forceBtn) {
+    const exp = (load().teacher.experiments || []).find((x) => x.id === Number(forceBtn.dataset.tcConfirmForce));
+    if (exp) { exp.draftStatus = "CONFIRMED"; exp.confirmedAt = new Date().toTimeString().slice(0, 5); save(load()); closeModal(); toast("草案已确认（显式允许未决）"); renderTaskDetail(exp.id); }
+    return true;
+  }
+  const doneBtn = e.target.closest("[data-tc-confirm-done]");
+  if (doneBtn) {
+    const exp = (load().teacher.experiments || []).find((x) => x.id === Number(doneBtn.dataset.tcConfirmDone));
+    if (exp) { exp.draftStatus = "CONFIRMED"; exp.confirmedAt = new Date().toTimeString().slice(0, 5); save(load()); closeModal(); toast("草案已确认"); renderTaskDetail(exp.id); }
+    return true;
+  }
+  return false;
+}
+
+function renderTasks() {
+  const h = location.hash;
+  const m = h.match(/id=(\d+)/);
+  if (m) { taskSelectedExp = Number(m[1]); renderTaskDetail(taskSelectedExp); }
+  else { taskSelectedExp = null; renderTaskList(); }
+}
+
 /* ---------------- 交互 ---------------- */
 function currentId() { return (location.hash.match(/id=([^&]+)/) || [])[1]; }
 
@@ -864,6 +974,8 @@ document.addEventListener("click", (e) => {
   if (rat) { const n = document.getElementById("rat-" + rat.dataset.rationale); if (n) n.hidden = !n.hidden; return; }
   const rub = rubricClick(e);
   if (rub) return;
+  const tc = taskClick(e);
+  if (tc) return;
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
@@ -959,6 +1071,7 @@ function route() {
   const h = (location.hash || "#queue").slice(1);
   if (h.startsWith("states")) return renderStates();
   if (h.startsWith("rubric")) return renderRubric();
+  if (h.startsWith("tasks")) return renderTasks();
   if (h.startsWith("review")) { renderReview(currentId()); return jumpToAnchor(); }
   renderQueue();
 }
