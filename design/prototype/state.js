@@ -1,6 +1,6 @@
 /* EELab 原型共享状态：localStorage 持久化，三端页面读写同一份数据。 */
 (function () {
-  const KEY = "eelab-proto-v2";
+  const KEY = "eelab-proto-v3";
 
   const seed = function () {
     return {
@@ -65,6 +65,55 @@
           { id: "d4", name: "综合应用与工程实践", max: 15 },
           { id: "d5", name: "报告规范与科学表达", max: 15 },
         ],
+        /* 量规（#37）：三态版本齐活；v3 草案相对 v2 有真实差异，供「版本差异可读」演示。 */
+        rubric: {
+          id: 12,
+          name: "实验 05 · 共射放大电路评分量规",
+          scope: "实验任务 · 实验 05",
+          versions: [
+            { version: 3, status: "DRAFT", total: "100.00", confirmedAt: null, baseVersion: 2, dims: [
+              { key: "principle_design", name: "原理掌握与方案设计", desc: "共射电路组成与静态工作点原理是否说清。", weight: "25.00", enabled: true, checks: [
+                { name: "原理与估算依据", sev: "重要", required: true }] },
+              { key: "implementation_data", name: "实验实施与数据完整性", desc: "测量记录是否完整、与正文数值是否一致。", weight: "20.00", enabled: true, checks: [
+                { name: "静态工作点实测", sev: "阻断", required: true },
+                { name: "空载输出波形", sev: "阻断", required: true },
+                { name: "带载输出波形", sev: "阻断", required: true }] },
+              { key: "analysis_problem_solving", name: "结果分析与问题解决", desc: "增益对比与失真原因是否用实测支撑。", weight: "20.00", enabled: true, checks: [
+                { name: "增益与理论值对比", sev: "重要", required: true },
+                { name: "失真原因定位", sev: "重要", required: true }] },
+              { key: "engineering_practice", name: "综合应用与工程实践", desc: "元件选用、仪器使用与接线规范。", weight: "15.00", enabled: false, checks: [
+                { name: "仪器使用与接线规范", sev: "次要", required: false }] },
+              { key: "report_presentation", name: "报告规范与科学表达", desc: "图表单位、图注与结论表达。", weight: "15.00", enabled: true, checks: [
+                { name: "图表单位与图注", sev: "次要", required: true },
+                { name: "结论回应实验问题", sev: "重要", required: true }] },
+              { key: "data_tool_usage", name: "仿真与数据处理工具", desc: "仿真参数与数据处理脚本是否可复现。", weight: "20.00", enabled: true, checks: [
+                { name: "仿真条件与截图可复现", sev: "重要", required: true }] },
+            ] },
+            { version: 2, status: "ACTIVE", total: "100.00", confirmedAt: "11-09 20:41", baseVersion: 1, dims: [
+              { key: "principle_design", name: "原理掌握与方案设计", desc: "共射电路组成与静态工作点原理是否说清。", weight: "25.00", enabled: true, checks: [
+                { name: "原理与估算依据", sev: "重要", required: true }] },
+              { key: "implementation_data", name: "实验实施与数据完整性", desc: "测量记录是否完整、与正文数值是否一致。", weight: "25.00", enabled: true, checks: [
+                { name: "静态工作点实测", sev: "阻断", required: true },
+                { name: "空载输出波形", sev: "阻断", required: true }] },
+              { key: "analysis_problem_solving", name: "结果分析与问题解决", desc: "增益对比与误差讨论是否到位。", weight: "20.00", enabled: true, checks: [
+                { name: "增益与理论值对比", sev: "重要", required: true },
+                { name: "误差原因讨论", sev: "次要", required: false }] },
+              { key: "engineering_practice", name: "综合应用与工程实践", desc: "元件选用、仪器使用与接线规范。", weight: "15.00", enabled: true, checks: [
+                { name: "仪器使用与接线规范", sev: "次要", required: false }] },
+              { key: "report_presentation", name: "报告规范与科学表达", desc: "图表单位、图注与结论表达。", weight: "15.00", enabled: true, checks: [
+                { name: "图表单位与图注", sev: "次要", required: true },
+                { name: "结论回应实验问题", sev: "重要", required: true }] },
+            ] },
+            { version: 1, status: "SUPERSEDED", total: "100.00", confirmedAt: "11-02 09:12", baseVersion: null, dims: [
+              { key: "principle_design", name: "原理掌握与方案设计", desc: "实验原理理解与方案设计。", weight: "30.00", enabled: true, checks: [] },
+              { key: "implementation_data", name: "实验实施与数据完整性", desc: "数据记录完整性。", weight: "30.00", enabled: true, checks: [
+                { name: "静态工作点实测", sev: "阻断", required: true }] },
+              { key: "analysis_problem_solving", name: "结果分析与问题解决", desc: "结果处理与误差分析。", weight: "20.00", enabled: true, checks: [] },
+              { key: "engineering_practice", name: "综合应用与工程实践", desc: "工程实践表现。", weight: "10.00", enabled: true, checks: [] },
+              { key: "report_presentation", name: "报告规范与科学表达", desc: "报告结构与表达规范。", weight: "10.00", enabled: true, checks: [] },
+            ] },
+          ],
+        },
         queue: [
           { id: "linxiao", name: "林晓", exp: "实验 05 · 共射放大电路", submittedAt: "11-14 09:12", onTime: true,
             focus: { kind: "gap", text: "证据缺口：缺负载波形" }, ai: { d1: 22, d2: 19, d3: 16, d4: 13, d5: 12 },

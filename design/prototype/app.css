@@ -291,3 +291,47 @@ textarea.mono { font-size: 12.5px; line-height: 1.7; }
 .state-sec > .sub { font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); margin: 0 0 var(--eelab-space-4); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--eelab-space-4); }
 
+
+/* ---------------- 量规设计器（#37） ---------------- */
+.rb-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.vchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--eelab-color-neutral-border-control); border-radius: var(--eelab-radius-pill); background: var(--eelab-color-neutral-bg-container); font: inherit; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); cursor: pointer; }
+.vchip.cur { border-color: var(--eelab-color-brand-primary); color: var(--eelab-color-brand-primary-soft-text); background: var(--eelab-color-brand-primary-soft); }
+.vchip-go { margin-left: 6px; font-size: var(--eelab-typography-font-size-caption); }
+.wb-bar { display: flex; min-height: 30px; border-radius: var(--eelab-radius-sm); overflow: hidden; border: 1px solid var(--eelab-color-neutral-border-subtle); background: var(--eelab-color-neutral-bg-subtle); }
+.wb-seg { display: flex; align-items: center; gap: 4px; padding: 0 8px; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-brand-primary-soft-text); background: var(--eelab-color-brand-primary-soft); border-right: 1px solid var(--eelab-color-neutral-bg-container); white-space: nowrap; overflow: hidden; }
+.wb-seg b { font-size: var(--eelab-typography-font-size-sm); font-variant-numeric: tabular-nums; }
+.wb-empty { padding: 6px 10px; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-tertiary); }
+.wb-feedback { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; }
+.wb-meta { font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); font-variant-numeric: tabular-nums; }
+.rb-dup { margin: 0 0 10px; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-error-soft-text); background: var(--eelab-color-error-soft); border: 1px solid var(--eelab-color-error-border); border-radius: var(--eelab-radius-sm); padding: 6px 10px; }
+.rb-thead, .rb-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) 92px 96px 74px 110px 52px; gap: 8px; align-items: center; }
+.rb-thead { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); padding: 0 0 6px; }
+.rb-row { padding: 5px 0; border-top: 1px solid var(--eelab-color-neutral-border-subtle); }
+.rb-row.off { opacity: 0.55; }
+.rb-key { font-family: var(--eelab-typography-font-family-code); font-size: var(--eelab-typography-font-size-sm); }
+.rb-key.rb-bad { border-color: var(--eelab-color-error-base); background: var(--eelab-color-error-soft); color: var(--eelab-color-error-soft-text); }
+.rb-max { font-size: var(--eelab-typography-font-size-sm); font-variant-numeric: tabular-nums; color: var(--eelab-color-neutral-text-secondary); }
+.rb-switch { display: inline-flex; align-items: center; gap: 4px; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); }
+.rb-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--eelab-color-neutral-border-subtle); }
+.rb-issues { margin: 10px 0 0; padding-left: 18px; color: var(--eelab-color-error-soft-text); font-size: var(--eelab-typography-font-size-sm); }
+.ck-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: var(--eelab-typography-font-size-sm); border-top: 1px dashed var(--eelab-color-neutral-border-subtle); }
+.df-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.df-head select.input { width: auto; min-width: 148px; }
+.df-legend { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); margin-bottom: 10px; }
+.df-thead, .df-row { display: grid; grid-template-columns: 74px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 10px; align-items: start; }
+.df-thead { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); padding-bottom: 6px; }
+.df-row { padding: 8px 0; border-top: 1px solid var(--eelab-color-neutral-border-subtle); font-size: var(--eelab-typography-font-size-sm); }
+.df-row.same { color: var(--eelab-color-neutral-text-tertiary); }
+.df-name { font-weight: var(--eelab-typography-weight-medium); overflow-wrap: anywhere; }
+.df-old, .df-new { font-variant-numeric: tabular-nums; }
+.d-old { color: var(--eelab-color-neutral-text-tertiary); }
+.d-new { color: var(--eelab-color-brand-primary-soft-text); font-weight: var(--eelab-typography-weight-medium); }
+.df-old > div, .df-new > div { padding: 1px 0; }
+.df-list { margin-top: 8px; }
+.pv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pv-col { border: 1px solid var(--eelab-color-neutral-border-subtle); border-radius: var(--eelab-radius-md); padding: 12px 14px; background: var(--eelab-color-neutral-bg-container); }
+.pv-col h4 { margin: 0 0 4px; font-size: var(--eelab-typography-font-size-base); }
+.pv-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--eelab-color-neutral-border-subtle); font-size: var(--eelab-typography-font-size-sm); }
+.pv-sub { font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-tertiary); padding: 0 0 6px; line-height: 1.7; }
+.pv-note { margin: 10px 0 0; font-size: var(--eelab-typography-font-size-caption); color: var(--eelab-color-neutral-text-secondary); }
+.pv-off { margin-top: 12px; font-size: var(--eelab-typography-font-size-sm); color: var(--eelab-color-neutral-text-secondary); }

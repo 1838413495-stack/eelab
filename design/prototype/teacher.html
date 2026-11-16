@@ -11,6 +11,7 @@
   <a class="brand" href="teacher.html#queue"><span class="brand-mark">E</span>EELab · 批阅工作台</a>
   <nav class="role-nav" aria-label="教师导航">
     <a href="#queue" class="active">批阅队列</a>
+    <a href="#rubric">量规设计</a>
     <a href="#tasks">实验任务</a>
     <a href="#analytics">教学分析</a>
     <a href="#states">状态语言</a>
@@ -383,7 +384,7 @@ function renderStates() {
           <button class="ev-chip" data-anchor="sec-qpoint">证 2-5</button> 实测表格（表格，学生提交）　
           <span class="ev-chip" style="border-style:dashed;cursor:not-allowed">缺引用</span> 该维度两项证据都空，标记不可静默。
         </p>
-        <p class="prov-note">§5：徽标文案固定为「证 维度号-序号」，随来源与时间稳定，重评后已处置引用不得失效；点击滚到原文锚点并点亮，用导航栏「↑ 返回评分处」回跳。</p>
+        <p class="prov-note">§5：徽标文案固定为「证 维度号-序号」，随来源与时间稳定，重评后已处置引用不得失效；点击滚到原文锚点并点亮，评分面板靠两侧栏吸顶始终在场（#36 §36.1–36.2），不做反向跳转。</p>
       </div>`;
   }
 
@@ -396,6 +397,435 @@ function renderStates() {
       <div style="padding:16px 20px 20px">${body}</div>
     </div>`;
 }
+
+/* ---------------- 量规设计器（#37） ---------------- */
+let rubricTab = "edit";
+let rubricBase = null;   // 工作副本的预填来源版本号
+let rubricDraft = null;  // { total, dims }，保存即另存为更高一号草案
+let rubricCheckRow = null;
+let diffFrom = null;
+let diffTo = null;
+
+const VER_LABEL = { DRAFT: "草案", ACTIVE: "生效", SUPERSEDED: "已取代" };
+const VER_TONE = { DRAFT: "neutral", ACTIVE: "green", SUPERSEDED: "processing" };
+const SEV_CYCLE = ["阻断", "重要", "次要"];
+/* 后端 DEFAULT_RUBRIC_DIMENSIONS 的镜像：新建量规不落维度时按这套默认五维。 */
+const DEFAULT_DIMS = [
+  { key: "principle_design", name: "原理掌握与方案设计", desc: "是否正确理解实验原理，方案与电路设计是否合理。", weight: "25.00", enabled: true, checks: [] },
+  { key: "implementation_data", name: "实验实施与数据完整性", desc: "操作步骤是否规范，测量记录与数据是否完整、真实。", weight: "25.00", enabled: true, checks: [] },
+  { key: "analysis_problem_solving", name: "结果分析与问题解决", desc: "结果处理、误差分析与异常问题的定位解释是否到位。", weight: "20.00", enabled: true, checks: [] },
+  { key: "engineering_practice", name: "综合应用与工程实践", desc: "元件选用、仪器使用与工程规范等综合实践表现。", weight: "15.00", enabled: true, checks: [] },
+  { key: "report_presentation", name: "报告规范与科学表达", desc: "报告结构、图表单位与科学表达是否规范。", weight: "15.00", enabled: true, checks: [] },
+];
+
+const rubricOf = () => load().teacher.rubric;
+const versionOf = (n) => rubricOf().versions.find((v) => v.version === Number(n));
+const activeVersion = () => rubricOf().versions.find((v) => v.status === "ACTIVE");
+const latestNo = () => rubricOf().versions.reduce((m, v) => Math.max(m, v.version), 0);
+const money2 = (x) => Number(x).toFixed(2);
+const maxOf = (total, weight) => money2((Number(total) * Number(weight)) / 100);
+
+function ensureRubricDraft() {
+  if (rubricDraft) return;
+  const src = versionOf(3) || rubricOf().versions[0];
+  rubricBase = src.version;
+  rubricDraft = { total: src.total, dims: JSON.parse(JSON.stringify(src.dims)) };
+  if (diffFrom === null) { const act = activeVersion(); diffFrom = act ? act.version : src.version; diffTo = src.version; }
+}
+
+/** 与后端 _validate_weights 同谓词；即时预检，服务端仍是最终裁判。 */
+function rubricIssues(dims) {
+  const out = [];
+  const keys = dims.map((d) => String(d.key).trim());
+  const dup = Array.from(new Set(keys.filter((k, i) => keys.indexOf(k) !== i))).sort();
+  if (dup.length) out.push("维度 key 重复：" + dup.join("、"));
+  const en = dims.filter((d) => d.enabled);
+  if (!en.length) {
+    out.push("至少需要一个启用维度");
+  } else {
+    const sum = en.reduce((a, d) => a + Number(d.weight), 0);
+    if (Math.abs(sum - 100) > 0.005) out.push("启用维度权重之和必须为 100，当前 " + money2(sum));
+  }
+  if (dims.length > 20) out.push("维度数不能超过 20（契约 maxItems）");
+  return out;
+}
+
+function feedbackOf(dims, total) {
+  const en = dims.filter((d) => d.enabled);
+  const dis = dims.filter((d) => !d.enabled);
+  const sum = en.reduce((a, d) => a + Number(d.weight), 0);
+  const maxSum = Math.round(en.reduce((a, d) => a + Number(maxOf(total, d.weight)), 0) * 100) / 100;
+  return { sum, delta: Math.round((100 - sum) * 100) / 100, disCount: dis.length,
+    disWeight: dis.reduce((a, d) => a + Number(d.weight), 0), maxSum,
+    maxGap: Math.round((maxSum - Number(total)) * 100) / 100 };
+}
+
+function weightBarHtml(dims) {
+  const en = dims.filter((d) => d.enabled);
+  if (!en.length) return '<div class="wb-empty">没有启用维度，权重条为空。</div>';
+  return en.map((d) => '<span class="wb-seg" title="' + d.name + " 权重 " + d.weight + '%">' +
+    "<b>" + d.weight + "</b>" + d.name.slice(0, 8) + "</span>").join("");
+}
+
+function feedbackHtml(dims, total) {
+  const fb = feedbackOf(dims, total);
+  const ok = Math.abs(fb.delta) < 0.005;
+  const tag = ok
+    ? '<span class="tag tag-green"><span class="dot"></span>已配平 100.00</span>'
+    : '<span class="tag tag-warning"><span class="dot"></span>' + (fb.delta > 0 ? "还差 " : "超出 ") + money2(Math.abs(fb.delta)) + "</span>";
+  const g = Math.abs(fb.maxGap);
+  const gap = !fb.maxGap ? "" : (g < 0.05
+    ? "，逐行四舍五入与总分差 " + money2(g)
+    : "，Σ 满分比总分" + (fb.maxGap < 0 ? "少" : "多") + " " + money2(g) + "（随权重和变化，不是舍入）");
+  return tag + '<span class="wb-meta">Σ 满分 ' + money2(fb.maxSum) + "（总分 " + total + "）" + gap + "</span>" +
+    (fb.disCount ? '<span class="wb-meta muted">' + fb.disCount + " 个停用维度不计入权重（原 " + money2(fb.disWeight) + "）</span>" : "");
+}
+
+/** 版本差异按 dim.key 对齐；改 key 就是一删一增，不做名称模糊匹配。 */
+function diffRows(fromVer, toVer) {
+  const fromDims = fromVer.dims, toDims = toVer.dims;
+  const a = fromVer, b = toVer;
+  const order = toDims.map((d) => d.key)
+    .concat(fromDims.filter((d) => !toDims.some((x) => x.key === d.key)).map((d) => d.key));
+  return order.map((key) => {
+    const o = fromDims.find((d) => d.key === key);
+    const n = toDims.map((d) => d.key === key).length ? toDims.find((d) => d.key === key) : null;
+    if (!o) return { kind: "add", n, fields: [] };
+    if (!n) return { kind: "del", o, fields: [] };
+    const f = [];
+    if (o.weight !== n.weight) f.push(["权重", money2(o.weight), money2(n.weight)]);
+    if (o.enabled !== n.enabled) f.push(["启用态", o.enabled ? "启用" : "停用", n.enabled ? "启用" : "停用"]);
+    if (maxOf(a.total, o.weight) !== maxOf(b.total, n.weight) && o.enabled && n.enabled)
+      f.push(["派生满分", maxOf(a.total, o.weight), maxOf(b.total, n.weight)]);
+    if (o.name !== n.name) f.push(["名称", o.name, n.name]);
+    if ((o.desc || "") !== (n.desc || "")) f.push(["说明", o.desc || "（空）", n.desc || "（空）"]);
+    const added = n.checks.filter((c) => !o.checks.some((x) => x.name === c.name));
+    const removed = o.checks.filter((c) => !n.checks.some((x) => x.name === c.name));
+    if (added.length || removed.length) {
+      f.push(["检查项", removed.map((c) => c.name).join("、") || "—", added.map((c) => c.name).join("、") || "—", "checks"]);
+    }
+    return { kind: f.length ? "chg" : "same", o, n, fields: f };
+  });
+}
+
+function diffSummary(rows) {
+  const c = { add: 0, del: 0, chg: 0, same: 0 };
+  rows.forEach((r) => { c[r.kind] += 1; });
+  const wRows = rows.filter((r) => r.kind === "chg" && r.fields.some((f) => f[0] === "权重"));
+  const off = rows.filter((r) => r.kind === "chg" && r.fields.some((f) => f[0] === "启用态" && f[2] === "停用")).length;
+  const bits = [];
+  if (c.add) bits.push("+" + c.add + " 维度");
+  if (c.del) bits.push("−" + c.del + " 维度");
+  if (off) bits.push(off + " 停用");
+  if (wRows.length === 1) {
+    const f = wRows[0].fields.find((x) => x[0] === "权重");
+    bits.push("权重 " + money2(f[1]) + " → " + money2(f[2]));
+  } else if (wRows.length > 1) {
+    bits.push("权重调整 " + wRows.length + " 项");
+  }
+  bits.push("变更 " + c.chg + " · 未变 " + c.same);
+  return bits.join(" · ");
+}
+
+const KIND_LABEL = { add: ["新增", "purple"], del: ["删除", "red"], chg: ["变更", "warning"], same: ["未变", "neutral"] };
+
+function rubricVersionChips() {
+  return rubricOf().versions.slice().sort((a, b) => b.version - a.version).map((v) =>
+    '<div class="vchip' + (v.version === rubricBase ? " cur" : "") + '" data-rub-base="' + v.version + '">' +
+    "第 " + v.version + " 版 <span class=\"tag tag-" + VER_TONE[v.status] + '">' + VER_LABEL[v.status] + "</span>" +
+    (v.status === "DRAFT" ? '<button class="link-btn vchip-go" data-rub-confirmlaunch="' + v.version + '">确认生效</button>' : "") +
+    "</div>").join("");
+}
+
+function rubricChecksPanel() {
+  if (rubricCheckRow === null) return "";
+  const d = rubricDraft.dims[rubricCheckRow];
+  if (!d) return "";
+  const rows = d.checks.map((c, j) =>
+    '<div class="ck-row"><span>' + c.name + '</span><span class="muted">' + c.sev + "</span>" +
+    '<button class="btn btn-ghost btn-sm" data-rub-sev="' + rubricCheckRow + ":" + j + '">换档</button>' +
+    '<label class="rb-switch"><input type="checkbox" data-rub-req="' + rubricCheckRow + ":" + j + '"' + (c.required ? " checked" : "") + "> 必查</label>" +
+    '<button class="btn btn-danger btn-sm" data-rub-delck="' + rubricCheckRow + ":" + j + '">删</button></div>').join("");
+  return '<div class="panel-card" style="margin-top:12px"><h4>检查项 · ' + d.name +
+    ' <span class="tag tag-neutral">AI 预评疑点锚点</span></h4>' +
+    (rows || '<p class="muted" style="margin:0;font-size:13px">暂无检查项（可空）。</p>') +
+    '<div style="margin-top:10px"><input class="input" id="newck" placeholder="新检查项名称" style="width:240px">' +
+    '<button class="btn btn-ghost btn-sm" data-rub-addck="' + rubricCheckRow + '">添加</button>' +
+    '<button class="link-btn" style="margin-left:10px" data-rub-closeck="1">收起</button></div></div>';
+}
+
+function rubricEditView() {
+  const issues = rubricIssues(rubricDraft.dims);
+  const dupKeys = Array.from(new Set(rubricDraft.dims.map((d) => String(d.key).trim()).filter((k, i, a) => a.indexOf(k) !== i)));
+  const rows = rubricDraft.dims.map((d, i) =>
+    '<div class="rb-row' + (d.enabled ? "" : " off") + '">' +
+    '<input class="input" data-rw="name" data-i="' + i + '" value="' + d.name + '" aria-label="维度名称">' +
+    '<input class="input rb-key' + (dupKeys.indexOf(String(d.key).trim()) >= 0 ? " rb-bad" : "") + '" data-rw="key" data-i="' + i + '" value="' + d.key + '" aria-label="维度 key">' +
+    '<input class="score-input" type="number" min="0" max="100" step="0.01" data-rw="weight" data-i="' + i + '" value="' + d.weight + '" aria-label="权重百分比">' +
+    '<span class="rb-max" id="rbmax-' + i + '">' + (d.enabled ? maxOf(rubricDraft.total, d.weight) : "—") + "</span>" +
+    '<label class="rb-switch"><input type="checkbox" data-rub-enable="' + i + '"' + (d.enabled ? " checked" : "") + "> 启用</label>" +
+    '<button class="link-btn" data-rub-checks="' + i + '">检查项 ' + d.checks.length + " 项</button>" +
+    '<button class="btn btn-danger btn-sm" data-rub-del="' + i + '">删</button></div>').join("");
+  return '' +
+    '<div class="rb-head"><div>' + rubricVersionChips() + "</div>" +
+    '<span class="wb-meta muted">当前工作副本基于第 ' + rubricBase + " 版复制；保存即另存为第 " + (latestNo() + 1) + ' 版草案，生效版本不变。</span></div>' +
+    '<div class="wb-bar" id="wb-bar">' + weightBarHtml(rubricDraft.dims) + "</div>" +
+    '<div class="wb-feedback" id="wb-feedback">' + feedbackHtml(rubricDraft.dims, rubricDraft.total) + "</div>" +
+    (dupKeys.length ? '<p class="rb-dup" id="rb-dup">key 重复：' + dupKeys.join("、") + "</p>" : '<p class="rb-dup" id="rb-dup" hidden></p>') +
+    '<div class="rb-thead"><span>维度名称</span><span>key</span><span>权重%</span><span>满分（派生）</span><span>启用</span><span>检查项</span><span></span></div>' +
+    rows +
+    '<div class="rb-foot"><label class="rb-switch">总分 <input class="score-input" type="number" min="1" max="1000" step="1" data-rw="total" value="' + rubricDraft.total + '"></label>' +
+    '<button class="btn btn-ghost btn-sm" data-rub-add="1">添加维度</button>' +
+    '<button class="btn btn-ghost btn-sm" data-rub-default="1">载入默认五维</button>' +
+    '<button class="btn btn-primary" id="rub-save" data-rub-save="1"' + (issues.length ? " disabled" : "") + ">另存为新草案</button></div>" +
+    '<div id="rb-issues">' + (issues.length ? '<ul class="rb-issues">' + issues.map((t) => "<li>" + t + "</li>").join("") + "</ul>" : "") + "</div>" +
+    rubricChecksPanel();
+}
+
+function rubricDiffView() {
+  const a = versionOf(diffFrom), b = versionOf(diffTo);
+  if (!a || !b) return '<p class="muted">选一个基线版本和一个目标版本。</p>';
+  const rows = diffRows(a, b);
+  const snap = (d, total) => "权重 " + money2(d.weight) + " · " + (d.enabled ? "启用" : "停用") +
+    " · 满分 " + (d.enabled ? maxOf(total, d.weight) : "—") + " · " + d.checks.length + " 检查项";
+  const body = rows.map((r) => {
+    const [label, tone] = KIND_LABEL[r.kind];
+    const name = (r.n || r.o).name;
+    const key = (r.n || r.o).key;
+    const keyTag = '<span class="muted">' + key + "</span>";
+    if (r.kind === "add") {
+      return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+        '</span><span class="df-old muted">基线无此维度</span><span class="df-new">' +
+        r.n.weight + " 分权重 · 满分 " + maxOf(b.total, r.n.weight) + " · " + r.n.checks.length + " 检查项</span></div>";
+    }
+    if (r.kind === "del") {
+      return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+        '</span><span class="df-old">' + snap(r.o, a.total) + "</span>" +
+        '<span class="df-new muted">退出总分（原 ' + maxOf(a.total, r.o.weight) + " 分）</span></div>";
+    }
+    if (r.kind === "same") {
+      return '<div class="df-row same"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+        '</span><span class="df-old">' + snap(r.o, a.total) + '</span><span class="df-new muted">与基线一致</span></div>';
+    }
+    /* 两列各摆自己的值，只有变化字段着色；一行满屏高亮等于没有高亮。 */
+    const line = (f, side) => {
+      const val = side === "old" ? f[1] : f[2];
+      const pre = f[3] === "checks" && val !== "—" ? (side === "old" ? "移出 " : "移入 ") : "";
+      return '<div><span class="k">' + f[0] + '</span> <span class="' + (side === "old" ? "d-old" : "d-new") + '">' + pre + val + "</span></div>";
+    };
+    const oldCell = '<span class="df-old">' + r.fields.map((f) => line(f, "old")).join("") + "</span>";
+    const newCell = '<span class="df-new">' + r.fields.map((f) => line(f, "new")).join("") + "</span>";
+    return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+      "</span>" + oldCell + newCell + "</div>";
+  }).join("");
+  const sel = (which, cur) => '<select class="input" data-rub-diffsel="' + which + '">' +
+    rubricOf().versions.slice().sort((x, y) => y.version - x.version).map((v) =>
+      '<option value="' + v.version + '"' + (v.version === cur ? " selected" : "") + ">第 " + v.version + " 版 · " + VER_LABEL[v.status] + "</option>").join("") + "</select>";
+  const noActive = activeVersion() ? "" : '<p class="rb-dup">该量规还没有生效版本，确认后立即供 AI 预评与批阅使用。</p>';
+  return '<div class="df-head">' + sel("from", diffFrom) + "<span class=\"muted\">对比</span>" + sel("to", diffTo) +
+    '<span class="wb-meta">' + diffSummary(rows) + "</span></div>" + noActive +
+    '<div class="df-legend">对齐身份是维度 key：改 key 会显示成「删除 + 新增」，不做名称模糊匹配。</div>' +
+    '<div class="df-thead"><span>差异</span><span>维度</span><span>第 ' + diffFrom + " 版</span><span>第 " + diffTo + " 版</span></div>" + body;
+}
+
+function rubricPreviewView() {
+  const dims = rubricDraft.dims.filter((d) => d.enabled);
+  const off = rubricDraft.dims.filter((d) => !d.enabled);
+  const col = (title, sub, rows, note) => '<div class="pv-col"><h4>' + title + "</h4><p class=\"muted\">" + sub + "</p>" +
+    rows + (note ? '<p class="pv-note">' + note + "</p>" : "") + "</div>";
+  const aiRows = dims.map((d) => '<div class="pv-row"><span>' + d.name + "</span><span class=\"k\">满分 " +
+    maxOf(rubricDraft.total, d.weight) + "</span></div>" +
+    (d.checks.length ? '<div class="pv-sub">' + d.checks.map((c) => c.name + "（" + c.sev + (c.required ? "·必查" : "") + "）").join("　") + "</div>" : '<div class="pv-sub muted">无检查项，疑点只能落到维度</div>')).join("");
+  const teRows = dims.map((d) => '<div class="pv-row"><span>' + d.name + '</span><span class="k">0 – ' +
+    maxOf(rubricDraft.total, d.weight) + "</span></div>").join("");
+  const stRows = dims.map((d) => '<div class="pv-row"><span>' + d.name + "</span><span class=\"k\">" + d.weight +
+    "% · 满分 " + maxOf(rubricDraft.total, d.weight) + "</span></div>").join("");
+  const offNote = off.length ? "停用 " + off.length + " 个维度：" + off.map((d) => d.name).join("、") + " —— 三栏都不出现，不占分也不进闸门。" : "";
+  return '<div class="pv-grid">' +
+    col("AI 预评（#29 / #41）", "维度 + 权重派生满分 + 检查项作为疑点锚点", aiRows, "看不到教师最终分与处置过程。") +
+    col("教师批阅（#36）", "启用维度评分行，闸门按启用维度算", teRows, "确认前必须逐项给分；停用维度不参与闸门。") +
+    col("学生反馈（#25）", "StudentGradeDimensionRead：名称 / 得分 / 满分 / 权重", stRows, "编写阶段完全不感知量规；AI 数字、置信度、疑点一律不出现。") +
+    "</div>" + (offNote ? '<p class="pv-off">' + offNote + "</p>" : "");
+}
+
+function renderRubric() {
+  ensureRubricDraft();
+  const rb = rubricOf();
+  const tabs = [["edit", "编辑"], ["diff", "版本对比"], ["preview", "预览"]];
+  const body = rubricTab === "diff" ? rubricDiffView() : rubricTab === "preview" ? rubricPreviewView() : rubricEditView();
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>动态量规设计器</h1><span class="sub">' + rb.name + " · " + rb.scope +
+    " · 规范见 docs/rubric-console.md 第 37 节 · 校验谓词同后端 _validate_weights</span></div>" +
+    '<div class="card"><div class="tabs" style="padding:0 20px">' +
+    tabs.map(([k, label]) => '<button class="' + (rubricTab === k ? "active" : "") + '" data-tab="' + k + '">' + label + "</button>").join("") +
+    '</div><div style="padding:16px 20px 20px">' + body + "</div></div>";
+}
+
+/** 确认生效前把差异摊在弹窗里：这是风险时刻，不让教师再切页面比。 */
+function openRubricConfirm(versionNo) {
+  const v = versionOf(versionNo);
+  const act = activeVersion();
+  const rows = act ? diffRows(act, v) : [];
+  const changed = rows.filter((r) => r.kind !== "same");
+  showModal('' +
+    '<div class="modal-head"><h3>确认第 ' + v.version + " 版生效？</h3><button class=\"link-btn\" data-act=\"close-modal\">关闭</button></div>" +
+    '<div class="modal-body">' +
+    (act ? '<p class="secondary" style="margin:0 0 10px">确认后第 ' + act.version + " 版转为「已取代」，历史评阅结果锚定当时版本，不受影响。</p>" +
+      '<div class="wb-meta">' + diffSummary(rows) + "</div>" +
+      (changed.length ? '<div class="df-list">' + changed.map((r) => {
+        const [label, tone] = KIND_LABEL[r.kind];
+        return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + "</span><span class=\"df-name\">" +
+          (r.n || r.o).name + "</span><span class=\"df-new\">" + (r.fields.length
+            ? r.fields.map((f) => f[0] + "：" + (f[3] === "checks" && f[1] !== "—" ? "− " : "") + f[1] + " → " +
+                (f[3] === "checks" && f[2] !== "—" ? "＋ " : "") + f[2]).join("；")
+            : (r.kind === "add" ? "新增 " + r.n.weight + " 分权重，满分 " + maxOf(v.total, r.n.weight)
+                                : "退出总分（原 " + maxOf(v.total, r.o.weight) + " 分）")) + "</span></div>";
+      }).join("") + "</div>" : '<p class="muted">与生效版本内容一致，只是重新编号。</p>')
+      : "<p class=\"secondary\" style=\"margin:0 0 10px\">该量规此前没有生效版本，确认后立即供 AI 预评与批阅使用。</p>") +
+    '<p class="wb-meta">总分 ' + v.total + " · 启用维度 " + v.dims.filter((d) => d.enabled).length + " 个 · 权重和 " +
+      money2(v.dims.filter((d) => d.enabled).reduce((a, d) => a + Number(d.weight), 0)) + "</p>" +
+    '<p class="prov-note">确认后该版本转为只读；要继续调整请再另存新草案。</p>' +
+    "</div>" +
+    '<div class="modal-foot"><button class="btn btn-ghost" data-act="close-modal">返回修改</button>' +
+    '<button class="btn btn-primary" data-rub-confirm="' + v.version + '">确认生效</button></div>');
+}
+
+function saveRubricDraft() {
+  const issues = rubricIssues(rubricDraft.dims);
+  if (issues.length) { toast("校验未通过：" + issues[0]); return; }
+  const s = load();
+  const no = latestNo() + 1;
+  s.teacher.rubric.versions.unshift({ version: no, status: "DRAFT", total: rubricDraft.total,
+    confirmedAt: null, baseVersion: rubricBase, dims: JSON.parse(JSON.stringify(rubricDraft.dims)) });
+  save(s);
+  rubricBase = no;
+  toast("已保存为第 " + no + " 版草案（生效版本未变）");
+  renderRubric();
+}
+
+/* 只重绘反馈区与派生满分，不重绘输入框：否则每敲一个字符就丢焦点。 */
+function syncRubricFeedback() {
+  if (!rubricDraft) return;
+  const bar = document.getElementById("wb-bar");
+  if (bar) bar.innerHTML = weightBarHtml(rubricDraft.dims);
+  const fb = document.getElementById("wb-feedback");
+  if (fb) fb.innerHTML = feedbackHtml(rubricDraft.dims, rubricDraft.total);
+  const issues = rubricIssues(rubricDraft.dims);
+  const box = document.getElementById("rb-issues");
+  if (box) box.innerHTML = issues.length ? '<ul class="rb-issues">' + issues.map((t) => "<li>" + t + "</li>").join("") + "</ul>" : "";
+  const save = document.getElementById("rub-save");
+  if (save) save.disabled = issues.length > 0;
+  const dup = document.getElementById("rb-dup");
+  const keys = rubricDraft.dims.map((d) => String(d.key).trim());
+  const dupKeys = Array.from(new Set(keys.filter((k, i) => keys.indexOf(k) !== i))).sort();
+  if (dup) { dup.hidden = !dupKeys.length; dup.textContent = dupKeys.length ? "key 重复：" + dupKeys.join("、") : ""; }
+  rubricDraft.dims.forEach((d, i) => {
+    const c = document.getElementById("rbmax-" + i);
+    if (c) c.textContent = d.enabled ? maxOf(rubricDraft.total, d.weight) : "—";
+    const row = document.querySelectorAll(".rb-row")[i];
+    if (row) row.classList.toggle("off", !d.enabled);
+    /* 逐行标错误态：只给全局提示，教师还得自己数哪一行撞了 key。 */
+    const keyInput = document.querySelectorAll('[data-rw="key"]')[i];
+    if (keyInput) keyInput.classList.toggle("rb-bad", dupKeys.indexOf(String(d.key).trim()) >= 0);
+  });
+}
+
+function nextFreeKey() {
+  let n = 1;
+  const used = rubricDraft.dims.map((d) => d.key);
+  while (used.indexOf("dim_" + n) >= 0) n += 1;
+  return "dim_" + n;
+}
+
+function rubricClick(e) {
+  /* 确认生效按钮嵌在版本胶囊里：先认它，否则 closest([data-rub-base]) 会把它吞成「切换工作副本」。 */
+  const launch = e.target.closest("[data-rub-confirmlaunch]");
+  if (launch) return openRubricConfirm(Number(launch.dataset.rubConfirmlaunch));
+  const base = e.target.closest("[data-rub-base]");
+  if (base) {
+    const v = versionOf(base.dataset.rubBase);
+    rubricBase = v.version;
+    rubricDraft = { total: v.total, dims: JSON.parse(JSON.stringify(v.dims)) };
+    rubricCheckRow = null;
+    toast("已基于第 " + v.version + " 版（" + VER_LABEL[v.status] + "）复制到工作副本");
+    return renderRubric();
+  }
+  const doConfirm = e.target.closest("[data-rub-confirm]");
+  if (doConfirm) {
+    const s = load();
+    const no = Number(doConfirm.dataset.rubConfirm);
+    s.teacher.rubric.versions.forEach((v) => {
+      if (v.status === "ACTIVE") v.status = "SUPERSEDED";
+      if (v.version === no) { v.status = "ACTIVE"; v.confirmedAt = new Date().toTimeString().slice(0, 5); }
+    });
+    save(s);
+    closeModal();
+    toast("第 " + no + " 版已生效，可用于 AI 预评与批阅");
+    return renderRubric();
+  }
+  const en = e.target.closest("[data-rub-enable]");
+  if (en) { rubricDraft.dims[Number(en.dataset.rubEnable)].enabled = en.checked; return renderRubric(); }
+  const req = e.target.closest("[data-rub-req]");
+  if (req) {
+    const [i, j] = req.dataset.rubReq.split(":").map(Number);
+    rubricDraft.dims[i].checks[j].required = req.checked;
+    return renderRubric();
+  }
+  const del = e.target.closest("[data-rub-del]");
+  if (del) { rubricDraft.dims.splice(Number(del.dataset.rubDel), 1); rubricCheckRow = null; return renderRubric(); }
+  const add = e.target.closest("[data-rub-add]");
+  if (add) {
+    rubricDraft.dims.push({ key: nextFreeKey(), name: "新维度", desc: "", weight: "0.00", enabled: true, checks: [] });
+    return renderRubric();
+  }
+  const def = e.target.closest("[data-rub-default]");
+  if (def) { rubricDraft.dims = JSON.parse(JSON.stringify(DEFAULT_DIMS)); rubricCheckRow = null; toast("已载入默认五维（25 / 25 / 20 / 15 / 15）"); return renderRubric(); }
+  const ck = e.target.closest("[data-rub-checks]");
+  if (ck) { const i = Number(ck.dataset.rubChecks); rubricCheckRow = rubricCheckRow === i ? null : i; return renderRubric(); }
+  const cck = e.target.closest("[data-rub-closeck]");
+  if (cck) { rubricCheckRow = null; return renderRubric(); }
+  const ack = e.target.closest("[data-rub-addck]");
+  if (ack) {
+    const el = document.getElementById("newck");
+    const name = el ? el.value.trim() : "";
+    if (!name) { toast("检查项名称不能为空"); return true; }
+    rubricDraft.dims[Number(ack.dataset.rubAddck)].checks.push({ name, sev: "次要", required: true });
+    return renderRubric();
+  }
+  const dck = e.target.closest("[data-rub-delck]");
+  if (dck) { const [i, j] = dck.dataset.rubDelck.split(":").map(Number); rubricDraft.dims[i].checks.splice(j, 1); return renderRubric(); }
+  const sev = e.target.closest("[data-rub-sev]");
+  if (sev) {
+    const [i, j] = sev.dataset.rubSev.split(":").map(Number);
+    const c = rubricDraft.dims[i].checks[j];
+    c.sev = SEV_CYCLE[(SEV_CYCLE.indexOf(c.sev) + 1) % SEV_CYCLE.length];
+    return renderRubric();
+  }
+  const saveBtn = e.target.closest("[data-rub-save]");
+  if (saveBtn) return saveRubricDraft();
+  return null;
+}
+
+document.addEventListener("input", (e) => {
+  const f = e.target.closest("[data-rw]");
+  if (!f || !rubricDraft) return;
+  const k = f.dataset.rw;
+  if (k === "total") { rubricDraft.total = String(Number(f.value) || 100); return syncRubricFeedback(); }
+  const d = rubricDraft.dims[Number(f.dataset.i)];
+  if (!d) return;
+  if (k === "weight") d.weight = (Number(f.value) || 0).toFixed(2);
+  if (k === "name") d.name = f.value;
+  if (k === "key") d.key = f.value;
+  syncRubricFeedback();
+});
+
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest("[data-rub-diffsel]");
+  if (!sel) return;
+  if (sel.dataset.rubDiffsel === "from") diffFrom = Number(sel.value);
+  else diffTo = Number(sel.value);
+  renderRubric();
+});
 
 /* ---------------- 交互 ---------------- */
 function currentId() { return (location.hash.match(/id=([^&]+)/) || [])[1]; }
@@ -415,6 +845,7 @@ document.addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab]");
   if (tab) {
     if ((location.hash || "").startsWith("#states")) { stateTab = tab.dataset.tab; return renderStates(); }
+    if ((location.hash || "").startsWith("#rubric")) { rubricTab = tab.dataset.tab; return renderRubric(); }
     queueTab = tab.dataset.tab; return renderQueue();
   }
   const jump = e.target.closest("[data-jump]");
@@ -431,6 +862,8 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-go-queue]")) { location.hash = "#queue"; if (location.hash === "#queue") route(); return; }
   const rat = e.target.closest("[data-rationale]");
   if (rat) { const n = document.getElementById("rat-" + rat.dataset.rationale); if (n) n.hidden = !n.hidden; return; }
+  const rub = rubricClick(e);
+  if (rub) return;
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
@@ -525,6 +958,7 @@ function closeModal() { const ov = document.querySelector(".overlay"); if (ov) o
 function route() {
   const h = (location.hash || "#queue").slice(1);
   if (h.startsWith("states")) return renderStates();
+  if (h.startsWith("rubric")) return renderRubric();
   if (h.startsWith("review")) { renderReview(currentId()); return jumpToAnchor(); }
   renderQueue();
 }
