@@ -171,6 +171,24 @@
             },
           },
         ],
+        /* 提交管理（#39）：实验 5 的提交/异常/缺口数据。 */
+        submissions: {
+          5: {
+            roster: [
+              { studentId: "linxiao", studentNo: "2024001", name: "林晓", status: "SUBMITTED", submittedAt: "11-14 09:12" },
+              { studentId: "sutong", studentNo: "2024002", name: "苏雨桐", status: "SUBMITTED", submittedAt: "11-13 22:40" },
+              { studentId: "zhao", studentNo: "2024003", name: "赵启铭", status: "RETURNED", returnedAt: "11-14 10:00", reason: "数据表为空" },
+              { studentId: "chen", studentNo: "2024004", name: "陈以恒", status: "DRAFT", lastSaved: "11-14 08:57" },
+              { studentId: "han", studentNo: "2024005", name: "韩俊", status: "SUBMITTED", submittedAt: "11-13 21:03" },
+              { studentId: "wang", studentNo: "2024006", name: "王浩然", status: null },
+              { studentId: "li", studentNo: "2024007", name: "李思远", status: "WITHDRAWN", withdrawnAt: "11-13 18:30" },
+            ],
+            anomalies: [
+              { id: "a1", kind: "DUPLICATE_SUBMISSION", studentId: "sutong", message: "同一实验提交 2 次", status: "OPEN", createdAt: "11-13 22:45" },
+              { id: "a2", kind: "PARSE_FAILED", studentId: "linxiao", message: "PDF 解析失败：页码缺失", status: "OPEN", createdAt: "11-14 09:15" },
+            ],
+          },
+        },
       },
       admin: {
         courses: [

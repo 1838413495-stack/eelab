@@ -937,6 +937,69 @@ function renderTasks() {
   else { taskSelectedExp = null; renderTaskList(); }
 }
 
+/* ---------------- 提交管理（#39） ---------------- */
+const SUB_TABS = ["gaps", "anomalies", "pending", "all"];
+const SUB_TAB_LABEL = { gaps: "未提交", anomalies: "异常", pending: "待复核", all: "全部" };
+let subTab = "gaps";
+let subSelectedExp = 5;
+
+function getSubData(expId) {
+  return (load().teacher.submissions || {})[expId] || { roster: [], anomalies: [] };
+}
+
+function renderSubmissions() {
+  const data = getSubData(subSelectedExp);
+  const gaps = data.roster.filter((s) => !s.status || s.status === "DRAFT" || s.status === "RETURNED" || s.status === "WITHDRAWN");
+  const anomalies = data.anomalies.filter((a) => a.status === "OPEN");
+  const pending = data.roster.filter((s) => s.status === "SUBMITTED");
+  const all = data.roster;
+  const rows = subTab === "gaps" ? gaps : subTab === "anomalies" ? anomalies : subTab === "pending" ? pending : all;
+  const body = subTab === "anomalies" ? renderAnomalyRows(rows) : renderRosterRows(rows, subTab);
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>提交管理</h1><span class="sub">实验 05 · 共射放大电路</span></div>' +
+    '<div class="card"><div class="tabs" style="padding:0 20px">' +
+    SUB_TABS.map((k) => '<button class="' + (subTab === k ? "active" : "") + '" data-sub-tab="' + k + '">' + SUB_TAB_LABEL[k] +
+      (k === "gaps" ? ' ' + gaps.length : k === "anomalies" ? ' ' + anomalies.length : k === "pending" ? ' ' + pending.length : '') + "</button>").join("") +
+    '</div><div style="padding:16px 20px 20px">' +
+    (rows.length ? '<table class="sub-table">' + body + '</table>' : '<p class="muted">无数据。</p>') +
+    '</div></div>';
+}
+
+function renderRosterRows(rows, tab) {
+  const head = '<tr><th>学号</th><th>姓名</th><th>状态</th><th>时间</th><th></th></tr>';
+  const body = rows.map((s) => {
+    const statusLabel = !s.status ? "从未创建" : s.status === "DRAFT" ? "草稿未提交" : s.status === "RETURNED" ? "退回未重交" : s.status === "WITHDRAWN" ? "已撤回" : "已提交";
+    const tone = !s.status || s.status === "DRAFT" ? "neutral" : s.status === "RETURNED" || s.status === "WITHDRAWN" ? "warning" : "success";
+    const time = s.submittedAt || s.returnedAt || s.lastSaved || s.withdrawnAt || "—";
+    return '<tr><td>' + s.studentNo + '</td><td>' + s.name + '</td><td><span class="tag tag-' + tone + '">' + statusLabel + '</span></td><td>' + time + '</td><td><button class="btn btn-ghost btn-sm" data-sub-view="' + s.studentId + '">查看</button></td></tr>';
+  }).join("");
+  return head + body;
+}
+
+function renderAnomalyRows(rows) {
+  const head = '<tr><th>类型</th><th>学生</th><th>说明</th><th>时间</th><th></th></tr>';
+  const body = rows.map((a) => {
+    const student = (getSubData(subSelectedExp).roster.find((s) => s.studentId === a.studentId) || {}).name || a.studentId;
+    const kindLabel = a.kind === "DUPLICATE_SUBMISSION" ? "重复提交" : "解析失败";
+    return '<tr><td><span class="tag tag-red">' + kindLabel + '</span></td><td>' + student + '</td><td>' + a.message + '</td><td>' + a.createdAt + '</td><td><button class="btn btn-ghost btn-sm" data-sub-resolve="' + a.id + '">标记已处理</button></td></tr>';
+  }).join("");
+  return head + body;
+}
+
+function subClick(e) {
+  const tab = e.target.closest("[data-sub-tab]");
+  if (tab) { subTab = tab.dataset.subTab; return renderSubmissions(); }
+  const resolve = e.target.closest("[data-sub-resolve]");
+  if (resolve) {
+    const id = resolve.dataset.subResolve;
+    const data = getSubData(subSelectedExp);
+    const a = data.anomalies.find((x) => x.id === id);
+    if (a) { a.status = "RESOLVED"; save(load()); toast("异常已标记为已处理"); renderSubmissions(); }
+    return true;
+  }
+  return false;
+}
+
 /* ---------------- 交互 ---------------- */
 function currentId() { return (location.hash.match(/id=([^&]+)/) || [])[1]; }
 
@@ -976,6 +1039,8 @@ document.addEventListener("click", (e) => {
   if (rub) return;
   const tc = taskClick(e);
   if (tc) return;
+  const sc = subClick(e);
+  if (sc) return;
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
@@ -1072,6 +1137,7 @@ function route() {
   if (h.startsWith("states")) return renderStates();
   if (h.startsWith("rubric")) return renderRubric();
   if (h.startsWith("tasks")) return renderTasks();
+  if (h.startsWith("submissions")) return renderSubmissions();
   if (h.startsWith("review")) { renderReview(currentId()); return jumpToAnchor(); }
   renderQueue();
 }

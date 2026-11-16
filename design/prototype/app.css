@@ -354,3 +354,8 @@ textarea.mono { font-size: 12.5px; line-height: 1.7; }
 .tc-locked { text-align: center; padding: 40px 20px; }
 .tc-locked h3 { margin: 0 0 12px; }
 .tc-foot { margin-top: 20px; display: flex; align-items: center; gap: 12px; }
+
+/* ---------------- 提交管理（#39） ---------------- */
+.sub-table { width: 100%; border-collapse: collapse; font-size: var(--eelab-typography-font-size-sm); }
+.sub-table th, .sub-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--eelab-color-neutral-border-subtle); }
+.sub-table th { font-weight: var(--eelab-typography-weight-medium); color: var(--eelab-color-neutral-text-secondary); font-size: var(--eelab-typography-font-size-caption); }
