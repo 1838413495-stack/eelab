@@ -1,5 +1,5 @@
 import { Alert, Button, Checkbox, Form, Input, Typography } from "antd";
-import { ExperimentOutlined } from "@ant-design/icons";
+import { RobotOutlined } from "@ant-design/icons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError, apiErrorHint } from "@/api/envelope";
@@ -90,7 +90,7 @@ export default function LoginPage() {
               boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
             }}
           >
-            <ExperimentOutlined style={{ fontSize: 24, color: "#667eea" }} />
+            <RobotOutlined style={{ fontSize: 24, color: "#667eea" }} />
           </div>
           <div>
             <div style={{ color: "#fff", fontSize: 22, fontWeight: 700, letterSpacing: 0.5 }}>
@@ -103,7 +103,7 @@ export default function LoginPage() {
         </div>
 
         {/* 中间标语 */}
-        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380, marginTop: -40 }}>
+        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380, marginTop: -100 }}>
           <h1 style={{ fontSize: 32, fontWeight: 600, margin: "0 0 16px 0", lineHeight: 1.3 }}>
             智能辅助评阅
             <br />
