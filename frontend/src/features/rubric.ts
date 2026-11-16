@@ -1,4 +1,4 @@
-import type { RubricDimensionInput, RubricVersionStatus } from "@/api/modules/rubrics";
+import type { RubricDimensionInput, RubricDimensionRead, RubricVersionStatus } from "@/api/modules/rubrics";
 
 /**
  * 量规编辑的纯口径（#27）。校验规则与后端 `rubric_service._validate_weights` 对齐——
@@ -93,3 +93,98 @@ export const SEVERITY_LABEL: Record<string, string> = {
   MAJOR: "重要",
   MINOR: "次要",
 };
+
+/** 权重即时反馈四问（#37 §37.2）：差多少 / 谁没算进去 / 改了会怎样 / 能不能存。 */
+export interface WeightFeedback {
+  sum: number;
+  delta: number;
+  disCount: number;
+  disWeight: number;
+  maxSum: string;
+  maxGap: number;
+}
+
+export function weightFeedback(dims: readonly RubricDimensionInput[], totalScore: number | string): WeightFeedback {
+  const en = dims.filter((d) => d.enabled);
+  const dis = dims.filter((d) => !d.enabled);
+  const sum = enabledWeightSum(dims);
+  const maxSum = round2(en.reduce((a, d) => a + Number(computeMaxScore(totalScore, d.weight_percent)), 0)).toFixed(2);
+  return {
+    sum,
+    delta: round2(100 - sum),
+    disCount: dis.length,
+    disWeight: round2(dis.reduce((a, d) => a + Number(d.weight_percent || 0), 0)),
+    maxSum,
+    maxGap: round2(Number(maxSum) - Number(totalScore)),
+  };
+}
+
+export function weightFeedbackText(fb: WeightFeedback, totalScore: number | string): string {
+  const ok = Math.abs(fb.delta) < 0.005;
+  const tag = ok ? "已配平 100.00" : fb.delta > 0 ? `还差 ${Math.abs(fb.delta).toFixed(2)}` : `超出 ${Math.abs(fb.delta).toFixed(2)}`;
+  const g = Math.abs(fb.maxGap);
+  const gap = !fb.maxGap ? "" : g < 0.05 ? `，逐行四舍五入与总分差 ${g.toFixed(2)}` : `，Σ 满分比总分${fb.maxGap < 0 ? "少" : "多"} ${g.toFixed(2)}（随权重和变化，不是舍入）`;
+  const dis = fb.disCount ? `，${fb.disCount} 个停用维度不计入权重（原 ${fb.disWeight.toFixed(2)}）` : "";
+  return `${tag} · Σ 满分 ${fb.maxSum}（总分 ${totalScore}）${gap}${dis}`;
+}
+
+export type DiffField = [string, string, string] | [string, string, string, "checks"];
+
+export type DiffRow =
+  | { kind: "add"; key: string; name: string; fields: DiffField[] }
+  | { kind: "del"; key: string; name: string; fields: DiffField[] }
+  | { kind: "chg"; key: string; name: string; fields: DiffField[] }
+  | { kind: "same"; key: string; name: string; fields: DiffField[] };
+
+interface DiffVersion {
+  version: number;
+  total_score: string;
+  dimensions: readonly RubricDimensionRead[];
+}
+
+/** 版本差异按 dim.key 对齐；改 key 就是一删一增，不做名称模糊匹配（#37 §37.3）。 */
+export function diffVersions(from: DiffVersion, to: DiffVersion): DiffRow[] {
+  const fromDims = from.dimensions;
+  const toDims = to.dimensions;
+  const order = toDims.map((d) => d.key).concat(fromDims.filter((d) => !toDims.some((x) => x.key === d.key)).map((d) => d.key));
+  return order.map((key) => {
+    const o = fromDims.find((d) => d.key === key);
+    const n = toDims.find((d) => d.key === key);
+    if (!o) return { kind: "add" as const, key, name: n!.name, fields: [] };
+    if (!n) return { kind: "del" as const, key, name: o.name, fields: [] };
+    const f: DiffField[] = [];
+    if (o.weight_percent !== n.weight_percent) f.push(["权重", o.weight_percent, n.weight_percent]);
+    if (o.enabled !== n.enabled) f.push(["启用态", o.enabled ? "启用" : "停用", n.enabled ? "启用" : "停用"]);
+    if (o.enabled && n.enabled && computeMaxScore(from.total_score, o.weight_percent) !== computeMaxScore(to.total_score, n.weight_percent)) {
+      f.push(["派生满分", computeMaxScore(from.total_score, o.weight_percent), computeMaxScore(to.total_score, n.weight_percent)]);
+    }
+    if (o.name !== n.name) f.push(["名称", o.name, n.name]);
+    if ((o.description || "") !== (n.description || "")) f.push(["说明", o.description || "（空）", n.description || "（空）"]);
+    const added = (n.check_items ?? []).filter((c) => !(o.check_items ?? []).some((x) => x.name === c.name));
+    const removed = (o.check_items ?? []).filter((c) => !(n.check_items ?? []).some((x) => x.name === c.name));
+    if (added.length || removed.length) {
+      f.push(["检查项", removed.map((c) => c.name).join("、") || "—", added.map((c) => c.name).join("、") || "—", "checks"]);
+    }
+    return { kind: f.length ? "chg" : "same", key, name: n.name, fields: f };
+  });
+}
+
+/** 汇总行：先给结论再给明细（#37 §37.3）。 */
+export function rubricDiffSummary(rows: readonly DiffRow[]): string {
+  const c = { add: 0, del: 0, chg: 0, same: 0 };
+  rows.forEach((r) => { c[r.kind] += 1; });
+  const wRows = rows.filter((r) => r.kind === "chg" && r.fields.some((f) => f[0] === "权重"));
+  const off = rows.filter((r) => r.kind === "chg" && r.fields.some((f) => f[0] === "启用态" && f[2] === "停用")).length;
+  const bits: string[] = [];
+  if (c.add) bits.push(`+${c.add} 维度`);
+  if (c.del) bits.push(`−${c.del} 维度`);
+  if (off) bits.push(`${off} 停用`);
+  if (wRows.length === 1) {
+    const f = wRows[0].fields.find((x) => x[0] === "权重")!;
+    bits.push(`权重 ${f[1]} → ${f[2]}`);
+  } else if (wRows.length > 1) {
+    bits.push(`权重调整 ${wRows.length} 项`);
+  }
+  bits.push(`变更 ${c.chg} · 未变 ${c.same}`);
+  return bits.join(" · ");
+}

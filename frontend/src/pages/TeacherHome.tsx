@@ -7,6 +7,7 @@ import { listReviewQueue, type QueueItemRead, type ReviewMode } from "@/api/modu
 import { REPORT_STATUS_LABEL, REPORT_STATUS_TONE, type ReportStatus } from "@/api/modules/reports";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
+import { SEVERITY_LABEL, SEVERITY_TONE, VERDICT_NHR_LABEL } from "@/features/aiState";
 
 /**
  * #29 批阅工作台首页：队列按实验组织（后端要求 experiment_id 必传），
@@ -113,7 +114,7 @@ export default function TeacherHome() {
                     width: 120,
                     render: (_, row) =>
                       row.needs_human_review_count > 0 ? (
-                        <StatusTag tone="warning">待人工判断</StatusTag>
+                        <StatusTag tone="warning">{VERDICT_NHR_LABEL}</StatusTag>
                       ) : row.suggested_total_score ? (
                         <Typography.Text>{row.suggested_total_score} 分</Typography.Text>
                       ) : (
@@ -126,10 +127,10 @@ export default function TeacherHome() {
                     render: (_, row) => (
                       <Space size={4}>
                         {row.unresolved_high_count > 0 ? (
-                          <StatusTag tone="error">高危 {row.unresolved_high_count}</StatusTag>
+                          <StatusTag tone={SEVERITY_TONE.HIGH}>{SEVERITY_LABEL.HIGH} {row.unresolved_high_count}</StatusTag>
                         ) : null}
                         {row.unresolved_medium_count > 0 ? (
-                          <StatusTag tone="warning">中 {row.unresolved_medium_count}</StatusTag>
+                          <StatusTag tone={SEVERITY_TONE.MEDIUM}>{SEVERITY_LABEL.MEDIUM} {row.unresolved_medium_count}</StatusTag>
                         ) : null}
                         {row.unresolved_high_count === 0 && row.unresolved_medium_count === 0 ? (
                           <Typography.Text type="secondary">无未处置</Typography.Text>

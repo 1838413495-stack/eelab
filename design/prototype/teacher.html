@@ -11,20 +11,23 @@
   <a class="brand" href="teacher.html#queue"><span class="brand-mark">E</span>EELab · 批阅工作台</a>
   <nav class="role-nav" aria-label="教师导航">
     <a href="#queue" class="active">批阅队列</a>
+    <a href="#rubric">量规设计</a>
     <a href="#tasks">实验任务</a>
     <a href="#analytics">教学分析</a>
+    <a href="#states">状态语言</a>
   </nav>
   <span class="topbar-right">教师 · 模拟电子技术 · 电子信息工程 2 班</span>
 </header>
 
 <main class="page" id="app"></main>
-<button class="btn btn-ghost back-score" id="back-score">↑ 返回评分处</button>
 
 <script src="state.js"></script>
 <script>
 const { load, save, toast, findReport, saveReport } = window.EELab;
 const app = document.getElementById("app");
 let queueTab = "pending";
+let stateTab = "layers";
+let pendingAnchor = null;
 
 /* ---------------- 队列 ---------------- */
 function pendingList() {
@@ -37,8 +40,8 @@ function doneList() { return load().teacher.queue.filter((r) => r.status === "pu
 function renderQueue() {
   const pending = pendingList();
   const done = doneList();
-  const tabs = [["pending", "待复核", pending.length], ["done", "已复核", done.length], ["all", "全部", pending.length + done.length]];
-  const rows = (queueTab === "done" ? done : queueTab === "all" ? [...pending, ...done] : pending);
+  const tabs = [["pending", "待复核", pending.length], ["focus", "重点复核", pending.filter((r) => r.focus.kind !== "none").length], ["done", "已复核", done.length], ["all", "全部", pending.length + done.length]];
+  const rows = (queueTab === "done" ? done : queueTab === "all" ? [...pending, ...done] : queueTab === "focus" ? pending.filter((r) => r.focus.kind !== "none") : pending);
 
   app.innerHTML = `
     <div class="page-head">
@@ -55,7 +58,7 @@ function renderQueue() {
             <div class="cell-sub">${r.status === "published" ? "已发布 " + r.published.at : (r.draft ? "有草稿 · " + r.draft.savedAt : "未开始复核")}</div></div>
           <div class="secondary">${r.onTime ? "按时" : '<span class="tag tag-warning"><span class="dot"></span>逾期</span>'}<div class="cell-sub">${r.submittedAt}</div></div>
           <div>${r.focus.kind === "none" ? '<span class="muted">无</span>' : `<span class="flag">${r.focus.text}</span>`}</div>
-          <div class="muted" style="font-size:13px">${r.status === "published" ? "已确认" : "待确认"}</div>
+          <div class="dim-score">${aiTotalOf(r) === null ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断</span>' : `AI 建议 ${aiTotalOf(r)} / 100`}</div>
           <div>${r.status === "published"
             ? `<button class="btn btn-ghost btn-sm" data-review="${r.id}">查看 →</button>`
             : `<button class="btn ${r.focus.kind === "none" ? "btn-ghost" : "btn-primary"} btn-sm" data-review="${r.id}">${r.draft ? "继续复核 →" : "进入复核 →"}</button>`}</div>
@@ -63,8 +66,6 @@ function renderQueue() {
         : '<div style="padding:40px;text-align:center" class="muted">该分组暂无报告</div>'}
     </div>`;
 }
-
-function aiTotal(r) { return Object.values(r.ai).reduce((a, b) => a + b, 0); }
 
 /* ---------------- 工作台 ---------------- */
 function draftOf(r) {
@@ -77,6 +78,32 @@ function teacherTotal(r, d) {
   return dims.reduce((sum, dm) => sum + (d.decisions[dm.id] ? d.decisions[dm.id].score : 0), 0);
 }
 
+/* 疑点示例数据（#36）：code / 严重度 / 处置态沿用 #41 封闭词表，锚点指向原文四节。 */
+const UNC_BY_REPORT = {
+  linxiao: [
+    { dim: "d2", code: "EVIDENCE_MISSING", sev: "high", status: "UNRESOLVED", conf: "91%", anchor: "sec-wave", reason: "只提交空载波形，带载增益无法核验。" },
+    { dim: "d3", code: "CRITERIA_AMBIGUOUS", sev: "medium", status: "ACCEPTED", conf: "70%", anchor: "sec-conc", reason: "失真原因未讨论，但量规第 3 条只要求对比理论值。", resolved: "林老师 · 11-16 14:08" },
+    { dim: "d5", code: "UNREADABLE_IMAGE", sev: "low", status: "UNRESOLVED", conf: "55%", anchor: "sec-wave", reason: "截图右下读数区反光。" },
+  ],
+  sutong: [
+    { dim: "d3", code: "UNREADABLE_IMAGE", sev: "medium", status: "UNRESOLVED", conf: "48%", anchor: "sec-conc", reason: "引用的失真分析链接打不开，真实性待核——AI 未给分。", nhr: true },
+    { dim: "d5", code: "CONDITION_MISSING", sev: "medium", status: "UNRESOLVED", conf: "66%", anchor: "sec-qpoint", reason: "数据表单位标注不全。" },
+  ],
+  zhao: [
+    { dim: "d2", code: "SECTION_MISSING", sev: "high", status: "UNRESOLVED", conf: "95%", anchor: "sec-qpoint", reason: "静态工作点表格为空，偏置合理性无从判断。" },
+  ],
+};
+const uncsOf = (r) => UNC_BY_REPORT[r.id] || [];
+const unresolvedOf = (r) => uncsOf(r).filter((u) => u.status === "UNRESOLVED");
+const nhrDimsOf = (r) => uncsOf(r).filter((u) => u.nhr).map((u) => u.dim);
+const isNhr = (r, dimId) => nhrDimsOf(r).includes(dimId);
+/** §4.1：任一维度 NHR 就不给 AI 建议总分。 */
+function aiTotalOf(r) {
+  if (nhrDimsOf(r).length) return null;
+  return Object.values(r.ai).reduce((a, b) => a + b, 0);
+}
+let focusMode = false;
+
 function renderReview(id) {
   const r = findReport(id);
   if (!r) { location.hash = "#queue"; return; }
@@ -85,9 +112,16 @@ function renderReview(id) {
   const total = teacherTotal(r, d);
   const left = dims.length - decidedCount(d);
   const readOnly = r.status === "published";
+  const uncs = uncsOf(r);
+  const unresolved = unresolvedOf(r);
+  // 详情聚焦 = 有疑点的维度（含已处置/低危），比队列 FOCUS 宽；视图过滤不参与闸门。
+  const focusDims = new Set(uncs.map((u) => u.dim));
+  const shownDims = focusMode ? dims.filter((dm) => focusDims.has(dm.id)) : dims;
+  const hiddenDims = dims.length - shownDims.length;
 
   const reportHtml = `
     <div class="card report-body">
+      <div class="loc-receipt" id="loc-receipt"></div>
       <h3 class="anchor-target" id="sec-aim">一、实验目的与原理</h3>
       <p>掌握共射放大电路的组成与工作原理，理解静态工作点对放大性能的影响。（原文略）</p>
       <h3 class="anchor-target" id="sec-qpoint">二、静态工作点测量</h3>
@@ -106,20 +140,31 @@ function renderReview(id) {
       <div style="font-weight:600;margin-bottom:6px">${r.gap.title}</div>
       <p class="secondary" style="margin:0 0 12px;font-size:13px;line-height:1.7">${r.gap.body}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-soft btn-sm" data-act="locate">在原文中定位</button>
+        <button class="btn btn-soft btn-sm" data-anchor="${r.gap.anchor}">在原文中定位</button>
         <span class="muted" style="font-size:12px;align-self:center">缺口不影响您作出专业判断，但发布前需说明处理结论</span>
       </div>
     </div>` : "";
 
+  /* 疑点区块（#36）：严重度 + code + 依据 + 定位与处置入口；未处置高危阻塞确认（#41 §3.3）。 */
+  const uncCard = uncs.length ? `
+    <div class="panel-card">
+      <h4>AI 疑点 <span class="tag tag-${unresolved.length ? "red" : "green"}">${unresolved.length ? "未处置 " + unresolved.length : "已全部处置"}</span></h4>
+      ${uncs.map((u) => UNC_ROW(u.code, u.sev, { reason: u.reason, conf: u.conf, acts: u.anchor, resolved: u.status !== "UNRESOLVED", detail: "维度：" + dims.find((x) => x.id === u.dim).name })).join("")}
+      ${uncs.map((u) => u.status === "UNRESOLVED" ? "" : `<div class="unc-meta" style="padding:0 0 10px 30px">${u.resolved} · 原判断保留可回退（§6 留痕）</div>`).join("")}
+    </div>` : "";
+
   const aiCard = `
     <div class="panel-card ai">
-      <h4>AI 建议 <span class="tag tag-purple">AI 生成 · 未确认</span></h4>
-      ${dims.map((dm) => `
+      <h4>AI 建议 <span class="tag tag-purple">AI 生成 · 未确认</span>
+        <button class="link-btn" style="margin-left:auto;font-size:12px" data-act="focus-toggle">${focusMode ? "退出聚焦" : "聚焦疑点"}</button></h4>
+      ${shownDims.map((dm) => `
         <div class="dim-row">
-          <div class="dim-head"><span class="dim-name">${dm.name}</span><span class="dim-score">AI 建议 ${r.ai[dm.id]} / ${dm.max}</span></div>
+          <div class="dim-head"><span class="dim-name">${dm.name}</span>
+            <span class="dim-score">${isNhr(r, dm.id) ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断</span>' : `AI 建议 ${r.ai[dm.id]} / ${dm.max}`}</span></div>
           ${r.rationale[dm.id] ? `<button class="link-btn" style="font-size:12px" data-rationale="${dm.id}">查看依据 ▾</button><div class="dim-note" id="rat-${dm.id}" hidden>${r.rationale[dm.id]}</div>` : ""}
         </div>`).join("")}
-      <p class="dim-note" style="margin-top:10px">AI 建议合计 <strong>${aiTotal(r)} / 100</strong>，仅供教师参考，不构成最终成绩。请逐项采用、修改或拒绝。</p>
+      ${hiddenDims ? `<p class="dim-note">聚焦模式只隐藏无疑点的维度，当前隐藏 ${hiddenDims} 个（含已处置与低危疑点的维度仍保留在场）。这是视图过滤，不影响发布闸门；队列「重点复核」只列未处置高/中疑点或待人工判断的报告，口径更严。</p>` : ""}
+      <p class="dim-note" style="margin-top:10px">AI 建议合计 <strong>${aiTotalOf(r) === null ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断，不给总分</span>' : aiTotalOf(r) + " / 100"}</strong>，仅供教师参考，不构成最终成绩。请逐项采用、修改或拒绝。</p>
     </div>`;
 
   const decideBtn = (dm) => readOnly ? "" : `
@@ -149,8 +194,8 @@ function renderReview(id) {
 
   const decideCard = `
     <div class="panel-card">
-      <h4>教师决定 <span class="tag tag-ink">以教师为准</span></h4>
-      ${dims.map((dm) => `
+      <h4>教师决定 <span class="tag tag-green"><span class="dot"></span>教师为准</span></h4>
+      ${shownDims.map((dm) => `
         <div class="dim-row">
           <div class="dim-head"><span class="dim-name">${dm.name}</span></div>
           ${decisionRow(dm)}
@@ -163,7 +208,7 @@ function renderReview(id) {
       <h4>最终发布</h4>
       <div class="field"><label>教师批语（学生可见）</label>
         <textarea class="input" id="comment" placeholder="填写总体评价；如存在证据缺口，请说明处理结论" ${readOnly ? "disabled" : ""}>${d.comment}</textarea></div>
-      <p class="dim-note">发布后学生可见：最终分数、各项得分、教师批语。<br>不会展示给学生：AI 建议与分数、证据缺口标记。</p>
+      <p class="dim-note">发布后学生可见：最终分数、各项得分、教师批语。<br>不会展示给学生：AI 建议与分数、证据缺口标记、code 与严重度、证据徽标、疑点处置过程。</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
         ${readOnly
           ? `<span class="tag tag-green"><span class="dot"></span>已于 ${r.published.at} 发布 · 学生可见</span><button class="btn btn-ghost btn-sm" data-go-queue>返回队列</button>`
@@ -180,8 +225,25 @@ function renderReview(id) {
       <span class="secondary" style="font-size:13px">最终 ${r.published.total} / 100 · 队列状态已更新</span>
     </div>` : "";
 
+  /* 复核动线（#36）：五步固定顺序，当前步由真实状态推导，不靠手点。 */
+  const flow = [
+    ["核对版本与提交", true],
+    ["处置 AI 疑点", unresolved.length === 0],
+    ["逐项评分", left === 0],
+    ["闸门自检", left === 0 && unresolved.length === 0],
+    ["确认并发布", readOnly],
+  ];
+  const curStep = flow.findIndex(([, done]) => !done);
+  const flowBar = `
+    <div class="card" style="padding:12px 20px;margin-bottom:16px">
+      <ol class="flow">${flow.map(([label, done], i) =>
+        `<li class="${done ? "done" : i === curStep ? "cur" : ""}"><span class="n">${i + 1}</span>${label}</li>`).join("")}</ol>
+      <p class="legend" style="margin:6px 0 0">高危疑点未处置或未评完全部维度时，第 4 步的闸门自检会拦住「确认并发布」；服务端是最终裁判，此处只做即时提示。</p>
+    </div>`;
+
   app.innerHTML = `
     ${publishedBanner}
+    ${flowBar}
     <div class="page-head">
       <button class="btn btn-ghost btn-sm" data-go-queue>← 返回队列</button>
       <h1>${r.name} · ${r.exp}</h1>
@@ -189,25 +251,815 @@ function renderReview(id) {
     </div>
     <div class="workbench">
       <div class="report-col">${reportHtml}</div>
-      <div class="panel-col"><div class="panel">${gapCard}${aiCard}${decideCard}${finalCard}</div></div>
+      <div class="panel-col"><div class="panel">${gapCard}${uncCard}${aiCard}${decideCard}${finalCard}</div></div>
     </div>`;
 }
 
+/* ---------------- 状态语言（#41） ---------------- */
+/* 九 code 的界面义务：封闭集，逐条给图标/严重度/操作入口/定位口径（docs/ai-visual-language.md 第 3 节）。
+   图标用内联 SVG 路径，形状各自可辨且常伴中文文案——不单靠形状，也不单靠颜色。 */
+const ICON_PATHS = {
+  fileimage: '<path d="M3.4 5h17.2v14H3.4Z"/><circle cx="8.4" cy="10" r="1.5"/><path d="M20.6 15.4 16 10.8 6.6 19"/>',
+  apartment: '<path d="M9.2 3.4h5.6v5.2H9.2Z"/><path d="M2.8 15.4h5.6v5.2H2.8Z"/><path d="M15.6 15.4h5.6v5.2h-5.6Z"/><path d="M12 8.6v3.4"/><path d="M5.6 15.4v-3.4h12.8v3.4"/>',
+  calculator: '<path d="M5.4 2.8h13.2v18.4H5.4Z"/><path d="M8.4 6.2h7.2v3.4H8.4Z"/><path d="M9 13.6h.01"/><path d="M12 13.6h.01"/><path d="M15 13.6h.01"/><path d="M9 17.2h.01"/><path d="M12 17.2h.01"/><path d="M15 17.2h.01"/>',
+  diff: '<path d="M12 3.2v4.6"/><path d="M9.8 5.4 12 3.2l2.2 2.2"/><path d="M12 20.8v-4.6"/><path d="M9.8 18.6 12 20.8l2.2-2.2"/><path d="M4.4 8h5.2"/><path d="M4.4 11.4h3.2"/><path d="M14.4 12.6h5.2"/><path d="M16.4 16h3.2"/>',
+  sliders: '<path d="M4 7.4h9.2"/><path d="M18.4 7.4h1.6"/><circle cx="16" cy="7.4" r="2"/><path d="M4 16.6h3.2"/><path d="M11.2 16.6h6.8"/><circle cx="9.6" cy="16.6" r="2"/>',
+  profile: '<path d="M3.4 3.4h17.2v17.2H3.4Z"/><path d="M6.6 7.6h7.2"/><path d="M6.6 11.4h7.2"/><path d="M6.6 15.2h3.6"/><path d="M13.4 13.6h4v4h-4Z"/>',
+  audit: '<path d="M20 21H4V3h16v18Z"/><path d="M8 8.4l2.2 2.2L14.6 6.2"/><path d="M8 13.4h8"/><path d="M8 16.8h5"/>',
+  question: '<circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.6a2.4 2.4 0 1 1 3.5 2.2c-.7.4-1.1.9-1.1 1.7"/><path d="M12 16.6h.01"/>',
+  dashboard: '<path d="M4.4 17.6a9.2 9.2 0 1 1 15.2 0"/><path d="M12 13.6l3.6-4"/><circle cx="12" cy="14.8" r="1.1"/>',
+  edit: '<path d="m4 20 4-1 10-10-3-3L5 16l-1 4Z"/><path d="m14 6 4 4"/>',
+};
+const SEV_PATHS = {
+  high: '<circle cx="12" cy="12" r="8.6"/><path d="M8.6 8.6l6.8 6.8"/><path d="M15.4 8.6l-6.8 6.8"/>',
+  medium: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v5.2"/><path d="M12 16.4h.01"/>',
+  low: '<circle cx="12" cy="12" r="8.6"/><path d="M8 12h8"/>',
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
+const sevIcon = (sev) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${SEV_PATHS[sev] || ""}</svg>`;
+const UNCERTAINTY_CODES = [
+  ["UNREADABLE_IMAGE", "图像不可辨", "fileimage", "medium", "查看原图", "图片块 / 证据框"],
+  ["UNRECOGNIZED_CIRCUIT", "电路未识别", "apartment", "medium", "按拓扑人工判分", "电路图块"],
+  ["VALUE_MISMATCH", "数值不符", "calculator", "high", "定位数据行", "表格单元格"],
+  ["DATA_CONTRADICTION", "数据矛盾", "diff", "high", "定位两处冲突", "表格 + 正文两处"],
+  ["CONDITION_MISSING", "条件缺失", "sliders", "medium", "定位参数区", "章节 / 表格"],
+  ["SECTION_MISSING", "章节缺失", "profile", "high", "定位章节标题", "章节（缺失时定位其后一节）"],
+  ["EVIDENCE_MISSING", "证据缺失", "audit", "high", "整篇提示", "无证据锚点，落整篇"],
+  ["CRITERIA_AMBIGUOUS", "标准存疑", "question", "medium", "转人工判分", "维度行"],
+  ["LOW_CONFIDENCE", "把握不足", "dashboard", "low", "采用 / 修改 / 拒绝", "维度行"],
+];
+const sevTag = (sev) => `<span class="tag tag-${sev === "high" ? "red" : sev === "medium" ? "warning" : "neutral"}">${sevIcon(sev)}${{ high: "高危", medium: "中", low: "低" }[sev]}</span>`;
+const UNC_ROW = (code, sev, extra) => {
+  const e = UNCERTAINTY_CODES.find((x) => x[0] === code);
+  return `<div class="unc-row">
+    <span class="unc-icon">${icon(e[2])}</span>
+    <div class="unc-main">${sevTag(sev)} <strong style="margin-left:6px">${e[1]}</strong><code class="k"> ${e[0]}</code>
+      <p class="unc-reason">${extra.reason}</p>
+      <div class="unc-meta">置信度 <strong>${extra.conf}</strong>${extra.acts ? ` · <button class="link-btn" data-anchor="${extra.acts}" style="font-size:12px">${e[4]}</button>` : ""}</div>
+      ${extra.resolved ? "" : `<div class="dim-actions" style="margin-top:8px">
+        <button class="btn btn-ghost btn-sm">采信</button><button class="btn btn-ghost btn-sm">改判</button>${extra.note ? `<span class="muted" style="font-size:12px;align-self:center">${extra.note}</span>` : ""}</div>`}
+      ${extra.detail ? `<details class="unc-detail"><summary>判定依据</summary>${extra.detail}</details>` : ""}
+    </div>
+  </div>`;
+};
+const RESOLVED_ROW = (code, label, tone, note) => `<div class="unc-row">
+  <span class="unc-icon">${icon(code)}</span>
+  <div class="unc-main"><span class="tag tag-${tone}"><span class="dot"></span>${label}</span><div class="unc-meta">${note}</div></div>
+</div>`;
+const DIM_ROW = (name, aiScore, conf) => `
+  <div class="dim-row">
+    <div class="dim-head"><span class="dim-name">${name}</span>
+      <span class="dim-score">${aiScore === null ? '<span class="tag tag-warning"><span class="dot"></span>待人工判断</span>' : `AI ${aiScore} 分`} <span class="k">置信度 ${conf}</span></span></div>
+  </div>`;
+
+function renderStates() {
+  const tabs = [["layers", "五层与色彩"], ["codes", "九 code"], ["numbers", "数字与留痕"]];
+  let body = "";
+
+  if (stateTab === "layers") {
+    body = `
+      <div class="grid2">
+        <div class="prov prov-ai">
+          <h5>${icon("audit")} 待评内容 <span class="tag tag-purple">AI 生成 · 未确认</span> <span class="tag tag-processing"><span class="dot"></span>AI 已评 · 待确认</span></h5>
+          <div class="dim-row"><div class="dim-head"><span class="dim-name">数据分析与结论</span><span class="dim-score">AI 17 分 / 20</span></div>
+            <div class="dim-note">增益趋势与理论一致，但两处实测与仿真对不上，未给满分。</div></div>
+          <p class="prov-note">L1 来源 = 紫底 + 左侧 3px 虚线（AI 容器），不是状态标签；标签只说「这条结论处于哪个判断阶段」。</p>
+        </div>
+        <div class="prov prov-teacher">
+          <h5>${icon("edit")} 教师决定 <span class="tag tag-green"><span class="dot"></span>教师为准</span></h5>
+          <div class="dim-row"><div class="dim-head"><span class="dim-name">数据分析与结论</span><span class="dim-score">18 / 20</span></div></div>
+          <p class="prov-note">L1 来源 = 绿底 + 左侧 3px 实线。「教师为准」是来源标签，用 success，不用琥珀色（禁则 2）。</p>
+        </div>
+      </div>
+      <p class="legend">
+        五层语义：L1 来源（容器边框/底色 + 来源标签）· L2 判断（状态标签）· L3 处置（严重度标签 + 图标 + 操作入口）· L4 证据（链接形态徽标）· L5 留痕（次级灰字，不与状态同权重）。<br>
+        色彩只表达严重度与处置：高危 error 红 / 中 warning 琥珀 / 低与已采信 neutral。三处禁则——AI 区域禁成功绿（「已采用建议」除外）、教师为准禁琥珀、不用红绿分正反。<br>
+        信息永不只靠颜色：每处彩色都有图标或文字同时承载，灰度打印与色觉障碍下结论不变。
+      </p>`;
+  } else if (stateTab === "codes") {
+    body = `
+      <div class="matrix-wrap"><table class="matrix">
+        <thead><tr><th>code</th><th>中文界面文案</th><th>图标</th><th>默认严重度</th><th>操作入口</th><th>定位口径</th></tr></thead>
+        <tbody>${UNCERTAINTY_CODES.map((e) => `<tr>
+          <td><code>${e[0]}</code></td><td>${e[1]}</td><td>${icon(e[2])}</td>
+          <td>${sevTag(e[3])}</td><td class="acts">${e[4]}</td><td>${e[5]}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <div class="panel-card" style="margin-top:16px">
+        <h4>处置示例 <span class="tag tag-red">${sevIcon("high")}高危未处置阻塞确认</span></h4>
+        ${UNC_ROW("DATA_CONTRADICTION", "high", { reason: "正文称增益与理论一致，但 10kHz 点实测 8.9，偏差 11% 超出 5% 容差。", conf: "78%", acts: "sec-wave", detail: "表格 10kHz 行与「结论」段的说法相反。" })}
+        ${UNC_ROW("SECTION_MISSING", "high", { reason: "缺「误差分析」一节，量规第 4 条无从给分。", conf: "95%", acts: "sec-conc" })}
+        ${UNC_ROW("UNREADABLE_IMAGE", "medium", { reason: "负载波形截图反光，读数不可辨。", conf: "64%", acts: "sec-wave" })}
+        ${UNC_ROW("LOW_CONFIDENCE", "low", { reason: "搭建过程没有截图，AI 对「电路搭建」把握不足。", conf: "52%", acts: "", note: "该项不定位，处置在「教师决定」区：采用 / 修改 / 拒绝" })}
+        ${RESOLVED_ROW("UNREADABLE_IMAGE", "已采信", "green", "林老师（演示教师） · 11-16 14:08 · 原判断：图像不可辨（中）—— 核对第 5 页附图后采信 AI 分。")}
+        ${RESOLVED_ROW("CRITERIA_AMBIGUOUS", "已改判", "processing", "林老师（演示教师） · 11-16 14:12 · 原判断：标准存疑（中）—— 这份用仿真平台完成，量规按面包板撰写；方案不同不是扣分理由，按数据可重复性给中间档。")}
+        <p class="legend">图标 + 中文文案 + 严重度标签三者同时给，不只用图标或颜色。已处置条目灰显、保留处置人与时间，并可展开原判断（L5 留痕）；「已改判」走 processing，不画成成功绿。</p>
+      </div>`;
+  } else {
+    body = `
+      <div class="panel-card ai">
+        <h4>AI 建议 <span class="tag tag-purple">AI 生成 · 未确认</span></h4>
+        ${DIM_ROW("实验目的与原理", 18, "90%")}
+        ${DIM_ROW("静态工作点", 26, "83%")}
+        ${DIM_ROW("仿真与波形", null, "—")}
+        ${DIM_ROW("数据分析与结论", 17, "76%")}
+        <div class="total-line" style="border-top:1px dashed var(--eelab-color-status-processing-border)">
+          <span class="secondary">AI 建议总分</span>
+          <span class="total-num"><span class="tag tag-warning"><span class="dot"></span>待人工判断，不给总分</span></span>
+        </div>
+        <p class="prov-note">§4.1 硬规则：任一维度 NHR（score 为 null）时<strong>不得</strong>把剩余维度加总当作 AI 建议总分——部分维度没结论时，加总本身就是误导。此时该区块视觉强度必须高于给出数字的区块。</p>
+      </div>
+      <div class="panel-card" style="margin-top:16px">
+        <h4>教师决定 <span class="tag tag-green"><span class="dot"></span>教师为准</span></h4>
+        <div class="dim-row"><div class="dim-head"><span class="dim-name">仿真与波形</span><span class="dim-score">24 / 30</span></div>
+          <div class="dim-actions"><span class="dim-decision dec-edit">${icon("edit")} 已修改</span>
+            <span class="muted" style="font-size:12px;align-self:center">原判断 <strong>AI 27 / 30 · 置信度 71%</strong></span>
+            <button class="link-btn" style="font-size:12px" data-jump="linxiao">更改</button></div></div>
+        <div class="total-line"><span class="secondary">最终成绩（由您的逐项决定计算）</span><span class="total-num">85 / 100</span></div>
+        <p class="prov-note">§4.4–4.5：教师总分为唯一主数字，AI 建议总分只作次级对比；改分后原建议以「原判断 …」次级灰字保留，不静默覆盖。</p>
+      </div>
+      <div class="panel-card" style="margin-top:16px">
+        <h4>证据标识 <span class="tag tag-neutral">引用不是标签</span></h4>
+        <p class="secondary" style="font-size:13px;line-height:1.9;margin:0">
+          <button class="ev-chip" data-anchor="sec-wave">证 3-2</button> 空载波形截图（图片，学生提交）　
+          <button class="ev-chip" data-anchor="sec-qpoint">证 2-5</button> 实测表格（表格，学生提交）　
+          <span class="ev-chip" style="border-style:dashed;cursor:not-allowed">缺引用</span> 该维度两项证据都空，标记不可静默。
+        </p>
+        <p class="prov-note">§5：徽标文案固定为「证 维度号-序号」，随来源与时间稳定，重评后已处置引用不得失效；点击滚到原文锚点并点亮，评分面板靠两侧栏吸顶始终在场（#36 §36.1–36.2），不做反向跳转。</p>
+      </div>`;
+  }
+
+  app.innerHTML = `
+    <div class="page-head"><h1>状态视觉语言</h1>
+      <span class="sub">规范见 docs/ai-visual-language.md（#41）· 前端唯一词表 frontend/src/features/aiState.ts · 本页与上方示例均可点击</span></div>
+    <div class="card">
+      <div class="tabs" style="padding:0 20px">${tabs.map(([k, label]) =>
+        `<button class="${stateTab === k ? "active" : ""}" data-tab="${k}">${label}</button>`).join("")}</div>
+      <div style="padding:16px 20px 20px">${body}</div>
+    </div>`;
+}
+
+/* ---------------- 量规设计器（#37） ---------------- */
+let rubricTab = "edit";
+let rubricBase = null;   // 工作副本的预填来源版本号
+let rubricDraft = null;  // { total, dims }，保存即另存为更高一号草案
+let rubricCheckRow = null;
+let diffFrom = null;
+let diffTo = null;
+
+const VER_LABEL = { DRAFT: "草案", ACTIVE: "生效", SUPERSEDED: "已取代" };
+const VER_TONE = { DRAFT: "neutral", ACTIVE: "green", SUPERSEDED: "processing" };
+const SEV_CYCLE = ["阻断", "重要", "次要"];
+/* 后端 DEFAULT_RUBRIC_DIMENSIONS 的镜像：新建量规不落维度时按这套默认五维。 */
+const DEFAULT_DIMS = [
+  { key: "principle_design", name: "原理掌握与方案设计", desc: "是否正确理解实验原理，方案与电路设计是否合理。", weight: "25.00", enabled: true, checks: [] },
+  { key: "implementation_data", name: "实验实施与数据完整性", desc: "操作步骤是否规范，测量记录与数据是否完整、真实。", weight: "25.00", enabled: true, checks: [] },
+  { key: "analysis_problem_solving", name: "结果分析与问题解决", desc: "结果处理、误差分析与异常问题的定位解释是否到位。", weight: "20.00", enabled: true, checks: [] },
+  { key: "engineering_practice", name: "综合应用与工程实践", desc: "元件选用、仪器使用与工程规范等综合实践表现。", weight: "15.00", enabled: true, checks: [] },
+  { key: "report_presentation", name: "报告规范与科学表达", desc: "报告结构、图表单位与科学表达是否规范。", weight: "15.00", enabled: true, checks: [] },
+];
+
+const rubricOf = () => load().teacher.rubric;
+const versionOf = (n) => rubricOf().versions.find((v) => v.version === Number(n));
+const activeVersion = () => rubricOf().versions.find((v) => v.status === "ACTIVE");
+const latestNo = () => rubricOf().versions.reduce((m, v) => Math.max(m, v.version), 0);
+const money2 = (x) => Number(x).toFixed(2);
+const maxOf = (total, weight) => money2((Number(total) * Number(weight)) / 100);
+
+function ensureRubricDraft() {
+  if (rubricDraft) return;
+  const src = versionOf(3) || rubricOf().versions[0];
+  rubricBase = src.version;
+  rubricDraft = { total: src.total, dims: JSON.parse(JSON.stringify(src.dims)) };
+  if (diffFrom === null) { const act = activeVersion(); diffFrom = act ? act.version : src.version; diffTo = src.version; }
+}
+
+/** 与后端 _validate_weights 同谓词；即时预检，服务端仍是最终裁判。 */
+function rubricIssues(dims) {
+  const out = [];
+  const keys = dims.map((d) => String(d.key).trim());
+  const dup = Array.from(new Set(keys.filter((k, i) => keys.indexOf(k) !== i))).sort();
+  if (dup.length) out.push("维度 key 重复：" + dup.join("、"));
+  const en = dims.filter((d) => d.enabled);
+  if (!en.length) {
+    out.push("至少需要一个启用维度");
+  } else {
+    const sum = en.reduce((a, d) => a + Number(d.weight), 0);
+    if (Math.abs(sum - 100) > 0.005) out.push("启用维度权重之和必须为 100，当前 " + money2(sum));
+  }
+  if (dims.length > 20) out.push("维度数不能超过 20（契约 maxItems）");
+  return out;
+}
+
+function feedbackOf(dims, total) {
+  const en = dims.filter((d) => d.enabled);
+  const dis = dims.filter((d) => !d.enabled);
+  const sum = en.reduce((a, d) => a + Number(d.weight), 0);
+  const maxSum = Math.round(en.reduce((a, d) => a + Number(maxOf(total, d.weight)), 0) * 100) / 100;
+  return { sum, delta: Math.round((100 - sum) * 100) / 100, disCount: dis.length,
+    disWeight: dis.reduce((a, d) => a + Number(d.weight), 0), maxSum,
+    maxGap: Math.round((maxSum - Number(total)) * 100) / 100 };
+}
+
+function weightBarHtml(dims) {
+  const en = dims.filter((d) => d.enabled);
+  if (!en.length) return '<div class="wb-empty">没有启用维度，权重条为空。</div>';
+  return en.map((d) => '<span class="wb-seg" title="' + d.name + " 权重 " + d.weight + '%">' +
+    "<b>" + d.weight + "</b>" + d.name.slice(0, 8) + "</span>").join("");
+}
+
+function feedbackHtml(dims, total) {
+  const fb = feedbackOf(dims, total);
+  const ok = Math.abs(fb.delta) < 0.005;
+  const tag = ok
+    ? '<span class="tag tag-green"><span class="dot"></span>已配平 100.00</span>'
+    : '<span class="tag tag-warning"><span class="dot"></span>' + (fb.delta > 0 ? "还差 " : "超出 ") + money2(Math.abs(fb.delta)) + "</span>";
+  const g = Math.abs(fb.maxGap);
+  const gap = !fb.maxGap ? "" : (g < 0.05
+    ? "，逐行四舍五入与总分差 " + money2(g)
+    : "，Σ 满分比总分" + (fb.maxGap < 0 ? "少" : "多") + " " + money2(g) + "（随权重和变化，不是舍入）");
+  return tag + '<span class="wb-meta">Σ 满分 ' + money2(fb.maxSum) + "（总分 " + total + "）" + gap + "</span>" +
+    (fb.disCount ? '<span class="wb-meta muted">' + fb.disCount + " 个停用维度不计入权重（原 " + money2(fb.disWeight) + "）</span>" : "");
+}
+
+/** 版本差异按 dim.key 对齐；改 key 就是一删一增，不做名称模糊匹配。 */
+function diffRows(fromVer, toVer) {
+  const fromDims = fromVer.dims, toDims = toVer.dims;
+  const a = fromVer, b = toVer;
+  const order = toDims.map((d) => d.key)
+    .concat(fromDims.filter((d) => !toDims.some((x) => x.key === d.key)).map((d) => d.key));
+  return order.map((key) => {
+    const o = fromDims.find((d) => d.key === key);
+    const n = toDims.map((d) => d.key === key).length ? toDims.find((d) => d.key === key) : null;
+    if (!o) return { kind: "add", n, fields: [] };
+    if (!n) return { kind: "del", o, fields: [] };
+    const f = [];
+    if (o.weight !== n.weight) f.push(["权重", money2(o.weight), money2(n.weight)]);
+    if (o.enabled !== n.enabled) f.push(["启用态", o.enabled ? "启用" : "停用", n.enabled ? "启用" : "停用"]);
+    if (maxOf(a.total, o.weight) !== maxOf(b.total, n.weight) && o.enabled && n.enabled)
+      f.push(["派生满分", maxOf(a.total, o.weight), maxOf(b.total, n.weight)]);
+    if (o.name !== n.name) f.push(["名称", o.name, n.name]);
+    if ((o.desc || "") !== (n.desc || "")) f.push(["说明", o.desc || "（空）", n.desc || "（空）"]);
+    const added = n.checks.filter((c) => !o.checks.some((x) => x.name === c.name));
+    const removed = o.checks.filter((c) => !n.checks.some((x) => x.name === c.name));
+    if (added.length || removed.length) {
+      f.push(["检查项", removed.map((c) => c.name).join("、") || "—", added.map((c) => c.name).join("、") || "—", "checks"]);
+    }
+    return { kind: f.length ? "chg" : "same", o, n, fields: f };
+  });
+}
+
+function diffSummary(rows) {
+  const c = { add: 0, del: 0, chg: 0, same: 0 };
+  rows.forEach((r) => { c[r.kind] += 1; });
+  const wRows = rows.filter((r) => r.kind === "chg" && r.fields.some((f) => f[0] === "权重"));
+  const off = rows.filter((r) => r.kind === "chg" && r.fields.some((f) => f[0] === "启用态" && f[2] === "停用")).length;
+  const bits = [];
+  if (c.add) bits.push("+" + c.add + " 维度");
+  if (c.del) bits.push("−" + c.del + " 维度");
+  if (off) bits.push(off + " 停用");
+  if (wRows.length === 1) {
+    const f = wRows[0].fields.find((x) => x[0] === "权重");
+    bits.push("权重 " + money2(f[1]) + " → " + money2(f[2]));
+  } else if (wRows.length > 1) {
+    bits.push("权重调整 " + wRows.length + " 项");
+  }
+  bits.push("变更 " + c.chg + " · 未变 " + c.same);
+  return bits.join(" · ");
+}
+
+const KIND_LABEL = { add: ["新增", "purple"], del: ["删除", "red"], chg: ["变更", "warning"], same: ["未变", "neutral"] };
+
+function rubricVersionChips() {
+  return rubricOf().versions.slice().sort((a, b) => b.version - a.version).map((v) =>
+    '<div class="vchip' + (v.version === rubricBase ? " cur" : "") + '" data-rub-base="' + v.version + '">' +
+    "第 " + v.version + " 版 <span class=\"tag tag-" + VER_TONE[v.status] + '">' + VER_LABEL[v.status] + "</span>" +
+    (v.status === "DRAFT" ? '<button class="link-btn vchip-go" data-rub-confirmlaunch="' + v.version + '">确认生效</button>' : "") +
+    "</div>").join("");
+}
+
+function rubricChecksPanel() {
+  if (rubricCheckRow === null) return "";
+  const d = rubricDraft.dims[rubricCheckRow];
+  if (!d) return "";
+  const rows = d.checks.map((c, j) =>
+    '<div class="ck-row"><span>' + c.name + '</span><span class="muted">' + c.sev + "</span>" +
+    '<button class="btn btn-ghost btn-sm" data-rub-sev="' + rubricCheckRow + ":" + j + '">换档</button>' +
+    '<label class="rb-switch"><input type="checkbox" data-rub-req="' + rubricCheckRow + ":" + j + '"' + (c.required ? " checked" : "") + "> 必查</label>" +
+    '<button class="btn btn-danger btn-sm" data-rub-delck="' + rubricCheckRow + ":" + j + '">删</button></div>').join("");
+  return '<div class="panel-card" style="margin-top:12px"><h4>检查项 · ' + d.name +
+    ' <span class="tag tag-neutral">AI 预评疑点锚点</span></h4>' +
+    (rows || '<p class="muted" style="margin:0;font-size:13px">暂无检查项（可空）。</p>') +
+    '<div style="margin-top:10px"><input class="input" id="newck" placeholder="新检查项名称" style="width:240px">' +
+    '<button class="btn btn-ghost btn-sm" data-rub-addck="' + rubricCheckRow + '">添加</button>' +
+    '<button class="link-btn" style="margin-left:10px" data-rub-closeck="1">收起</button></div></div>';
+}
+
+function rubricEditView() {
+  const issues = rubricIssues(rubricDraft.dims);
+  const dupKeys = Array.from(new Set(rubricDraft.dims.map((d) => String(d.key).trim()).filter((k, i, a) => a.indexOf(k) !== i)));
+  const rows = rubricDraft.dims.map((d, i) =>
+    '<div class="rb-row' + (d.enabled ? "" : " off") + '">' +
+    '<input class="input" data-rw="name" data-i="' + i + '" value="' + d.name + '" aria-label="维度名称">' +
+    '<input class="input rb-key' + (dupKeys.indexOf(String(d.key).trim()) >= 0 ? " rb-bad" : "") + '" data-rw="key" data-i="' + i + '" value="' + d.key + '" aria-label="维度 key">' +
+    '<input class="score-input" type="number" min="0" max="100" step="0.01" data-rw="weight" data-i="' + i + '" value="' + d.weight + '" aria-label="权重百分比">' +
+    '<span class="rb-max" id="rbmax-' + i + '">' + (d.enabled ? maxOf(rubricDraft.total, d.weight) : "—") + "</span>" +
+    '<label class="rb-switch"><input type="checkbox" data-rub-enable="' + i + '"' + (d.enabled ? " checked" : "") + "> 启用</label>" +
+    '<button class="link-btn" data-rub-checks="' + i + '">检查项 ' + d.checks.length + " 项</button>" +
+    '<button class="btn btn-danger btn-sm" data-rub-del="' + i + '">删</button></div>').join("");
+  return '' +
+    '<div class="rb-head"><div>' + rubricVersionChips() + "</div>" +
+    '<span class="wb-meta muted">当前工作副本基于第 ' + rubricBase + " 版复制；保存即另存为第 " + (latestNo() + 1) + ' 版草案，生效版本不变。</span></div>' +
+    '<div class="wb-bar" id="wb-bar">' + weightBarHtml(rubricDraft.dims) + "</div>" +
+    '<div class="wb-feedback" id="wb-feedback">' + feedbackHtml(rubricDraft.dims, rubricDraft.total) + "</div>" +
+    (dupKeys.length ? '<p class="rb-dup" id="rb-dup">key 重复：' + dupKeys.join("、") + "</p>" : '<p class="rb-dup" id="rb-dup" hidden></p>') +
+    '<div class="rb-thead"><span>维度名称</span><span>key</span><span>权重%</span><span>满分（派生）</span><span>启用</span><span>检查项</span><span></span></div>' +
+    rows +
+    '<div class="rb-foot"><label class="rb-switch">总分 <input class="score-input" type="number" min="1" max="1000" step="1" data-rw="total" value="' + rubricDraft.total + '"></label>' +
+    '<button class="btn btn-ghost btn-sm" data-rub-add="1">添加维度</button>' +
+    '<button class="btn btn-ghost btn-sm" data-rub-default="1">载入默认五维</button>' +
+    '<button class="btn btn-primary" id="rub-save" data-rub-save="1"' + (issues.length ? " disabled" : "") + ">另存为新草案</button></div>" +
+    '<div id="rb-issues">' + (issues.length ? '<ul class="rb-issues">' + issues.map((t) => "<li>" + t + "</li>").join("") + "</ul>" : "") + "</div>" +
+    rubricChecksPanel();
+}
+
+function rubricDiffView() {
+  const a = versionOf(diffFrom), b = versionOf(diffTo);
+  if (!a || !b) return '<p class="muted">选一个基线版本和一个目标版本。</p>';
+  const rows = diffRows(a, b);
+  const snap = (d, total) => "权重 " + money2(d.weight) + " · " + (d.enabled ? "启用" : "停用") +
+    " · 满分 " + (d.enabled ? maxOf(total, d.weight) : "—") + " · " + d.checks.length + " 检查项";
+  const body = rows.map((r) => {
+    const [label, tone] = KIND_LABEL[r.kind];
+    const name = (r.n || r.o).name;
+    const key = (r.n || r.o).key;
+    const keyTag = '<span class="muted">' + key + "</span>";
+    if (r.kind === "add") {
+      return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+        '</span><span class="df-old muted">基线无此维度</span><span class="df-new">' +
+        r.n.weight + " 分权重 · 满分 " + maxOf(b.total, r.n.weight) + " · " + r.n.checks.length + " 检查项</span></div>";
+    }
+    if (r.kind === "del") {
+      return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+        '</span><span class="df-old">' + snap(r.o, a.total) + "</span>" +
+        '<span class="df-new muted">退出总分（原 ' + maxOf(a.total, r.o.weight) + " 分）</span></div>";
+    }
+    if (r.kind === "same") {
+      return '<div class="df-row same"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+        '</span><span class="df-old">' + snap(r.o, a.total) + '</span><span class="df-new muted">与基线一致</span></div>';
+    }
+    /* 两列各摆自己的值，只有变化字段着色；一行满屏高亮等于没有高亮。 */
+    const line = (f, side) => {
+      const val = side === "old" ? f[1] : f[2];
+      const pre = f[3] === "checks" && val !== "—" ? (side === "old" ? "移出 " : "移入 ") : "";
+      return '<div><span class="k">' + f[0] + '</span> <span class="' + (side === "old" ? "d-old" : "d-new") + '">' + pre + val + "</span></div>";
+    };
+    const oldCell = '<span class="df-old">' + r.fields.map((f) => line(f, "old")).join("") + "</span>";
+    const newCell = '<span class="df-new">' + r.fields.map((f) => line(f, "new")).join("") + "</span>";
+    return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + '</span><span class="df-name">' + name + " " + keyTag +
+      "</span>" + oldCell + newCell + "</div>";
+  }).join("");
+  const sel = (which, cur) => '<select class="input" data-rub-diffsel="' + which + '">' +
+    rubricOf().versions.slice().sort((x, y) => y.version - x.version).map((v) =>
+      '<option value="' + v.version + '"' + (v.version === cur ? " selected" : "") + ">第 " + v.version + " 版 · " + VER_LABEL[v.status] + "</option>").join("") + "</select>";
+  const noActive = activeVersion() ? "" : '<p class="rb-dup">该量规还没有生效版本，确认后立即供 AI 预评与批阅使用。</p>';
+  return '<div class="df-head">' + sel("from", diffFrom) + "<span class=\"muted\">对比</span>" + sel("to", diffTo) +
+    '<span class="wb-meta">' + diffSummary(rows) + "</span></div>" + noActive +
+    '<div class="df-legend">对齐身份是维度 key：改 key 会显示成「删除 + 新增」，不做名称模糊匹配。</div>' +
+    '<div class="df-thead"><span>差异</span><span>维度</span><span>第 ' + diffFrom + " 版</span><span>第 " + diffTo + " 版</span></div>" + body;
+}
+
+function rubricPreviewView() {
+  const dims = rubricDraft.dims.filter((d) => d.enabled);
+  const off = rubricDraft.dims.filter((d) => !d.enabled);
+  const col = (title, sub, rows, note) => '<div class="pv-col"><h4>' + title + "</h4><p class=\"muted\">" + sub + "</p>" +
+    rows + (note ? '<p class="pv-note">' + note + "</p>" : "") + "</div>";
+  const aiRows = dims.map((d) => '<div class="pv-row"><span>' + d.name + "</span><span class=\"k\">满分 " +
+    maxOf(rubricDraft.total, d.weight) + "</span></div>" +
+    (d.checks.length ? '<div class="pv-sub">' + d.checks.map((c) => c.name + "（" + c.sev + (c.required ? "·必查" : "") + "）").join("　") + "</div>" : '<div class="pv-sub muted">无检查项，疑点只能落到维度</div>')).join("");
+  const teRows = dims.map((d) => '<div class="pv-row"><span>' + d.name + '</span><span class="k">0 – ' +
+    maxOf(rubricDraft.total, d.weight) + "</span></div>").join("");
+  const stRows = dims.map((d) => '<div class="pv-row"><span>' + d.name + "</span><span class=\"k\">" + d.weight +
+    "% · 满分 " + maxOf(rubricDraft.total, d.weight) + "</span></div>").join("");
+  const offNote = off.length ? "停用 " + off.length + " 个维度：" + off.map((d) => d.name).join("、") + " —— 三栏都不出现，不占分也不进闸门。" : "";
+  return '<div class="pv-grid">' +
+    col("AI 预评（#29 / #41）", "维度 + 权重派生满分 + 检查项作为疑点锚点", aiRows, "看不到教师最终分与处置过程。") +
+    col("教师批阅（#36）", "启用维度评分行，闸门按启用维度算", teRows, "确认前必须逐项给分；停用维度不参与闸门。") +
+    col("学生反馈（#25）", "StudentGradeDimensionRead：名称 / 得分 / 满分 / 权重", stRows, "编写阶段完全不感知量规；AI 数字、置信度、疑点一律不出现。") +
+    "</div>" + (offNote ? '<p class="pv-off">' + offNote + "</p>" : "");
+}
+
+function renderRubric() {
+  ensureRubricDraft();
+  const rb = rubricOf();
+  const tabs = [["edit", "编辑"], ["diff", "版本对比"], ["preview", "预览"]];
+  const body = rubricTab === "diff" ? rubricDiffView() : rubricTab === "preview" ? rubricPreviewView() : rubricEditView();
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>动态量规设计器</h1><span class="sub">' + rb.name + " · " + rb.scope +
+    " · 规范见 docs/rubric-console.md 第 37 节 · 校验谓词同后端 _validate_weights</span></div>" +
+    '<div class="card"><div class="tabs" style="padding:0 20px">' +
+    tabs.map(([k, label]) => '<button class="' + (rubricTab === k ? "active" : "") + '" data-tab="' + k + '">' + label + "</button>").join("") +
+    '</div><div style="padding:16px 20px 20px">' + body + "</div></div>";
+}
+
+/** 确认生效前把差异摊在弹窗里：这是风险时刻，不让教师再切页面比。 */
+function openRubricConfirm(versionNo) {
+  const v = versionOf(versionNo);
+  const act = activeVersion();
+  const rows = act ? diffRows(act, v) : [];
+  const changed = rows.filter((r) => r.kind !== "same");
+  showModal('' +
+    '<div class="modal-head"><h3>确认第 ' + v.version + " 版生效？</h3><button class=\"link-btn\" data-act=\"close-modal\">关闭</button></div>" +
+    '<div class="modal-body">' +
+    (act ? '<p class="secondary" style="margin:0 0 10px">确认后第 ' + act.version + " 版转为「已取代」，历史评阅结果锚定当时版本，不受影响。</p>" +
+      '<div class="wb-meta">' + diffSummary(rows) + "</div>" +
+      (changed.length ? '<div class="df-list">' + changed.map((r) => {
+        const [label, tone] = KIND_LABEL[r.kind];
+        return '<div class="df-row"><span class="tag tag-' + tone + '">' + label + "</span><span class=\"df-name\">" +
+          (r.n || r.o).name + "</span><span class=\"df-new\">" + (r.fields.length
+            ? r.fields.map((f) => f[0] + "：" + (f[3] === "checks" && f[1] !== "—" ? "− " : "") + f[1] + " → " +
+                (f[3] === "checks" && f[2] !== "—" ? "＋ " : "") + f[2]).join("；")
+            : (r.kind === "add" ? "新增 " + r.n.weight + " 分权重，满分 " + maxOf(v.total, r.n.weight)
+                                : "退出总分（原 " + maxOf(v.total, r.o.weight) + " 分）")) + "</span></div>";
+      }).join("") + "</div>" : '<p class="muted">与生效版本内容一致，只是重新编号。</p>')
+      : "<p class=\"secondary\" style=\"margin:0 0 10px\">该量规此前没有生效版本，确认后立即供 AI 预评与批阅使用。</p>") +
+    '<p class="wb-meta">总分 ' + v.total + " · 启用维度 " + v.dims.filter((d) => d.enabled).length + " 个 · 权重和 " +
+      money2(v.dims.filter((d) => d.enabled).reduce((a, d) => a + Number(d.weight), 0)) + "</p>" +
+    '<p class="prov-note">确认后该版本转为只读；要继续调整请再另存新草案。</p>' +
+    "</div>" +
+    '<div class="modal-foot"><button class="btn btn-ghost" data-act="close-modal">返回修改</button>' +
+    '<button class="btn btn-primary" data-rub-confirm="' + v.version + '">确认生效</button></div>');
+}
+
+function saveRubricDraft() {
+  const issues = rubricIssues(rubricDraft.dims);
+  if (issues.length) { toast("校验未通过：" + issues[0]); return; }
+  const s = load();
+  const no = latestNo() + 1;
+  s.teacher.rubric.versions.unshift({ version: no, status: "DRAFT", total: rubricDraft.total,
+    confirmedAt: null, baseVersion: rubricBase, dims: JSON.parse(JSON.stringify(rubricDraft.dims)) });
+  save(s);
+  rubricBase = no;
+  toast("已保存为第 " + no + " 版草案（生效版本未变）");
+  renderRubric();
+}
+
+/* 只重绘反馈区与派生满分，不重绘输入框：否则每敲一个字符就丢焦点。 */
+function syncRubricFeedback() {
+  if (!rubricDraft) return;
+  const bar = document.getElementById("wb-bar");
+  if (bar) bar.innerHTML = weightBarHtml(rubricDraft.dims);
+  const fb = document.getElementById("wb-feedback");
+  if (fb) fb.innerHTML = feedbackHtml(rubricDraft.dims, rubricDraft.total);
+  const issues = rubricIssues(rubricDraft.dims);
+  const box = document.getElementById("rb-issues");
+  if (box) box.innerHTML = issues.length ? '<ul class="rb-issues">' + issues.map((t) => "<li>" + t + "</li>").join("") + "</ul>" : "";
+  const save = document.getElementById("rub-save");
+  if (save) save.disabled = issues.length > 0;
+  const dup = document.getElementById("rb-dup");
+  const keys = rubricDraft.dims.map((d) => String(d.key).trim());
+  const dupKeys = Array.from(new Set(keys.filter((k, i) => keys.indexOf(k) !== i))).sort();
+  if (dup) { dup.hidden = !dupKeys.length; dup.textContent = dupKeys.length ? "key 重复：" + dupKeys.join("、") : ""; }
+  rubricDraft.dims.forEach((d, i) => {
+    const c = document.getElementById("rbmax-" + i);
+    if (c) c.textContent = d.enabled ? maxOf(rubricDraft.total, d.weight) : "—";
+    const row = document.querySelectorAll(".rb-row")[i];
+    if (row) row.classList.toggle("off", !d.enabled);
+    /* 逐行标错误态：只给全局提示，教师还得自己数哪一行撞了 key。 */
+    const keyInput = document.querySelectorAll('[data-rw="key"]')[i];
+    if (keyInput) keyInput.classList.toggle("rb-bad", dupKeys.indexOf(String(d.key).trim()) >= 0);
+  });
+}
+
+function nextFreeKey() {
+  let n = 1;
+  const used = rubricDraft.dims.map((d) => d.key);
+  while (used.indexOf("dim_" + n) >= 0) n += 1;
+  return "dim_" + n;
+}
+
+function rubricClick(e) {
+  /* 确认生效按钮嵌在版本胶囊里：先认它，否则 closest([data-rub-base]) 会把它吞成「切换工作副本」。 */
+  const launch = e.target.closest("[data-rub-confirmlaunch]");
+  if (launch) return openRubricConfirm(Number(launch.dataset.rubConfirmlaunch));
+  const base = e.target.closest("[data-rub-base]");
+  if (base) {
+    const v = versionOf(base.dataset.rubBase);
+    rubricBase = v.version;
+    rubricDraft = { total: v.total, dims: JSON.parse(JSON.stringify(v.dims)) };
+    rubricCheckRow = null;
+    toast("已基于第 " + v.version + " 版（" + VER_LABEL[v.status] + "）复制到工作副本");
+    return renderRubric();
+  }
+  const doConfirm = e.target.closest("[data-rub-confirm]");
+  if (doConfirm) {
+    const s = load();
+    const no = Number(doConfirm.dataset.rubConfirm);
+    s.teacher.rubric.versions.forEach((v) => {
+      if (v.status === "ACTIVE") v.status = "SUPERSEDED";
+      if (v.version === no) { v.status = "ACTIVE"; v.confirmedAt = new Date().toTimeString().slice(0, 5); }
+    });
+    save(s);
+    closeModal();
+    toast("第 " + no + " 版已生效，可用于 AI 预评与批阅");
+    return renderRubric();
+  }
+  const en = e.target.closest("[data-rub-enable]");
+  if (en) { rubricDraft.dims[Number(en.dataset.rubEnable)].enabled = en.checked; return renderRubric(); }
+  const req = e.target.closest("[data-rub-req]");
+  if (req) {
+    const [i, j] = req.dataset.rubReq.split(":").map(Number);
+    rubricDraft.dims[i].checks[j].required = req.checked;
+    return renderRubric();
+  }
+  const del = e.target.closest("[data-rub-del]");
+  if (del) { rubricDraft.dims.splice(Number(del.dataset.rubDel), 1); rubricCheckRow = null; return renderRubric(); }
+  const add = e.target.closest("[data-rub-add]");
+  if (add) {
+    rubricDraft.dims.push({ key: nextFreeKey(), name: "新维度", desc: "", weight: "0.00", enabled: true, checks: [] });
+    return renderRubric();
+  }
+  const def = e.target.closest("[data-rub-default]");
+  if (def) { rubricDraft.dims = JSON.parse(JSON.stringify(DEFAULT_DIMS)); rubricCheckRow = null; toast("已载入默认五维（25 / 25 / 20 / 15 / 15）"); return renderRubric(); }
+  const ck = e.target.closest("[data-rub-checks]");
+  if (ck) { const i = Number(ck.dataset.rubChecks); rubricCheckRow = rubricCheckRow === i ? null : i; return renderRubric(); }
+  const cck = e.target.closest("[data-rub-closeck]");
+  if (cck) { rubricCheckRow = null; return renderRubric(); }
+  const ack = e.target.closest("[data-rub-addck]");
+  if (ack) {
+    const el = document.getElementById("newck");
+    const name = el ? el.value.trim() : "";
+    if (!name) { toast("检查项名称不能为空"); return true; }
+    rubricDraft.dims[Number(ack.dataset.rubAddck)].checks.push({ name, sev: "次要", required: true });
+    return renderRubric();
+  }
+  const dck = e.target.closest("[data-rub-delck]");
+  if (dck) { const [i, j] = dck.dataset.rubDelck.split(":").map(Number); rubricDraft.dims[i].checks.splice(j, 1); return renderRubric(); }
+  const sev = e.target.closest("[data-rub-sev]");
+  if (sev) {
+    const [i, j] = sev.dataset.rubSev.split(":").map(Number);
+    const c = rubricDraft.dims[i].checks[j];
+    c.sev = SEV_CYCLE[(SEV_CYCLE.indexOf(c.sev) + 1) % SEV_CYCLE.length];
+    return renderRubric();
+  }
+  const saveBtn = e.target.closest("[data-rub-save]");
+  if (saveBtn) return saveRubricDraft();
+  return null;
+}
+
+document.addEventListener("input", (e) => {
+  const f = e.target.closest("[data-rw]");
+  if (!f || !rubricDraft) return;
+  const k = f.dataset.rw;
+  if (k === "total") { rubricDraft.total = String(Number(f.value) || 100); return syncRubricFeedback(); }
+  const d = rubricDraft.dims[Number(f.dataset.i)];
+  if (!d) return;
+  if (k === "weight") d.weight = (Number(f.value) || 0).toFixed(2);
+  if (k === "name") d.name = f.value;
+  if (k === "key") d.key = f.value;
+  syncRubricFeedback();
+});
+
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest("[data-rub-diffsel]");
+  if (!sel) return;
+  if (sel.dataset.rubDiffsel === "from") diffFrom = Number(sel.value);
+  else diffTo = Number(sel.value);
+  renderRubric();
+});
+
+/* ---------------- 任务配置（#38） ---------------- */
+const TASK_FIELD_KINDS = ["PURPOSE", "PRINCIPLE", "OPERATION_REQUIREMENTS", "KEY_PARAMETERS", "DATA_RECORDING", "REPORT_REQUIREMENTS"];
+const TASK_FIELD_LABEL = { PURPOSE: "实验目的", PRINCIPLE: "实验原理", OPERATION_REQUIREMENTS: "操作要求", KEY_PARAMETERS: "关键参数", DATA_RECORDING: "数据记录", REPORT_REQUIREMENTS: "报告规范" };
+const TASK_STATUS_TONE = { PRESENT: "purple", MISSING: "warning", UNCERTAIN: "red" };
+const TASK_STATUS_LABEL = { PRESENT: "AI 生成 · 未确认", MISSING: "材料缺失", UNCERTAIN: "存疑待定" };
+
+let taskSelectedExp = null;
+
+function renderTaskList() {
+  const exps = load().teacher.experiments || [];
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>实验任务配置</h1><span class="sub">任务理解草案审核 · 模板确认 · 下发闸门</span></div>' +
+    '<div class="card"><div class="tc-list">' +
+    exps.map((e) =>
+      '<div class="tc-row' + (e.id === taskSelectedExp ? " cur" : "") + '" data-tc-exp="' + e.id + '">' +
+      '<div><b>' + e.name + '</b></div>' +
+      '<div><span class="tag tag-' + (e.draftStatus === "CONFIRMED" ? "success" : "neutral") + '">' +
+      (e.draftStatus === "CONFIRMED" ? "已确认" : "草案") + '</span>' +
+      (e.hasTemplate ? ' <span class="tag tag-green">模板就绪</span>' : ' <span class="tag tag-neutral">无模板</span>') +
+      (e.confirmedAt ? ' <span class="muted">确认于 ' + e.confirmedAt + '</span>' : '') +
+      '</div></div>').join("") +
+    '</div></div>';
+}
+
+function renderTaskDetail(expId) {
+  const exp = (load().teacher.experiments || []).find((e) => e.id === Number(expId));
+  if (!exp) { app.innerHTML = '<p class="muted">实验不存在。</p>'; return; }
+  const draft = exp.draft;
+  const locked = exp.draftStatus === "CONFIRMED";
+  const body = locked ? renderTaskLocked(exp) : renderTaskDraft(exp, draft);
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>' + exp.name + '</h1><span class="sub">任务理解草案 · ' + (locked ? "已确认 · 只读" : "草案 · 可编辑") + '</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px">' + body + '</div></div>';
+}
+
+function renderTaskLocked(exp) {
+  return '<div class="tc-locked"><h3>草案已确认</h3><p>确认于 ' + exp.confirmedAt + '。已确认草案不允许再次编辑（契约 409 EXPERIMENT_DRAFT_LOCKED）。</p>' +
+    '<p class="muted">要调整请基于当前版本新建草案（#38 后续迭代）。</p></div>';
+}
+
+function renderTaskDraft(exp, draft) {
+  if (!draft) return '<p class="muted">暂无草案。点击「AI 生成草案」发起理解作业（依赖 #11 文档解析）。</p>' +
+    '<button class="btn btn-ghost" disabled>AI 生成草案 <span class="muted">（依赖 #11）</span></button>';
+  const cards = draft.fields.map((f) => renderFieldCard(f)).join("");
+  const unresolved = draft.fields.filter((f) => f.status !== "PRESENT" || f.uncertaintyReason);
+  return '<div class="tc-head"><button class="btn btn-ghost" disabled>AI 生成草案 <span class="muted">（依赖 #11 文档解析，未交付）</span></button>' +
+    '<span class="muted">草案来源：' + draft.source + ' · 创建于 ' + draft.createdAt + '</span></div>' +
+    '<div class="tc-cards">' + cards + '</div>' +
+    '<div class="tc-foot"><button class="btn btn-primary" data-tc-confirm="' + exp.id + '">确认草案</button>' +
+    (unresolved.length ? '<span class="muted" style="margin-left:12px">有 ' + unresolved.length + ' 个未决字段，确认时需显式允许</span>' : '') + '</div>';
+}
+
+function renderFieldCard(f) {
+  const tone = TASK_STATUS_TONE[f.status];
+  const label = TASK_FIELD_LABEL[f.kind];
+  const revised = f.revised ? '<span class="tag tag-green">教师为准</span>' : '';
+  const confidence = f.confidence != null ? '<span class="muted" style="font-size:12px">置信度 ' + Math.round(f.confidence * 100) + '%</span>' : '';
+  const content = f.content ? '<p>' + f.content + '</p>' : '<p class="muted">（无内容）</p>';
+  const evidence = f.evidence && f.evidence.length ? '<div class="tc-evidence"><b>证据：</b>' + f.evidence.map((e) => '<div><span class="muted">' + e.block + '：</span>' + e.text + '</div>').join("") + '</div>' : '';
+  const uncertain = f.uncertaintyReason ? '<div class="tc-uncertain"><b>存疑原因：</b>' + f.uncertaintyReason + '</div>' : '';
+  return '<div class="tc-card tc-' + tone + '"><div class="tc-card-head"><b>' + label + '</b> <span class="tag tag-' + tone + '">' + TASK_STATUS_LABEL[f.status] + '</span>' + revised + confidence + '</div>' +
+    content + evidence + uncertain + '</div>';
+}
+
+function openTaskConfirmModal(expId) {
+  const exp = (load().teacher.experiments || []).find((e) => e.id === Number(expId));
+  if (!exp || !exp.draft) return;
+  const unresolved = exp.draft.fields.filter((f) => f.status !== "PRESENT");
+  const hasUncertain = unresolved.some((f) => f.status === "UNCERTAIN");
+  const body = unresolved.length
+    ? '<p>以下字段未决：</p><ul>' + unresolved.map((f) => '<li><b>' + TASK_FIELD_LABEL[f.kind] + '</b>：' + TASK_STATUS_LABEL[f.status] + (f.uncertaintyReason ? ' · ' + f.uncertaintyReason : '') + '</li>').join("") + '</ul>' +
+      '<p>两条出路：</p><ul><li><b>修订后再确认</b>：回去补齐/裁决，字段转为 PRESENT 即可正常确认。</li>' +
+      '<li><b>显式允许未决</b>：教师签字行为，请求体带 <code>allow_unresolved_uncertainties=true</code>。</li></ul>'
+    : '<p>全部字段已就绪，确认后将固化报告模板。</p>';
+  showModal('' +
+    '<div class="modal-head"><h3>确认任务草案？</h3><button class="link-btn" data-act="close-modal">关闭</button></div>' +
+    '<div class="modal-body">' + body +
+    (hasUncertain ? '<p class="prov-note">确认后草案与模板同步变为 CONFIRMED，历史版本标记为 SUPERSEDED。</p>' : '') +
+    '</div>' +
+    '<div class="modal-foot"><button class="btn btn-ghost" data-act="close-modal">返回修订</button>' +
+    (unresolved.length ? '<button class="btn btn-warning" data-tc-confirm-force="' + expId + '">显式允许未决并确认</button>' : '<button class="btn btn-primary" data-tc-confirm-done="' + expId + '">确认</button>') + '</div>');
+}
+
+function taskClick(e) {
+  const row = e.target.closest("[data-tc-exp]");
+  if (row) { taskSelectedExp = Number(row.dataset.tcExp); location.hash = "#tasks?id=" + taskSelectedExp; return true; }
+  const confirmBtn = e.target.closest("[data-tc-confirm]");
+  if (confirmBtn) { openTaskConfirmModal(confirmBtn.dataset.tcConfirm); return true; }
+  const forceBtn = e.target.closest("[data-tc-confirm-force]");
+  if (forceBtn) {
+    const exp = (load().teacher.experiments || []).find((x) => x.id === Number(forceBtn.dataset.tcConfirmForce));
+    if (exp) { exp.draftStatus = "CONFIRMED"; exp.confirmedAt = new Date().toTimeString().slice(0, 5); save(load()); closeModal(); toast("草案已确认（显式允许未决）"); renderTaskDetail(exp.id); }
+    return true;
+  }
+  const doneBtn = e.target.closest("[data-tc-confirm-done]");
+  if (doneBtn) {
+    const exp = (load().teacher.experiments || []).find((x) => x.id === Number(doneBtn.dataset.tcConfirmDone));
+    if (exp) { exp.draftStatus = "CONFIRMED"; exp.confirmedAt = new Date().toTimeString().slice(0, 5); save(load()); closeModal(); toast("草案已确认"); renderTaskDetail(exp.id); }
+    return true;
+  }
+  return false;
+}
+
+function renderTasks() {
+  const h = location.hash;
+  const m = h.match(/id=(\d+)/);
+  if (m) { taskSelectedExp = Number(m[1]); renderTaskDetail(taskSelectedExp); }
+  else { taskSelectedExp = null; renderTaskList(); }
+}
+
+/* ---------------- 提交管理（#39） ---------------- */
+const SUB_TABS = ["gaps", "anomalies", "pending", "all"];
+const SUB_TAB_LABEL = { gaps: "未提交", anomalies: "异常", pending: "待复核", all: "全部" };
+let subTab = "gaps";
+let subSelectedExp = 5;
+
+function getSubData(expId) {
+  return (load().teacher.submissions || {})[expId] || { roster: [], anomalies: [] };
+}
+
+function renderSubmissions() {
+  const data = getSubData(subSelectedExp);
+  const gaps = data.roster.filter((s) => !s.status || s.status === "DRAFT" || s.status === "RETURNED" || s.status === "WITHDRAWN");
+  const anomalies = data.anomalies.filter((a) => a.status === "OPEN");
+  const pending = data.roster.filter((s) => s.status === "SUBMITTED");
+  const all = data.roster;
+  const rows = subTab === "gaps" ? gaps : subTab === "anomalies" ? anomalies : subTab === "pending" ? pending : all;
+  const body = subTab === "anomalies" ? renderAnomalyRows(rows) : renderRosterRows(rows, subTab);
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>提交管理</h1><span class="sub">实验 05 · 共射放大电路</span></div>' +
+    '<div class="card"><div class="tabs" style="padding:0 20px">' +
+    SUB_TABS.map((k) => '<button class="' + (subTab === k ? "active" : "") + '" data-sub-tab="' + k + '">' + SUB_TAB_LABEL[k] +
+      (k === "gaps" ? ' ' + gaps.length : k === "anomalies" ? ' ' + anomalies.length : k === "pending" ? ' ' + pending.length : '') + "</button>").join("") +
+    '</div><div style="padding:16px 20px 20px">' +
+    (rows.length ? '<table class="sub-table">' + body + '</table>' : '<p class="muted">无数据。</p>') +
+    '</div></div>';
+}
+
+function renderRosterRows(rows, tab) {
+  const head = '<tr><th>学号</th><th>姓名</th><th>状态</th><th>时间</th><th></th></tr>';
+  const body = rows.map((s) => {
+    const statusLabel = !s.status ? "从未创建" : s.status === "DRAFT" ? "草稿未提交" : s.status === "RETURNED" ? "退回未重交" : s.status === "WITHDRAWN" ? "已撤回" : "已提交";
+    const tone = !s.status || s.status === "DRAFT" ? "neutral" : s.status === "RETURNED" || s.status === "WITHDRAWN" ? "warning" : "success";
+    const time = s.submittedAt || s.returnedAt || s.lastSaved || s.withdrawnAt || "—";
+    return '<tr><td>' + s.studentNo + '</td><td>' + s.name + '</td><td><span class="tag tag-' + tone + '">' + statusLabel + '</span></td><td>' + time + '</td><td><button class="btn btn-ghost btn-sm" data-sub-view="' + s.studentId + '">查看</button></td></tr>';
+  }).join("");
+  return head + body;
+}
+
+function renderAnomalyRows(rows) {
+  const head = '<tr><th>类型</th><th>学生</th><th>说明</th><th>时间</th><th></th></tr>';
+  const body = rows.map((a) => {
+    const student = (getSubData(subSelectedExp).roster.find((s) => s.studentId === a.studentId) || {}).name || a.studentId;
+    const kindLabel = a.kind === "DUPLICATE_SUBMISSION" ? "重复提交" : "解析失败";
+    return '<tr><td><span class="tag tag-red">' + kindLabel + '</span></td><td>' + student + '</td><td>' + a.message + '</td><td>' + a.createdAt + '</td><td><button class="btn btn-ghost btn-sm" data-sub-resolve="' + a.id + '">标记已处理</button></td></tr>';
+  }).join("");
+  return head + body;
+}
+
+function subClick(e) {
+  const tab = e.target.closest("[data-sub-tab]");
+  if (tab) { subTab = tab.dataset.subTab; return renderSubmissions(); }
+  const resolve = e.target.closest("[data-sub-resolve]");
+  if (resolve) {
+    const id = resolve.dataset.subResolve;
+    const data = getSubData(subSelectedExp);
+    const a = data.anomalies.find((x) => x.id === id);
+    if (a) { a.status = "RESOLVED"; save(load()); toast("异常已标记为已处理"); renderSubmissions(); }
+    return true;
+  }
+  return false;
+}
+
+/* ---------------- 成绩反馈与分析（#40/#25/#30） ---------------- */
+function renderGradeFeedback(studentId) {
+  const g = (load().grades.student || {})[studentId];
+  if (!g) { app.innerHTML = '<p class="muted">成绩未发布。</p>'; return; }
+  const dimRows = g.dimensions.map((d) =>
+    '<div class="gf-dim"><div><b>' + d.name + '</b> <span class="muted">权重 ' + d.weight + '%</span></div>' +
+    '<div class="gf-score"><span class="gf-bar" style="width:' + (d.score / d.maxScore * 100) + '%"></span>' +
+    '<span>' + d.score + ' / ' + d.maxScore + '</span></div></div>').join("");
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>成绩反馈</h1><span class="sub">' + g.experimentName + ' · 发布于 ' + g.releasedAt + '</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px">' +
+    '<div class="gf-total"><b>总分</b> <span class="gf-total-score">' + g.totalScore + ' / ' + g.maxScore + '</span></div>' +
+    '<div class="gf-dims">' + dimRows + '</div>' +
+    (g.teacherComment ? '<div class="gf-comment"><b>教师评语：</b>' + g.teacherComment + '</div>' : '') +
+    '<p class="muted" style="margin-top:20px;font-size:12px">AI 建议分与置信度不向学生展示（#41 §4.1）。</p>' +
+    '</div></div>';
+}
+
+function renderAnalytics(expId) {
+  const a = (load().grades.analytics || {})[expId];
+  if (!a) { app.innerHTML = '<p class="muted">无分析数据。</p>'; return; }
+  const distBars = Object.entries(a.distribution).map(([range, count]) =>
+    '<div class="ga-bar-row"><span class="ga-range">' + range + '</span>' +
+    '<div class="ga-bar-bg"><div class="ga-bar" style="width:' + (count / a.totalStudents * 100) + '%"></div></div>' +
+    '<span class="ga-count">' + count + '</span></div>').join("");
+  const dimBars = a.dimensionAvg.map((d) =>
+    '<div class="ga-dim-row"><span>' + d.name + '</span>' +
+    '<div class="ga-bar-bg"><div class="ga-bar" style="width:' + (d.avg / d.max * 100) + '%"></div></div>' +
+    '<span>' + d.avg.toFixed(1) + ' / ' + d.max + '</span></div>').join("");
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>教学分析</h1><span class="sub">' + a.experimentName + '</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px">' +
+    '<div class="ga-summary"><div><b>提交率</b> ' + a.submitted + ' / ' + a.totalStudents + '（' + Math.round(a.submitted / a.totalStudents * 100) + '%）</div>' +
+    '<div><b>平均分</b> ' + a.avgScore.toFixed(1) + '</div><div><b>中位数</b> ' + a.medianScore + '</div></div>' +
+    '<h3>分数分布</h3><div class="ga-dist">' + distBars + '</div>' +
+    '<h3>维度平均</h3><div class="ga-dims">' + dimBars + '</div>' +
+    '</div></div>';
+}
+
+function renderGrades() {
+  const h = location.hash;
+  if (h.includes("student=")) { const m = h.match(/student=(\w+)/); if (m) return renderGradeFeedback(m[1]); }
+  if (h.includes("exp=")) { const m = h.match(/exp=(\d+)/); if (m) return renderAnalytics(Number(m[1])); }
+  app.innerHTML = '' +
+    '<div class="page-head"><h1>成绩与分析</h1><span class="sub">学生反馈 · 教学分析</span></div>' +
+    '<div class="card"><div style="padding:16px 20px 20px;display:flex;gap:12px;flex-wrap:wrap">' +
+    '<button class="btn btn-ghost" data-ga-student="linxiao">学生反馈示例（林晓）</button>' +
+    '<button class="btn btn-ghost" data-ga-exp="5">教学分析示例（实验 05）</button>' +
+    '</div></div>';
+}
+
+function gradeClick(e) {
+  const s = e.target.closest("[data-ga-student]");
+  if (s) { location.hash = "#grades?student=" + s.dataset.gaStudent; return true; }
+  const exp = e.target.closest("[data-ga-exp]");
+  if (exp) { location.hash = "#grades?exp=" + exp.dataset.gaExp; return true; }
+  return false;
+}
+
 /* ---------------- 交互 ---------------- */
-function locate() {
-  const t = document.getElementById("sec-wave");
-  if (!t) return;
-  t.scrollIntoView({ behavior: "smooth", block: "center" });
-  t.classList.add("lit");
-  document.getElementById("back-score").classList.add("show");
-  setTimeout(() => t.classList.remove("lit"), 2400);
-}
-function scrollScore() {
-  const cards = document.querySelectorAll(".panel-card");
-  const target = cards[cards.length - 1];
-  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-  document.getElementById("back-score").classList.remove("show");
-}
 function currentId() { return (location.hash.match(/id=([^&]+)/) || [])[1]; }
 
 function persistDraft(mutate) {
@@ -223,16 +1075,37 @@ function persistDraft(mutate) {
 
 document.addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab]");
-  if (tab) { queueTab = tab.dataset.tab; return renderQueue(); }
+  if (tab) {
+    if ((location.hash || "").startsWith("#states")) { stateTab = tab.dataset.tab; return renderStates(); }
+    if ((location.hash || "").startsWith("#rubric")) { rubricTab = tab.dataset.tab; return renderRubric(); }
+    queueTab = tab.dataset.tab; return renderQueue();
+  }
+  const jump = e.target.closest("[data-jump]");
+  if (jump) { location.hash = "#review?id=" + jump.dataset.jump; return; }
+  const anchor = e.target.closest("[data-anchor]");
+  if (anchor) {
+    pendingAnchor = anchor.dataset.anchor;
+    if (!currentId()) location.hash = "#review?id=linxiao";
+    route();
+    return;
+  }
   const rv = e.target.closest("[data-review]");
   if (rv) { location.hash = "#review?id=" + rv.dataset.review; return; }
   if (e.target.closest("[data-go-queue]")) { location.hash = "#queue"; if (location.hash === "#queue") route(); return; }
   const rat = e.target.closest("[data-rationale]");
   if (rat) { const n = document.getElementById("rat-" + rat.dataset.rationale); if (n) n.hidden = !n.hidden; return; }
+  const rub = rubricClick(e);
+  if (rub) return;
+  const tc = taskClick(e);
+  if (tc) return;
+  const sc = subClick(e);
+  if (sc) return;
+  const gc = gradeClick(e);
+  if (gc) return;
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
-  if (a === "locate") return locate();
+  if (a === "focus-toggle") { focusMode = !focusMode; return renderReview(currentId()); }
   if (a === "save-draft") { persistDraft(() => {}); toast("草稿已保存"); return renderReview(currentId()); }
   if (a === "publish") return openPublish();
   const dim = act.dataset.dim;
@@ -264,7 +1137,6 @@ document.addEventListener("click", (e) => {
   if (a === "confirm-publish") return doPublish();
   if (a === "close-modal") return closeModal();
 });
-document.getElementById("back-score").addEventListener("click", scrollScore);
 
 /* 发布弹窗 */
 function openPublish() {
@@ -323,10 +1195,27 @@ function closeModal() { const ov = document.querySelector(".overlay"); if (ov) o
 
 function route() {
   const h = (location.hash || "#queue").slice(1);
-  document.getElementById("back-score").classList.remove("show");
-  const reviewing = h.startsWith("review");
-  if (reviewing) return renderReview(currentId());
+  if (h.startsWith("states")) return renderStates();
+  if (h.startsWith("rubric")) return renderRubric();
+  if (h.startsWith("tasks")) return renderTasks();
+  if (h.startsWith("submissions")) return renderSubmissions();
+  if (h.startsWith("grades")) return renderGrades();
+  if (h.startsWith("review")) { renderReview(currentId()); return jumpToAnchor(); }
   renderQueue();
+}
+/* 状态语言页的「定位」入口：跳到 linxiao 的复核屏并点亮对应锚点（§5 证据定位口径）。 */
+function jumpToAnchor() {
+  if (!pendingAnchor) return;
+  const t = document.getElementById(pendingAnchor);
+  pendingAnchor = null;
+  if (!t) return;
+  t.scrollIntoView({ behavior: "smooth", block: "center" });
+  t.classList.add("lit");
+  /* 回执（#36 §36.2 第四步）：原型锚点只到小节，文案就只写到小节，不编造块级目标。
+     回到评分处不另给浮钮：两侧栏已吸顶，评分面板始终在场（§36.1）。 */
+  const rc = document.getElementById("loc-receipt");
+  if (rc) { rc.textContent = "定位：" + t.textContent.trim() + "（证据所在小节）"; rc.classList.add("show"); }
+  setTimeout(() => t.classList.remove("lit"), 2400);
 }
 window.addEventListener("hashchange", route);
 route();

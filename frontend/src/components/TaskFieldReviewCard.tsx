@@ -1,20 +1,21 @@
 import { useState } from "react";
 import { Button, Space, Typography } from "antd";
 import type { TaskDraftFieldRead } from "@/api/modules/taskDrafts";
+import { TASK_FIELD_LABEL, TASK_FIELD_STATUS_LABEL } from "@/features/taskDraft";
 import {
-  fieldOriginLabel,
+  PROVENANCE_LABEL,
+  fieldStatusTone,
   formatConfidence,
-  TASK_FIELD_LABEL,
-  TASK_FIELD_STATUS_LABEL,
-} from "@/features/taskDraft";
+  provenanceOf,
+} from "@/features/aiState";
 import { tokens } from "@/design/tokens";
 import StatusTag from "@/components/StatusTag";
 import type { StatusTone } from "@/components/StatusTag";
 
 /**
- * 六字段审核卡（#26，视觉规范 ai-visual-language.md 第 1 节）：
- * AI 草案＝加工紫虚线「AI 生成 · 未确认」；教师修订＝成功绿实线「教师为准」；
- * MISSING/UNCERTAIN 的色由状态标签承担（琥珀/红），卡体边框仍随来源。
+ * 六字段审核卡（#26，视觉规范 docs/ai-visual-language.md 第 1、2 节）：
+ * L1 来源决定卡体——AI 草案＝品牌紫虚线「AI 生成 · 未确认」，教师修订＝成功绿实线「教师为准」；
+ * L3 状态只进标签（MISSING 琥珀、UNCERTAIN 红、PRESENT 随来源），不再给卡体上色。
  * confidence 只作小字辅助，不换算成分数。
  */
 
@@ -27,24 +28,11 @@ interface Props {
   onEdit: (field: TaskDraftFieldRead) => void;
 }
 
-/** 状态标签色：PRESENT 随来源、MISSING 琥珀、UNCERTAIN 红。 */
-function statusTone(field: TaskDraftFieldRead): StatusTone {
-  if (field.status === "MISSING") return "warning";
-  if (field.status === "UNCERTAIN") return "error";
-  return "success";
-}
-
 export default function TaskFieldReviewCard({ field, edited, locked, onEdit }: Props) {
   const [expanded, setExpanded] = useState(false);
-  const origin = edited ? "teacher" : "ai";
-  const accent =
-    origin === "teacher"
-      ? tokens.color.status.success.fg
-      : field.status === "MISSING"
-        ? tokens.color.status.warning.fg
-        : field.status === "UNCERTAIN"
-          ? tokens.color.status.error.fg
-          : tokens.color.brand.primary;
+  const origin = provenanceOf(edited);
+  const accent = origin === "teacher" ? tokens.color.status.success.fg : tokens.color.brand.primary;
+  const tone: StatusTone = fieldStatusTone(field.status, origin);
 
   return (
     <div
@@ -64,14 +52,14 @@ export default function TaskFieldReviewCard({ field, edited, locked, onEdit }: P
             <Typography.Text strong style={{ color: accent }}>
               {TASK_FIELD_LABEL[field.field_kind]}
             </Typography.Text>
-            <StatusTag tone={statusTone(field)}>{TASK_FIELD_STATUS_LABEL[field.status]}</StatusTag>
+            <StatusTag tone={tone}>{TASK_FIELD_STATUS_LABEL[field.status]}</StatusTag>
             <Typography.Text
               style={{
                 fontSize: 12,
                 color: origin === "teacher" ? tokens.color.status.success.fg : tokens.color.brand.primarySoftText,
               }}
             >
-              {fieldOriginLabel(edited)}
+              {PROVENANCE_LABEL[origin]}
             </Typography.Text>
           </Space>
           {!locked ? (

@@ -9,7 +9,6 @@ import {
   gateReasonText,
   isFocusRow,
   needsReason,
-  uncertaintyCodeLabel,
 } from "@/features/review";
 import type { DimensionScoreRead } from "@/api/modules/aiReviews";
 
@@ -141,13 +140,5 @@ describe("gate 文案与确认自检", () => {
       unresolved_high_count: 0,
     });
     expect(blockers).toEqual([]);
-  });
-});
-
-describe("uncertaintyCodeLabel", () => {
-  it("九个封闭 code 有中文，词表外原样", () => {
-    expect(uncertaintyCodeLabel("DATA_CONTRADICTION")).toBe("数据矛盾");
-    expect(uncertaintyCodeLabel("LOW_CONFIDENCE")).toBe("把握不足");
-    expect(uncertaintyCodeLabel("FUTURE_CODE")).toBe("FUTURE_CODE");
   });
 });

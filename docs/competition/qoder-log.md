@@ -281,3 +281,49 @@ Qoder 实际工作：
 - 验证：CDP 真实点击全断言通过（四态转换、编号 1/2/3 重排与回退、门槛 4/4、提交闭环、1440 无溢出、最小字号 12、三端零异常）；9 张 issue-35 截图；issue-34 四张截图在最终代码重生成。
 
 Commit / PR：用户确认 #35 单独分支提交+推送+建 PR（同 #34 先例，解除 #23 阻塞）；提交 `d4ede52`（feat/content-blocks），PR #69（base main，叠在 #67 上）；备份 stash `eelab-34-pre-desktop-only-sync-20261114` 经确认删除。
+
+### 18. AI 建议 / 教师确认 / 不确定性状态视觉语言（issue #41，2026-11-16）
+
+用户决策：
+
+- 核查远程进度后确认「前后端都完成」不成立：后端主线收口、B 线已合并，但 C 线 6 条设计规范未交付、#25/#30 缺页面。用户要求把成员 C 名下 8 条全部做完。
+- #36–#39 的原型/规范与已合并的教师端实现（#26–#29）冲突时：**以设计规范为准，顺手把前端改到符合规范**。
+- 节奏：按依赖顺序连续做完，每条一个 commit，最后一次性汇报；推送与 PR 等汇报后再确认。
+- 原型图标方案二选一时选 1：原型自带内联 SVG，规范登记「以 #33 图标资产为准」，不抽公共图标模块。
+
+Qoder 实际工作：
+
+- 补齐被四处引用却不存在的事实源 `docs/ai-visual-language.md`：一句话规则 + 五层语义（L1 来源 / L2 判断 / L3 处置 / L4 证据 / L5 留痕）+ 色彩与非色彩通道表和 4 条禁则 + 封闭词表（verdict 两态、九 `code` 的图标/默认严重度/操作入口/定位口径、severity 三档、status 三态）+ 数字口径 + 证据标识 + 修改留痕与发布边界 + 无障碍 + 落点与偏差登记 + 验收对照。
+- 前端唯一词表 `features/aiState.ts`：`AI_DISCLAIMER` / `AI_DRAFT_DISCLAIMER`、`VERDICT_NHR_LABEL`、`AI_TOTAL_WITHHELD_LABEL`、来源 `provenanceOf`、九 code 标签与图标、severity tone/label/icon、处置态标签、`fieldStatusTone`、`formatConfidence`、证据 kind/source 文案（从 `review.ts`、`taskDraft.ts` 迁入并删除重复映射与死代码 `TASK_FIELD_STATUS_TONE`）。
+- 新组件 `components/AiStateTag.tsx`（`UncertaintyTags`）：严重度标签 + code 图标与文案 + 处置态 + 处置人/时间留痕；`TeacherReviewDetailPage` 疑点区、AI 维度行 NHR、AI 建议总分三态、`缺引用`、置信度小字全部改走词表；`TeacherHome` 队列计数标签与 AI 预评列同步；`TaskFieldReviewCard` 的来源用容器、处置用标签按规范归位。
+- mock 补一条 `OVERRIDDEN` 中危疑点（`CRITERIA_AMBIGUOUS`），使「已改判」留痕有真实数据可演示。
+- 原型 `teacher.html` 新增 `#states` 状态语言三屏（五层与色彩 / 九 code / 数字与留痕），`app.css` 加 `.prov-ai` / `.prov-teacher` / `.unc-*` / `.ev-chip` / `.matrix` / `.tag-processing`；九 code 图标由 ASCII 字形换成内联 SVG 路径；疑点「定位」入口跳回 linxiao 复核屏并点亮锚点。
+- 修掉规范定稿时发现的偏差：教师为准由琥珀改成功绿、`ACCEPTED`/`OVERRIDDEN` 分流为 success/processing、置信度统一百分比取整、`ConflictOutlined`（v6 未导出）改 `DiffOutlined`、`PRESENT` 不再固定绿、批阅页 4 处 `#eef0f2` 硬编码换成 `var(--eelab-color-neutral-border-subtle)`。
+- 验证：`npx tsc --noEmit` 无输出；`npx vitest run` 33 文件 294 测试全通过（含新增 `features/aiState.test.ts` 9 条词表与禁则守卫）；浏览器实测 `/teacher/reviews/307`（高危未处置 + 已采信 + 已改判留痕）、`/teacher/reviews/308`（NHR 不给总分 + 缺引用）与原型 `#states` 三屏，控制台无异常；5 张 issue-41 截图。
+
+Commit / PR：#41 单条 commit 落在本地分支 `feat/role-c-design`；推送与 PR 待 8 条全部完成后统一确认。
+
+### 19. 批阅工作台布局与证据定位（issue #36，2026-11-16）
+
+用户决策：
+
+- 沿用上一轮三条约束：以设计规范为准并顺手把前端改到符合规范、按依赖顺序连续做完、每条一个 commit 最后统一汇报。
+
+Qoder 实际工作：
+
+- 先核对本屏已有的事实源：`docs/review-workbench.md` 是 B 线 #29 的实现记录（commit `6458674`），不是空白文件。**Qoder 初次误以 Write 整体覆盖了它**，随即用 `git show 6458674:docs/review-workbench.md` 恢复原文，改为在文末追加「补充：布局、滚动与定位动线（issue #36）」章节（36.1–36.7），并把原文两处「双向交叉引用归 #36」改写为 #36 的收敛结论。B 线记录未丢失，本条如实登记该失误。
+- 规范定稿：36.1 三栏宽度与滚动（6/11/7、`SIDE_COL` 口径、窄屏堆叠顺序正文→教师决定→AI 预评）；36.2 定位四步（徽标→滚动→点亮 2.4s→回执），定稿为**单向**定位，上下文由吸顶面板保证，不做反向跳转；36.3 疑点区块字段；36.4 聚焦模式（视图过滤不改判定、折叠必须报数、两层口径不同且界面必须说清）；36.5 五步动线表；36.6 落点与偏差；36.7 验收对照。
+- 前端 `TeacherReviewDetailPage.tsx`：左右两栏包 `SIDE_COL`（sticky + 栏内独立滚动），页面顶部加 antd `Steps` 复核动线（`FLOW_STEPS` 五步，当前步由 `stale / 未处置高危 / 未给分维度 / 闸门 / 已确认` 真实状态推导，不靠手点）。
+- 原型 `teacher.html`：新增疑点区块 `UNC_BY_REPORT`（沿用 #41 九 code、严重度、置信度、处置态与锚点）、AI 卡「聚焦疑点」开关、`.flow` 五步条、队列「重点复核」页签；`data-anchor` 定位改为已在复核屏则原地点亮、否则跳转后点亮（`jumpToAnchor()`），并删除死函数 `locate()`；`app.css` 加 `.flow`（完成用 success、当前用主色反白）与 `.loc-receipt`。
+- 规范定稿后自查出的四处偏差，均已改到与文档一致：① 原型正文卡缺 36.2 第四步「回执」，补 `loc-receipt`（文案只写到小节，不编造块级目标）；② 原型队列「AI 预评」列实际显示的是「待确认/已确认」（我的批阅态），与列名不符，改为按 #41 §4.1 给 `AI 建议 N / 100` 或「待人工判断」；③ 聚焦开关的说明文案写「口径同队列『重点复核』」属过度声明——详情聚焦含已处置与低危疑点维度，队列 FOCUS 只按未处置高/中或待人工判断，改为写明两者口径不同；④ 原型同时存在吸顶面板与右下角「↑ 返回评分处」浮钮，违反 36.2「两种做法取其一」，按前端同口径保留吸顶、删除浮钮及其 CSS 与 `scrollScore()`。
+- `.report-body h3:first-child` 选择器在插入回执条后不再命中首个小节标题（会把标题挤下去），改为 `:first-of-type`。
+
+验证：
+
+- `npx tsc --noEmit` 无输出；`npx vitest run`（pages / mocks / reviewContract / features 子集）19 文件 188 测试全通过。
+- 浏览器实测前端 `/teacher/reviews/307`：`getComputedStyle` 两侧栏 `position === "sticky"`，滚动到第 4 节后两侧 `top ≈ 7px` 仍在视野内、中栏正文 `top` 变负；`Steps` 当前步为「处置高危疑点」。
+- 原型走查（真实点击）：定位后回执文案 `定位：三、仿真与波形（证据所在小节）`、`.lit` 点亮、浮钮已不存在；`#states` 与队列 5 行回归正常；控制台零消息。
+- 截图 5 张存 `docs/competition/screenshots/issue-36/`：01 前端动线+吸顶、02 原型复核屏（flow=5、疑点 3 条）、03 聚焦模式开启（维度 10→6、隐藏报数）、04 队列重点复核页签（3 行 + AI 预评列）、05 定位回执。
+
+Commit / PR：#36 单条 commit 落在本地分支 `feat/role-c-design`；推送与 PR 待 8 条全部完成后统一确认。
+

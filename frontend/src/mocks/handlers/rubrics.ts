@@ -111,12 +111,28 @@ function seed() {
       check_items: [checkItem("电路拓扑与要求一致", "MAJOR", false, "不一致产生 UNRECOGNIZED_CIRCUIT 疑点。")],
     }),
   ];
-  const v3Dims = activeDims.map((d, i) => ({
-    ...d,
-    id: ++nextDimId,
-    check_items: (d.check_items ?? []).map((c) => ({ ...c, id: ++nextItemId })),
-    sort_order: i,
-  }));
+  const v3Dims = [
+    dimension("data", "数据完整性", "30.00", v2Total, {
+      sort_order: 0,
+      description: "看数据记录表与正文数值是否一致、是否覆盖全部频点。",
+      check_items: [checkItem("表格与正文数值一致", "BLOCKING", true, "不一致则产生 DATA_CONTRADICTION 疑点。")],
+    }),
+    dimension("analysis", "结果分析", "35.00", v2Total, {
+      sort_order: 1,
+      description: "看结论是否有实测支撑，误差讨论是否具体。",
+      check_items: [checkItem("结论有实测支撑", "BLOCKING", true, "缺支撑则产生 EVIDENCE_MISSING 疑点。"), checkItem("误差原因讨论", "MAJOR", false)],
+    }),
+    dimension("presentation", "报告规范", "15.00", v2Total, {
+      sort_order: 2,
+      description: "图表单位、图注与结论表达。",
+      check_items: [checkItem("图表单位与图注", "MINOR", true)],
+    }),
+    dimension("data_tool", "仿真与数据处理", "20.00", v2Total, {
+      sort_order: 3,
+      description: "仿真参数与数据处理脚本是否可复现。",
+      check_items: [checkItem("仿真条件与截图可复现", "MAJOR", true)],
+    }),
+  ];
   RUBRICS.set(nextRubricId + 1, {
     rubric: {
       id: nextRubricId + 1,

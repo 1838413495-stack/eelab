@@ -5,7 +5,6 @@ import type {
   TaskFieldStatus,
 } from "@/api/modules/taskDrafts";
 import type { components } from "@/api/types/openapi";
-import type { StatusTone } from "@/components/StatusTag";
 import { SECTION_ANSWER_TYPES } from "@/api/modules/experiments";
 
 /**
@@ -36,13 +35,6 @@ export const TASK_FIELD_STATUS_LABEL: Record<TaskFieldStatus, string> = {
   PRESENT: "已提取",
   MISSING: "材料缺失",
   UNCERTAIN: "存疑待定",
-};
-
-/** 状态 → 视觉口径（ai-visual-language.md：MISSING 琥珀、UNCERTAIN 红、PRESENT 随来源着色）。 */
-export const TASK_FIELD_STATUS_TONE: Record<TaskFieldStatus, StatusTone> = {
-  PRESENT: "success",
-  MISSING: "warning",
-  UNCERTAIN: "error",
 };
 
 export interface FieldSummary {
@@ -109,13 +101,6 @@ export function publishBlocker(draft: TaskDraftRead | null): string | null {
   return null;
 }
 
-/** 置信度小字：后端 Decimal 序列化为字符串，非法/缺失显示破折号而不是 0。 */
-export function formatConfidence(confidence: string | number | null | undefined): string {
-  const value = typeof confidence === "string" ? Number(confidence) : confidence;
-  if (value == null || !Number.isFinite(value)) return "—";
-  return `${Math.round(value * 100)}%`;
-}
-
 // ------------------------------------------------------------------ 模板章节校验
 
 export type TemplateSectionInput = components["schemas"]["TemplateSectionDraftInput"];
@@ -163,10 +148,4 @@ export function validateTemplateSections(sections: TemplateSectionInput[]): Sect
     }
   });
   return issues;
-}
-
-/** 教师修订后卡片转「教师为准」；未动的 AI 字段保持「AI 生成 · 未确认」。 */
-export function fieldOriginLabel(edited: boolean): string {
-  if (edited) return "教师为准";
-  return "AI 生成 · 未确认";
 }

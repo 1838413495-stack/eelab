@@ -42,10 +42,11 @@ import {
   computeMaxScore,
   confirmImpact,
   dimensionIssueText,
-  enabledWeightSum,
   RUBRIC_VERSION_STATUS_LABEL,
   RUBRIC_VERSION_STATUS_TONE,
   validateDimensions,
+  weightFeedback,
+  weightFeedbackText,
 } from "@/features/rubric";
 
 const SEVERITY_OPTIONS: CheckItemSeverity[] = ["BLOCKING", "MAJOR", "MINOR"];
@@ -53,6 +54,13 @@ const SEVERITY_OPTIONS: CheckItemSeverity[] = ["BLOCKING", "MAJOR", "MINOR"];
 /** 编辑器行需要与保存顺序无关的稳定 react key：key 字段可被改成重复值，uid 只做渲染锚。 */
 type EditableDim = RubricDimensionInput & { uid: number };
 let nextDimUid = 0;
+
+/** 新维度默认 key 取当前未占用的最小序号，避免删一行再加撞上既有 key。 */
+function nextFreeKey(dims: readonly { key: string }[]): string {
+  let n = 1;
+  while (dims.some((d) => d.key === `dim_${n}`)) n += 1;
+  return `dim_${n}`;
+}
 
 function dimensionToInput(d: RubricDimensionRead): EditableDim {
   return {
@@ -119,7 +127,6 @@ function RubricWorkspace({ rubricId }: { rubricId: number }) {
 
   const issues = useMemo(() => (editing ? validateDimensions(editDims) : []), [editing, editDims]);
   const dupKeys = useMemo(() => new Set(issues.find((i) => i.code === "KEY_DUPLICATED")?.keys ?? []), [issues]);
-  const weightSum = useMemo(() => enabledWeightSum(editDims), [editDims]);
 
   const saveDraft = useMutation({
     mutationFn: () =>
@@ -366,7 +373,7 @@ function RubricWorkspace({ rubricId }: { rubricId: number }) {
                   editing ? null : (
                     <Space size={8}>
                       <Button size="small" onClick={() => startEdit(true)}>
-                        {canConfirm(v.status) ? "编辑此草案" : "基于此版本新建草稿"}
+                        {`基于第 ${v.version} 版新建草稿`}
                       </Button>
                       {canConfirm(v.status) ? (
                         <Button size="small" type="primary" loading={confirm.isPending} onClick={openConfirmModal}>
@@ -397,10 +404,10 @@ function RubricWorkspace({ rubricId }: { rubricId: number }) {
                         value={Number(editTotal)}
                         onChange={(value) => setEditTotal(String(value ?? 100))}
                       />
-                      <Typography.Text type={weightSum === 100 ? "success" : "warning"}>
-                        启用维度权重之和：{weightSum.toFixed(2)}（必须 100）
-                      </Typography.Text>
+                      <WeightFeedbackBar dims={editDims} total={editTotal} />
                     </Space>
+
+                    <DupKeyLine dims={editDims} />
 
                     {issues.length ? (
                       <Alert
@@ -439,7 +446,7 @@ function RubricWorkspace({ rubricId }: { rubricId: number }) {
                             ...prev,
                             {
                               uid: ++nextDimUid,
-                              key: `dim_${prev.length + 1}`,
+                              key: nextFreeKey(prev),
                               name: "新维度",
                               description: null,
                               weight_percent: "0",
@@ -560,4 +567,36 @@ function RubricCheckItemsEditor({
       </Button>
     </Space>
   );
+}
+
+/** 权重条 + 差额/停用报数/Σ满分/舍入备注（#37 §37.2 四问）。 */
+function WeightFeedbackBar({ dims, total }: { dims: readonly RubricDimensionInput[]; total: string }) {
+  const fb = weightFeedback(dims, total);
+  const tone = Math.abs(fb.delta) < 0.005 ? "success" : "warning";
+  const enabled = dims.filter((d) => d.enabled);
+  return (
+    <Space orientation="vertical" size={4} style={{ minWidth: 320 }}>
+      <div style={{ display: "flex", gap: 2, height: 14, borderRadius: 4, overflow: "hidden", background: "var(--eelab-color-neutral-bg-subtle)" }}>
+        {enabled.map((d) => (
+          <div
+            key={d.key}
+            title={`${d.name} 权重 ${d.weight_percent}%`}
+            style={{
+              width: `${Number(d.weight_percent)}%`,
+              background: "var(--eelab-color-brand-primary)",
+            }}
+          />
+        ))}
+      </div>
+      <Typography.Text type={tone}>{weightFeedbackText(fb, total)}</Typography.Text>
+    </Space>
+  );
+}
+
+/** 逐行标出重复 key，只给全局提示教师还得自己数哪一行撞了 key。 */
+function DupKeyLine({ dims }: { dims: readonly RubricDimensionInput[] }) {
+  const keys = dims.map((d) => d.key);
+  const dup = [...new Set(keys.filter((k, i) => keys.indexOf(k) !== i))].sort();
+  if (!dup.length) return null;
+  return <Typography.Text type="danger">key 重复：{dup.join("、")}</Typography.Text>;
 }
