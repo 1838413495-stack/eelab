@@ -1,4 +1,5 @@
 import { Alert, Button, Checkbox, Form, Input, Typography } from "antd";
+import { ExperimentOutlined } from "@ant-design/icons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError, apiErrorHint } from "@/api/envelope";
@@ -41,7 +42,7 @@ export default function LoginPage() {
       {/* 左侧品牌区 */}
       <div
         style={{
-          flex: "0 0 55%",
+          flex: "0 0 65%",
           background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
           position: "relative",
           overflow: "hidden",
@@ -86,11 +87,10 @@ export default function LoginPage() {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 22,
               boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
             }}
           >
-            🔬
+            <ExperimentOutlined style={{ fontSize: 24, color: "#667eea" }} />
           </div>
           <div>
             <div style={{ color: "#fff", fontSize: 22, fontWeight: 700, letterSpacing: 0.5 }}>
@@ -103,7 +103,7 @@ export default function LoginPage() {
         </div>
 
         {/* 中间标语 */}
-        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380 }}>
+        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380, marginTop: -40 }}>
           <h1 style={{ fontSize: 32, fontWeight: 600, margin: "0 0 16px 0", lineHeight: 1.3 }}>
             智能辅助评阅
             <br />
@@ -124,7 +124,7 @@ export default function LoginPage() {
       {/* 右侧登录区 */}
       <div
         style={{
-          flex: "0 0 45%",
+          flex: "0 0 35%",
           background: "#f0f2f5",
           display: "flex",
           alignItems: "center",
