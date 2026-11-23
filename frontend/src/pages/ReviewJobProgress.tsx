@@ -58,7 +58,7 @@ export default function ReviewJobProgress() {
   const { message } = App.useApp();
   const [jobId, setJobId] = useState<number | null>(null);
   const [watchInput, setWatchInput] = useState<number | null>(null);
-  const [reportIds, setReportIds] = useState("18,19,20");
+  const [reportIds, setReportIds] = useState("");
   const [parseInput, setParseInput] = useState<number | null>(null);
   const [parseId, setParseId] = useState<number | null>(null);
   const { job, connection, error, resumeResult, resume, message: jobMessage } =
@@ -98,7 +98,7 @@ export default function ReviewJobProgress() {
               <Input
                 value={reportIds}
                 onChange={(e) => setReportIds(e.target.value)}
-                placeholder="如 18,19,20"
+                placeholder="报告 ID，逗号分隔"
               />
               <Button type="primary" loading={start.isPending} onClick={() => start.mutate()}>
                 发起评阅
@@ -200,7 +200,7 @@ export default function ReviewJobProgress() {
               min={1}
               value={parseInput}
               onChange={(value) => setParseInput(value)}
-              placeholder="报告 ID，如 302（解析中）/ 303（解析失败）"
+              placeholder="报告 ID"
               style={{ flex: 1 }}
             />
             <Button

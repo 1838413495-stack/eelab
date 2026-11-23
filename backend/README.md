@@ -1,9 +1,10 @@
 # EELab 后端
 
 FastAPI 模块化单体基座。业务模块通过注册表挂载，接口契约由 `docs/` 下的规范文档约束。
-本目录当前包含工程骨架、公共设施、#5 的数据模型基线（32 张表 + 可重放迁移）、#6 的认证会话与三类角色
-权限矩阵（`auth_sessions`）、#8 的对象存储与文件服务（`files`，共 34 张表），以及 #10 的评阅任务编排
-（两条 Celery 队列、行状态机、SSE 进度流、中断恢复，无新表无迁移）；AI 评阅实现归 #11–#15。
+当前十个模块全量挂载（auth、users、teaching、experiments、reports、ai_review、review、grades、files、audit），
+43 张表随 #5 基线、#6 认证、#8 文件服务与后续业务迁移逐批生长，现值以 `GET /api/v1/meta` 与
+`alembic heads` 为准。AI 评阅管线已接通多模态适配层（无供应商密钥时任务显式失败为
+`AI_PROVIDER_UNAVAILABLE`，不会"成功但什么都没做"）；真实供应商端到端联调归 issue #72。
 
 ## 快速开始
 
@@ -83,8 +84,9 @@ SSE 进度流读的就是这张表，所以"连上就给当前值"、断线重�
 只跑 `uv run pytest` 不需要任何依赖——测试用三个接缝绕开 broker（见
 [docs/backend-architecture.md](../docs/backend-architecture.md) 第 12 节）。
 
-`modules/ai_review/steps.py::PIPELINE` 是评阅阶段的注册表，#11/#12 在这里挂实现；一个阶段都没注册时任务会
-以 `AI_JOB_STEP_UNWIRED` 失败，而不是"成功但什么都没做"。接口形状与出帧规则见
+`modules/ai_review/steps.py::PIPELINE` 是评阅阶段的注册表，#11/#12 的实现已挂在多模态适配层上
+（`app/core/ai_providers.py::build_provider`）；一个阶段都没注册时任务会以 `AI_JOB_STEP_UNWIRED`
+失败，而不是"成功但什么都没做"。接口形状与出帧规则见
 [docs/api-conventions.md](../docs/api-conventions.md) 第 9 节。
 
 ## 文件上传与对象存储（#8）

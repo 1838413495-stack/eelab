@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "gen:api": "openapi-typescript ../docs/api/openapi.json -o src/api/types/openapi.d.ts",
-    "check:api": "node scripts/check-api-types.mjs"
+    "check:api": "node scripts/check-api-types.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
@@ -39,7 +40,9 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/katex": "^0.16.8",
@@ -56,7 +59,7 @@
     "openapi-typescript": "^7.0.0",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.72.0",
-    "vitest": "^3.0.0"
+    "vitest": "^5.1.1"
   },
   "msw": {
     "workerDirectory": [

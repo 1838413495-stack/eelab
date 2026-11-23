@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, Form, Input, Typography } from "antd";
+import { Alert, Button, Form, Input, Typography } from "antd";
 import { RobotOutlined } from "@ant-design/icons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -39,8 +39,9 @@ export default function LoginPage() {
         fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
       }}
     >
-      {/* 左侧品牌区 */}
-      <div
+      {/* 左侧品牌区（complementary 地标，登录表单之外的辅助内容） */}
+      <aside
+        aria-label="产品介绍"
         style={{
           flex: "0 0 65%",
           background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
@@ -119,10 +120,10 @@ export default function LoginPage() {
         <div style={{ position: "relative", zIndex: 1, color: "rgba(255,255,255,0.6)", fontSize: 12 }}>
           Copyright © eelab Team. All Rights Reserved.
         </div>
-      </div>
+      </aside>
 
-      {/* 右侧登录区 */}
-      <div
+      {/* 右侧登录区（main 地标：本页唯一主内容） */}
+      <main
         style={{
           flex: "0 0 35%",
           background: "#f0f2f5",
@@ -142,7 +143,7 @@ export default function LoginPage() {
             boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
           }}
         >
-          {/* 标题区 */}
+          {/* 标题区：只保留真实可用的账号口令登录（手机验证码登录无端点，已按 UX 收口移除）。 */}
           <div style={{ marginBottom: 36 }}>
             <h2
               style={{
@@ -154,30 +155,6 @@ export default function LoginPage() {
             >
               统一身份认证登录
             </h2>
-            <div style={{ display: "flex", gap: 20, marginTop: 20 }}>
-              <span
-                style={{
-                  fontSize: 15,
-                  color: "#1a73e8",
-                  borderBottom: "2px solid #1a73e8",
-                  paddingBottom: 10,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                }}
-              >
-                账号登录
-              </span>
-              <span
-                style={{
-                  fontSize: 15,
-                  color: "#999",
-                  paddingBottom: 10,
-                  cursor: "pointer",
-                }}
-              >
-                手机验证码登录
-              </span>
-            </div>
           </div>
 
           {/* 会话失效提示 */}
@@ -221,21 +198,7 @@ export default function LoginPage() {
               />
             </Form.Item>
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 28,
-              }}
-            >
-              <Checkbox style={{ fontSize: 14 }}>记住密码</Checkbox>
-              <a href="#" style={{ color: "#1a73e8", fontSize: 14, textDecoration: "none" }}>
-                忘记密码？
-              </a>
-            </div>
-
-            <Form.Item style={{ marginBottom: 0 }}>
+            <Form.Item style={{ marginBottom: 0, marginTop: 4 }}>
               <Button
                 type="primary"
                 htmlType="submit"
@@ -273,7 +236,7 @@ export default function LoginPage() {
             />
           )}
 
-          {/* 演示账号提示 */}
+          {/* 登录方式说明：不展示任何具体账号口令（凭据只出现在部署文档与 seed 输出） */}
           <div
             style={{
               marginTop: 28,
@@ -284,15 +247,13 @@ export default function LoginPage() {
             }}
           >
             <Typography.Text type="secondary" style={{ fontSize: 12, lineHeight: 1.8 }}>
-              <strong style={{ color: "#666" }}>演示账号：</strong>
+              学生用学号、教师与管理员用邮箱登录；口令为统一身份认证密码。
               <br />
-              学生：2024001 &nbsp;|&nbsp; 教师：lin &nbsp;|&nbsp; 管理员：admin
-              <br />
-              口令任意填写
+              账号开通与演示凭据请查阅部署说明，不在登录页展示。
             </Typography.Text>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

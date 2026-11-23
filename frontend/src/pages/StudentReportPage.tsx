@@ -261,11 +261,17 @@ export default function StudentReportPage() {
                 </Space>
               }
               extra={
-                <Link to={`/student/experiments/${report.experiment_id}/requirements`}>
-                  <Button size="small" type="link">
-                    实验要求
-                  </Button>
-                </Link>
+                <Space size={4}>
+                  {/* 成绩已发布才给入口；未发布时点进去只会是空态，不如不给。 */}
+                  {report.status === "PUBLISHED" ? (
+                    <Link to={`/student/grades/${report.experiment_id}`}>
+                      <Button size="small" type="link">查看成绩</Button>
+                    </Link>
+                  ) : null}
+                  <Link to={`/student/experiments/${report.experiment_id}/requirements`}>
+                    <Button size="small" type="link">实验要求</Button>
+                  </Link>
+                </Space>
               }
             >
               <Space orientation="vertical" size={12} style={{ width: "100%" }}>

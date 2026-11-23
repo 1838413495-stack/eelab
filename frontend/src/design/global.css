@@ -77,6 +77,19 @@ video {
   top: var(--eelab-space-3);
 }
 
+/* 只给屏幕阅读器的文本（页面 h1 等），不参与视觉布局。 */
+.eelab-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .eelab-container {
   width: 100%;
   max-width: var(--eelab-layout-content-max);

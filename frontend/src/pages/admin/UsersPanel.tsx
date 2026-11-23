@@ -155,6 +155,7 @@ export default function UsersPanel() {
       <Space wrap>
         <Select
           allowClear
+          aria-label="按角色筛选"
           placeholder="全部角色"
           style={{ width: 140 }}
           value={role}
@@ -173,8 +174,13 @@ export default function UsersPanel() {
         </Button>
         {users.data ? (
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            共 {users.data.total} 个账号
-            {users.data.truncated ? `，当前只取到 ${users.data.items.length} 个` : ""}
+            {/* 搜索是纯前端过滤，只在已取回的账号里匹配：口径要写清，别让用户拿命中数对服务端总数。 */}
+            {keyword
+              ? `已取回的 ${users.data.items.length} 个中匹配 ${
+                  filterUsers(users.data.items, keyword).length
+                } 个`
+              : `共 ${users.data.total} 个账号`}
+            {users.data.truncated ? `（服务端共 ${users.data.total} 个，本次只取到 ${users.data.items.length} 个）` : ""}
           </Typography.Text>
         ) : null}
       </Space>

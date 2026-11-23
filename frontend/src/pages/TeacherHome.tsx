@@ -42,14 +42,22 @@ export default function TeacherHome() {
         <Space>
           <Select
             showSearch
+            aria-label="选择实验"
             optionFilterProp="label"
             style={{ minWidth: 240 }}
-            placeholder="选择实验（必选）"
+            placeholder={experiments.isError ? "实验列表加载失败" : "选择实验（必选）"}
             value={experimentId ?? undefined}
             options={options}
             loading={experiments.isPending}
+            status={experiments.isError ? "error" : undefined}
             onChange={(v: number) => setExperimentId(v)}
           />
+          {/* 取数失败与"没发布过实验"必须可区分：给一个原地重试，别让接口故障伪装成空业务。 */}
+          {experiments.isError ? (
+            <Button size="small" onClick={() => experiments.refetch()}>
+              重试载入实验
+            </Button>
+          ) : null}
           <Segmented
             value={mode}
             onChange={(v) => setMode(v as ReviewMode)}
@@ -58,6 +66,9 @@ export default function TeacherHome() {
               { value: "FOCUS", label: "重点复核" },
             ]}
           />
+          <Button disabled={experimentId === null} onClick={() => navigate(`/teacher/analytics/${experimentId}`)}>
+            成绩分析
+          </Button>
         </Space>
       }
     >
@@ -89,13 +100,21 @@ export default function TeacherHome() {
                   style={{ marginBottom: 12 }}
                 />
               ) : null}
-              <Typography.Text type="secondary">待评阅 {page.total} 份</Typography.Text>
+              <Typography.Text type="secondary">
+                待评阅 {page.total} 份
+                {/* 后端截断时口径要说清：总数是队列全量，可见行可能少于此。 */}
+                {page.items.length < page.total ? `（本次取回 ${page.items.length} 份）` : ""}
+              </Typography.Text>
               <Table<QueueItemRead>
                 rowKey="report_id"
                 size="small"
                 style={{ marginTop: 8 }}
                 dataSource={page.items}
-                pagination={false}
+                pagination={
+                  page.items.length > 20
+                    ? { pageSize: 20, showTotal: (total) => `共 ${total} 份` }
+                    : false
+                }
                 columns={[
                   {
                     title: "学生 / 报告",

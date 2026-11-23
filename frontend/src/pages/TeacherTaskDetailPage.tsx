@@ -52,6 +52,7 @@ import {
   validateTemplateSections,
 } from "@/features/taskDraft";
 import type { SectionIssue } from "@/features/taskDraft";
+import { formatDate } from "@/features/datetime";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import TaskFieldReviewCard from "@/components/TaskFieldReviewCard";
@@ -420,7 +421,7 @@ export default function TeacherTaskDetailPage() {
             items={[
               { key: "id", label: "实验", children: `#${detail.data!.id}` },
               { key: "score", label: "满分", children: detail.data!.max_score },
-              { key: "due", label: "截止", children: detail.data!.due_at ?? "未设置" },
+              { key: "due", label: "截止", children: detail.data!.due_at ? formatDate(detail.data!.due_at) : "未设置" },
               {
                 key: "template",
                 label: "生效模板",

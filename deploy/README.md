@@ -43,6 +43,7 @@ docker compose ps           # api/nginx/storage 应为 healthy
 | 栈冒烟（真起一栈再判定） | `python3 scripts/smoke.py` |
 | 灌演示数据 | `sh scripts/seed.sh`（可加 `--class-size` / `--extra-students`） |
 | 备份 / 恢复 | `sh scripts/backup.sh --keep 7`、`sh scripts/restore.sh backups/<UTC 戳>` |
+| 恢复演练 | `COMPOSE_PROJECT_NAME=<栈名> sh scripts/drill.sh`（只毁自种探针，跑完打印 `DRILL PASS`） |
 | 规模基线 | `python3 scripts/loadtest.py --mode api --concurrency 32 --duration 10` |
 
 ## 栈冒烟与演示数据
@@ -138,9 +139,13 @@ python3 deploy/scripts/s3_check.py --action verify
 
 `--keep N` 只删 `backup.sh` 自己写出的 UTC 时间戳目录（`-type d` + 名称校验），备份根目录里人工放的东西一律不动，符号链接不跟进删。cron 建议：日备份 `--keep 7` + 周日 `--keep 12`，两个不同前缀的 `BACKUP_ROOT`，别让保留策略互相删。
 
-下面这条恢复链路的证据来自**手工演练**（脚本化演练未做：当前交付物是可丢弃的演示环境，重灌比恢复更快；真要上长期环境，把这一节变成定时任务之前应当先把它脚本化）。
+恢复演练已脚本化为 `scripts/drill.sh`：种探针（S3 对象 + `eelab_drill_probe` 表行）→ 备份 → 删表删对象 → 恢复 → 核验探针内容/表数/S3 读回/网关 `200`，输出 `DRILL PASS` 或以 `DRILL FAIL: <环节>` 退出。它只毁自己种的探针，不碰业务数据。
 
-可恢复性已按完整链路演练（开发机，MySQL 8.4 + SeaweedFS 4.53）：写入 3 行业务数据（含中文）与一个确定性对象 → 备份 → `DROP TABLE` 并删除对象 → 恢复 → 行数与中文内容一致、对象 sha256 一致、`/healthz` 与 `/api/v1/meta` 经网关恢复 200。恢复在两种目标上都验过：覆盖已有卷，以及 `down -v` 之后的空卷。
+```bash
+COMPOSE_PROJECT_NAME=<栈名> sh deploy/scripts/drill.sh   # 需先 compose up -d；多栈共存时必须显式给栈名与 SEAWEED_VOLUME
+```
+
+2026-11-23 在开发机（Windows + Git Bash，MySQL 8.4 + SeaweedFS 4.53）跑通：`DRILL PASS：表数 44，S3 探针 sha 一致，网关链路 200`。更早的手工链路演练（含中文业务行、覆盖已有卷与 `down -v` 空卷两种恢复目标）也全部通过。
 
 ## 规模基线
 
@@ -184,5 +189,5 @@ python3 deploy/scripts/s3_check.py --action verify
 - **存储备份是热拷贝**：`seaweed-data.tar.gz` 取的是运行中 `/data` 的快照，恢复后以 sha256 校验对象内容为准；需要应用级一致时先 `docker compose stop storage` 再备份。
 - **镜像仓库、签名与密钥注入**：CI 只做构建与配置校验，产物推仓与部署环境的密钥来源随首个可发布环境定稿。
 - **业务端点未压测**：见「规模基线」，容量结论只有 `meta` / `readyz` 两个探针路径。
-- **恢复演练是手工的**：链路验过并留了证据，但没有脚本化定时任务；备份保留策略需要自己挂 cron。
+- **恢复演练未挂定时任务**：链路已由 `scripts/drill.sh` 脚本化（见「备份与恢复」），但尚无 cron/CI 排期；备份保留策略需要自己挂 cron。
 - **演示数据不是真实数据**：`seed.sh` 灌的是固定种子生成的自洽现场，账号口令统一且写在脚本默认值里，只可用于演示/开发环境，任何对外可达的部署都必须换掉口令或直接不灌。

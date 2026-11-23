@@ -53,18 +53,34 @@ export const MATERIAL_KIND_LABEL: Record<string, string> = {
   DATASET: "数据集",
 };
 
-export function listExperiments(
+/**
+ * 真实 `/experiments` 列表项是 `ExperimentOut`（主键字段 `id`），前端全线按 `experiment_id` 消费。
+ * 在这一处边界归一化，避免每个列表页各写一遍字段改名；详情端点本就返回 `id`，不在此列。
+ * mock 仍产出 `experiment_id`，故读取时两者都接受。
+ */
+function toExperimentSummary(out: ExperimentOut & { experiment_id?: number }): ExperimentSummary {
+  return {
+    experiment_id: out.id ?? out.experiment_id as number,
+    course_id: out.course_id,
+    title: out.title,
+    status: out.status as ExperimentSummary["status"],
+    due_at: out.due_at,
+  };
+}
+
+export async function listExperiments(
   courseId?: number,
   page = 1,
   pageSize = 20,
   signal?: AbortSignal,
   status?: ExperimentStatus,
 ): Promise<PageData<ExperimentSummary>> {
-  return request<PageData<ExperimentSummary>>({
+  const data = await request<PageData<ExperimentOut>>({
     path: "/experiments",
     query: { course_id: courseId, page, page_size: pageSize, status },
     signal,
   });
+  return { ...data, items: data.items.map(toExperimentSummary) };
 }
 
 /**

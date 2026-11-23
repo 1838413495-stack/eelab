@@ -142,7 +142,8 @@ export default function ReportBody({ content, template, target, flashNonce }: Re
     <div ref={rootRef}>
       {sections.map((section) => (
         <section key={section.key} id={`ev-sec-${section.key}`} style={{ marginBottom: 16 }}>
-          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 6 }}>
+          {/* level=2 贴合页面 h1 的层级（design §9 heading-order），字号按原 h5 视觉不变（#46）。 */}
+          <Typography.Title level={2} style={{ marginTop: 0, marginBottom: 6, fontSize: 16 }}>
             {section.title}
           </Typography.Title>
           {section.blocks?.length ? (
