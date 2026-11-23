@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { App, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Table, Typography } from "antd";
+import { Alert, App, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Table, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiErrorHint } from "@/api/envelope";
 import {
   createExperiment,
   EXPERIMENT_STATUS_LABEL,
@@ -94,6 +95,7 @@ export default function TeacherTasksPage() {
         <Space size={8}>
           <Select
             allowClear
+            aria-label="按课程筛选"
             placeholder="全部课程"
             style={{ width: 180 }}
             value={courseId}
@@ -106,6 +108,7 @@ export default function TeacherTasksPage() {
           />
           <Select
             allowClear
+            aria-label="按状态筛选"
             placeholder="全部状态"
             style={{ width: 140 }}
             value={status}
@@ -154,6 +157,15 @@ export default function TeacherTasksPage() {
         onOk={() => form.submit()}
       >
         <Form form={form} layout="vertical" onFinish={(values) => create.mutate(values)}>
+          {/* 4xx（如课程权限不足）要在弹窗内看得见，否则用户只看到按钮停转，误以为没点上。 */}
+          {create.isError ? (
+            <Alert
+              type="error"
+              showIcon
+              style={{ marginBottom: 12 }}
+              title={apiErrorHint(create.error)}
+            />
+          ) : null}
           <Form.Item name="course_id" label="所属课程" rules={[{ required: true, message: "请选择课程" }]}>
             <Select
               placeholder="选择课程"

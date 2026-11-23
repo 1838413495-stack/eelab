@@ -15,17 +15,35 @@ const ROLE_KEY: Record<Role, keyof typeof roleMeta> = {
   ADMIN: "admin",
 };
 
-/** #19 落地每端首页，#32 落地教师/管理员进度页；其余入口按 issue 归属禁用，避免点开空白页。 */
-const IMPLEMENTED_PATHS = new Set<string>([
-  ROLE_HOME.STUDENT,
-  ROLE_HOME.TEACHER,
-  ROLE_HOME.ADMIN,
-  "/admin/progress",
-  "/teacher/progress",
-  "/teacher/submissions",
-  "/teacher/tasks",
-  "/teacher/rubrics",
-]);
+/**
+ * 已交付入口可点；其余按 issue 归属禁用，避免点开空白页。
+ * 「异步任务进度」是调试台（要求手输任务 ID），只在 DEV 放开入口（#32 正式监控页交付前不进生产菜单）。
+ */
+const IMPLEMENTED_PATHS = new Set<string>(
+  import.meta.env.DEV
+    ? [
+        ROLE_HOME.STUDENT,
+        ROLE_HOME.TEACHER,
+        ROLE_HOME.ADMIN,
+        "/student/grades",
+        "/admin/progress",
+        "/teacher/progress",
+        "/teacher/submissions",
+        "/teacher/tasks",
+        "/teacher/rubrics",
+        "/teacher/analytics",
+      ]
+    : [
+        ROLE_HOME.STUDENT,
+        ROLE_HOME.TEACHER,
+        ROLE_HOME.ADMIN,
+        "/student/grades",
+        "/teacher/submissions",
+        "/teacher/tasks",
+        "/teacher/rubrics",
+        "/teacher/analytics",
+      ],
+);
 
 /** 子路由（如 /student/reports/12）要仍高亮所属入口，否则进详情页后侧栏全不亮。 */
 function activeMenuKey(role: Role, pathname: string): string {
@@ -52,9 +70,14 @@ export default function RoleLayout({ role, children }: { role: Role; children: R
   });
 
   const roleColor = roleMeta[ROLE_KEY[role]];
+  const pageTitle =
+    ROLE_MENU[role].find((entry) => entry.key === activeMenuKey(role, pathname))?.label ?? ROLE_LABEL[role];
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
+      <a className="eelab-skip-link" href="#eelab-main">
+        跳到主内容
+      </a>
       <Layout.Header
         style={{
           display: "flex",
@@ -109,7 +132,9 @@ export default function RoleLayout({ role, children }: { role: Role; children: R
             onClick={({ key }) => navigate(key)}
           />
         </Layout.Sider>
-        <Layout.Content style={{ padding: 24 }}>
+        <Layout.Content id="eelab-main" style={{ padding: 24 }}>
+          {/* 页面标题对屏幕阅读器可见即可，视觉标题由各页 Card 承担（design §9 每页一个 h1）。 */}
+          <h1 className="eelab-sr-only">{pageTitle}</h1>
           {children}
           <ServiceStrip />
         </Layout.Content>

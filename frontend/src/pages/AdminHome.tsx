@@ -18,8 +18,8 @@ export default function AdminHome() {
         </Typography.Text>
       }
     >
+      {/* 不写 destroyOnHidden：面板切走只隐藏不卸载，页签内筛选与未提交的弹窗输入得以保留，兑现注释承诺。 */}
       <Tabs
-        destroyOnHidden
         items={[
           { key: "users", label: "用户与角色", children: <UsersPanel /> },
           { key: "courses", label: "课程", children: <CoursesPanel /> },

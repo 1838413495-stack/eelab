@@ -650,3 +650,85 @@ receipt: null
 本条目为 dev 阶段，工作仍发生在 `feat/role-b-frontend` 工作树 `D:\VS Code项目\eelab-frontend`；按 §4 只记已存在的锚点，尚无 commit/PR，故 `pr: null`、`commits: []`。同会话前缀折叠（4376→4803），取导出时刻更大值，不回改 T0011。
 
 上传白名单的"产品文档写 SVG/CSV、后端不收"这一冲突至此关闭为文档勘误；若后续后端放开，只需删勘误与扩展 `REPORT_UPLOAD_POLICY`，代码侧无其他耦合。未触发部署，无 `phase: deploy` 条目与回执。
+
+## T0013 · P0/P1/P2 验收关闭与 UX 收口批次
+
+```yaml
+id: T0013
+ts: 2026-11-23T15:35:11Z
+line: B
+issue: 46
+refs: [T0012, 23, 47, 25, 30, 31, 32, 33]
+phase: dev
+intent: 关闭验收清单并交付 UX 收口批次：P0 三角色真栈闭环复验（mock 全关、4xx/异常路径修复）；P1 依赖审计清零、首屏传输 643→303 kB、无障碍 0 违规、关键页面视觉基线；P2 README 时效重写与备份恢复演练脚本化（drill.sh 真跑一轮 DRILL PASS）；UX 收口删登录页死交互、mock 默认置空、成绩分析页接 #30 真端点并修导出状态大小写 bug、学生成绩入口按 /grades/me 交付、批阅未保存守卫与行级校验、状态与口径三页修复
+session: c62cfceb-3d7d-453b-9d17-d3fb67b5fcc4
+export:
+  records: 2467
+  chain: 871c532c6dfb927096698cb814b0d7c33f64fca0b81f5b8ae7542f4672e11d8c
+  prompts: 12
+  toolCalls: 683
+outputs:
+  - frontend/e2e/visual.spec.ts
+  - frontend/e2e/a11y.spec.ts
+  - frontend/e2e/helpers.ts
+  - frontend/playwright.config.ts
+  - frontend/.gitignore
+  - frontend/src/api/config.ts
+  - frontend/src/api/modules/grades.ts
+  - frontend/src/mocks/handlers/grades.ts
+  - frontend/src/pages/LoginPage.tsx
+  - frontend/src/pages/LoginPage.test.tsx
+  - frontend/src/pages/StudentGradesListPage.tsx
+  - frontend/src/pages/StudentGradePage.tsx
+  - frontend/src/pages/StudentReportPage.tsx
+  - frontend/src/pages/TeacherAnalyticsPage.tsx
+  - frontend/src/pages/TeacherHome.tsx
+  - frontend/src/pages/TeacherReviewDetailPage.tsx
+  - frontend/src/pages/TeacherTasksPage.tsx
+  - frontend/src/pages/AdminHome.tsx
+  - frontend/src/pages/ReviewJobProgress.tsx
+  - frontend/src/pages/admin/UsersPanel.tsx
+  - frontend/src/layouts/RoleLayout.tsx
+  - frontend/src/router/index.tsx
+  - frontend/src/router/navigation.ts
+  - frontend/src/features/datetime.test.ts
+  - frontend/vite.config.ts
+  - deploy/scripts/drill.sh
+  - deploy/scripts/backup.sh
+  - deploy/scripts/restore.sh
+  - deploy/README.md
+  - README.md
+  - backend/README.md
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/c62cfceb-3d7d-453b-9d17-d3fb67b5fcc4.skeleton.jsonl
+  - qoder-trail/sessions/c62cfceb-3d7d-453b-9d17-d3fb67b5fcc4.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/c62cfceb-3d7d-453b-9d17-d3fb67b5fcc4.skeleton.jsonl
+    result: 记录 2467 条，链指纹 871c532c6dfb9270…，与本条目 export.chain 一致
+  - cmd: cd frontend && npm run test
+    result: 35 个测试文件、298 例全部通过
+  - cmd: cd frontend && npm run lint && npm run typecheck
+    result: eslint 无输出，tsc --noEmit 无输出
+  - cmd: cd frontend && npm audit
+    result: found 0 vulnerabilities（P1 #5，未用 --force，靠升级/替换依赖达成）
+  - cmd: cd frontend && npm run build
+    result: 构建通过；登录首屏实际传输约 303 kB（此前 643 kB），chunkSizeWarningLimit 保持 600 未抬
+  - cmd: cd frontend && npx playwright test
+    result: 13/13 通过（axe 无障碍 0 违规 + 视觉基线含重拍后的登录页）
+  - cmd: bash deploy/scripts/drill.sh
+    result: DRILL PASS（备份→恢复→健康检查→S3 探针全链路，需本地 compose 栈在跑）
+judgment:
+  - 手机验证码登录查证后删除而非保留：追溯到它是早期门户移植带来的纯 UI 装饰（无端点、无后端计划），按"死交互不留"的既定口径删掉 tab 行与记住密码/忘记密码，并补测试锁住"不再出现"；凭据提示改为指向部署说明
+  - mock 从默认接管改为显式 opt-in：DEFAULT_MOCK_MODULES 置空让 dev 默认连真栈，MSW 能力保留给离线场景——直接删 mock 会杀掉离线开发，保留默认接管则继续制造"看起来通了其实被拦"的误判
+  - 成绩分析页从"诚实降级"升级为接真端点：原计划只把硬编码演示改成诚实空态，复查发现 #30 后端 summary/distribution/common-issues 三端点已上线，改为全量真数接入，并顺带修掉导出状态小写比较永不命中的 bug（后端枚举是大写）
+  - 学生成绩入口不等 #25：后端没有按实验取成绩的端点，改用 /grades/me + 前端过滤交付，保持交付节奏；#25 端点改造另立条目收口
+  - 复验中揪出比例口径误读：总览把后端的归一化比例（0.7263）当"平均分"裸显，按 definitions 口径改为"平均得分率 72.63%"——这是浏览器复验发现的显示缺陷，不是提前臆测
+  - P0 期 15 个一次性调试脚本经用户确认后删除：正式演练已脚本化为 drill.sh，临时脚本互引 exec 且含硬编码演示口令，从未入库，删除无锚点损失
+pr: null
+commits: []
+receipt: null
+```
+
+本条目为 dev 阶段，按 §4 只记落地一刻已存在的锚点，PR 编号由后续条目补链。会话 `c62cfceb` 自 P0 真栈验收起连续记录，含 P1/P2 与 UX 收口全批次。
+
+遗留两件：#25 的按实验成绩端点、#72 的 AI 供应商接入，均经用户确认延后，不在本批次越界。未触发部署，无 `phase: deploy` 条目与回执。

@@ -1,0 +1,7 @@
+# Playwright 运行产物（基线截图在 e2e/*.snapshots/ 目录，随仓库提交）
+test-results/
+playwright-report/
+blob-report/
+
+# tsc 增量构建缓存
+*.tsbuildinfo

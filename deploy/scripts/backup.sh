@@ -67,6 +67,8 @@ checksum() {
 
 cd "$DEPLOY_DIR"
 mkdir -p "$OUT"
+# 统一成绝对路径：manifest 里的 restore 命令与外层脚本拿到的目录都能直接使用。
+OUT=$(CDPATH= cd -- "$OUT" && pwd)
 
 # 存储卷是 compose 创建的命名卷，名字带项目前缀，按卷名后缀查而不是猜规范化规则。
 if [ -z "${SEAWEED_VOLUME:-}" ]; then
@@ -88,11 +90,14 @@ docker compose exec -T mysql sh -c \
   >"$OUT/mysql-tables.txt"
 
 echo "==> SeaweedFS 数据目录快照 $OUT/seaweed-data.tar.gz"
-docker run --rm \
+# 不把宿主备份目录挂进容器：Windows 宿主上 -v 的盘符路径与含空格目录转换不可靠，
+# tar 写到 stdout、宿主重定向落盘，跨平台行为一致。
+# MSYS_NO_PATHCONV：Git Bash 会把 /seaweed 这类容器内路径改写成宿主路径；在 Linux/macOS 上该变量无副作用。
+MSYS_NO_PATHCONV=1 docker run --rm \
   -v "$SEAWEED_VOLUME":/seaweed:ro \
-  -v "$OUT":/backup \
   --entrypoint tar \
-  chrislusf/seaweedfs:4.53 czf /backup/seaweed-data.tar.gz -C /seaweed .
+  chrislusf/seaweedfs:4.53 czf - -C /seaweed . \
+  >"$OUT/seaweed-data.tar.gz"
 
 echo "==> 清单与校验和"
 {

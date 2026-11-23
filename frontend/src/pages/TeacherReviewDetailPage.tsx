@@ -122,12 +122,14 @@ export default function TeacherReviewDetailPage() {
   const { reportId: reportIdParam } = useParams();
   const reportId = Number(reportIdParam);
   const navigate = useNavigate();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
 
   const startedRef = useRef(false);
   const [overrides, setOverrides] = useState<Record<number, Partial<RowDraft>>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+  // 点过一次保存才做行级红框：刚进页就满屏 error 是吓唬人，不是校验。
+  const [saveTouched, setSaveTouched] = useState(false);
   const [flash, setFlash] = useState<{ target: EvidenceTarget | null; nonce: number }>({ target: null, nonce: 0 });
   const [viewVersion, setViewVersion] = useState<number | null>(null);
   const [pdf, setPdf] = useState<{ fileId: number; page: number | null } | null>(null);
@@ -252,10 +254,12 @@ export default function TeacherReviewDetailPage() {
       });
       return updateDimensionScores(reportId, { scores: updates });
     },
-    onSuccess: (review) => {
+    onSuccess: () => {
       setOverrides({});
       setSaveError(null);
-      message.success(`评分已保存，当前总分 ${review.total_score ?? "—"}`);
+      setSaveTouched(false);
+      // PUT 只落维度分；总分在确认成绩时由后端加权算出并写死（#28 复核状态机），保存阶段不猜总分。
+      message.success("评分已保存；总分在确认成绩后生成");
       invalidateDetail();
     },
     onError: (error) => {
@@ -312,7 +316,13 @@ export default function TeacherReviewDetailPage() {
   });
 
   if (!Number.isFinite(reportId)) {
-    return <Empty description="报告编号不对，回队列重新进入。" />;
+    return (
+      <Empty description="报告编号不对，回队列重新进入。">
+        <Button type="primary" onClick={() => navigate("/teacher")}>
+          返回队列
+        </Button>
+      </Empty>
+    );
   }
 
   return (
@@ -325,9 +335,14 @@ export default function TeacherReviewDetailPage() {
         const stale = gate.ai_result_stale;
         const aiTotal = ai ? aiTotalLabel(ai.scores ?? [], ai.suggested_total_score ?? null) : null;
         const student = report?.student_id == null ? undefined : roster.data?.get(report.student_id);
+        // 名册取数中/失败时不能伪装成"这名学生没名字"：给可区分的口径与重试。
         const studentLabel = student
           ? `${student.name}（${student.student_no ?? "无学号"}）`
-          : `学生 #${report?.student_id ?? "—"}`;
+          : roster.isPending
+            ? "名单载入中…"
+            : roster.isError
+              ? `学生 #${report?.student_id ?? "—"}（名单加载失败）`
+              : `学生 #${report?.student_id ?? "—"}`;
         const undecided = (data.teacher_scores ?? []).filter((t) => rowOf(t).score === "").length;
         const unresolvedHigh = (ai?.uncertainties ?? []).filter(
           (u) => u.status === "UNRESOLVED" && u.severity === "HIGH",
@@ -363,7 +378,14 @@ export default function TeacherReviewDetailPage() {
                 ) : null}
                 <Descriptions size="small" column={1} style={{ marginBottom: 8 }}>
                   <Descriptions.Item label="报告">#{report?.report_id} · {report?.title}</Descriptions.Item>
-                  <Descriptions.Item label="学生">{studentLabel}</Descriptions.Item>
+                  <Descriptions.Item label="学生">
+                    {studentLabel}
+                    {roster.isError ? (
+                      <Button size="small" type="link" onClick={() => roster.refetch()}>
+                        重试载入名单
+                      </Button>
+                    ) : null}
+                  </Descriptions.Item>
                   <Descriptions.Item label="AI 建议总分">
                     {aiTotal
                       ? aiTotal
@@ -441,6 +463,7 @@ export default function TeacherReviewDetailPage() {
                     报告正文
                     <Select
                       size="small"
+                      aria-label="报告版本切换"
                       style={{ width: 110 }}
                       value={shownVersion ?? undefined}
                       onChange={(v) => setViewVersion(v)}
@@ -459,6 +482,20 @@ export default function TeacherReviewDetailPage() {
                   ) : null
                 }
               >
+                {/* 模板没到手时章节锚点会静默退化：明说并给重试，别让教师以为正文缺章节。 */}
+                {template.isError ? (
+                  <Alert
+                    type="warning"
+                    showIcon
+                    style={{ marginBottom: 8 }}
+                    title="章节模板加载失败，证据定位与章节标题可能不完整"
+                    action={
+                      <Button size="small" onClick={() => template.refetch()}>
+                        重试
+                      </Button>
+                    }
+                  />
+                ) : null}
                 <RequestState query={body}>
                   {({ content }) => (
                     <ReportBody content={content} template={sectionLites} target={flash.target} flashNonce={flash.nonce} />
@@ -474,7 +511,7 @@ export default function TeacherReviewDetailPage() {
                 title="教师决定"
                 extra={
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    总分 {review?.total_score ?? "未保存"}
+                    总分 {review?.total_score ?? "待确认成绩"}
                   </Typography.Text>
                 }
                 style={{ marginBottom: 12 }}
@@ -483,6 +520,10 @@ export default function TeacherReviewDetailPage() {
                   const row = rowOf(t);
                   const max = Number(t.max_score ?? 100);
                   const locked = row.decision === "ACCEPT" && t.ai_score !== null;
+                  const needReason = row.decision !== "ACCEPT" || t.ai_score === null;
+                  // 点过保存后，缺分/缺理由的行才标红：定位到具体维度，不靠一条全局 toast。
+                  const scoreMissing = saveTouched && row.score === "";
+                  const reasonMissing = saveTouched && needReason && !row.reason.trim();
                   const patch = (next: Partial<RowDraft>) =>
                     setOverrides((prev) => ({ ...prev, [t.dimension_id]: { ...row, ...prev[t.dimension_id], ...next } }));
                   return (
@@ -514,11 +555,13 @@ export default function TeacherReviewDetailPage() {
                       <Space style={{ marginTop: 6 }} wrap>
                         <InputNumber
                           size="small"
+                          aria-label={`${t.name} 维度打分`}
                           min={0}
                           max={max}
                           step={0.5}
                           value={row.score === "" ? null : Number(row.score)}
                           disabled={confirmed || locked}
+                          status={scoreMissing ? "error" : undefined}
                           onChange={(v) => patch({ score: v === null ? "" : String(v) })}
                           style={{ width: 90 }}
                         />
@@ -526,15 +569,22 @@ export default function TeacherReviewDetailPage() {
                           满分 {max}
                         </Typography.Text>
                       </Space>
-                      {row.decision !== "ACCEPT" || t.ai_score === null ? (
+                      {needReason ? (
                         <Input
                           size="small"
+                          aria-label={`${t.name} 给分理由`}
                           style={{ marginTop: 6 }}
                           placeholder="偏离 AI 建议或 AI 未给分：理由必填"
                           value={row.reason}
                           disabled={confirmed}
+                          status={reasonMissing ? "error" : undefined}
                           onChange={(e) => patch({ reason: e.target.value })}
                         />
+                      ) : null}
+                      {reasonMissing ? (
+                        <Typography.Text type="danger" style={{ fontSize: 12, display: "block", marginTop: 4 }}>
+                          这条维度需要填写给分理由
+                        </Typography.Text>
                       ) : null}
                     </div>
                   );
@@ -543,9 +593,19 @@ export default function TeacherReviewDetailPage() {
                 <Space wrap>
                   <Button
                     onClick={() => {
-                      const missing = (data.teacher_scores ?? []).filter((t) => rowOf(t).score === "");
-                      if (missing.length > 0) {
-                        message.warning("还有维度没填分数：先逐维给出教师分再保存。");
+                      setSaveTouched(true);
+                      const missingScore = (data.teacher_scores ?? []).filter((t) => rowOf(t).score === "");
+                      if (missingScore.length > 0) {
+                        message.warning(`还有 ${missingScore.length} 个维度没填分数：补齐标红处再保存。`);
+                        return;
+                      }
+                      const missingReason = (data.teacher_scores ?? []).filter((t) => {
+                        const row = rowOf(t);
+                        const need = row.decision !== "ACCEPT" || t.ai_score === null;
+                        return need && !row.reason.trim();
+                      });
+                      if (missingReason.length > 0) {
+                        message.warning(`还有 ${missingReason.length} 个维度缺给分理由：偏离 AI 建议或 AI 未给分时理由必填。`);
                         return;
                       }
                       saveScores.mutate();
@@ -594,10 +654,11 @@ export default function TeacherReviewDetailPage() {
                   </div>
                 ))}
                 <Space orientation="vertical" style={{ width: "100%", marginTop: 8 }}>
-                  <Input.TextArea rows={2} value={commentText} onChange={(e) => setCommentText(e.target.value)} placeholder="给学生或自己的批语…" disabled={confirmed} />
+                  <Input.TextArea rows={2} aria-label="批语内容" value={commentText} onChange={(e) => setCommentText(e.target.value)} placeholder="给学生或自己的批语…" disabled={confirmed} />
                   <Space>
                     <Select
                       size="small"
+                      aria-label="批语可见性"
                       style={{ width: 130 }}
                       value={commentVisibility}
                       onChange={setCommentVisibility}
@@ -622,7 +683,24 @@ export default function TeacherReviewDetailPage() {
                   <Typography.Text type="secondary">
                     提交于 {formatDateTime(report?.submitted_at)}
                   </Typography.Text>
-                  <Button size="small" onClick={() => navigate("/teacher")}>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      // overrides 是尚未落库的本地改动；非空就拦一次，别让人点了返回才发现分没保存。
+                      if (Object.keys(overrides).length > 0 && !confirmed) {
+                        modal.confirm({
+                          title: "还有未保存的评分改动",
+                          content: "离开会丢失这些改动。要先「保存评分」再返回吗？",
+                          okText: "仍要离开",
+                          okButtonProps: { danger: true },
+                          cancelText: "留下继续",
+                          onOk: () => navigate("/teacher"),
+                        });
+                        return;
+                      }
+                      navigate("/teacher");
+                    }}
+                  >
                     返回队列
                   </Button>
                 </Space>
@@ -646,6 +724,7 @@ export default function TeacherReviewDetailPage() {
                   <Typography.Text>{resolveDraft.uncertainty.reason}</Typography.Text>
                   <Input.TextArea
                     rows={2}
+                    aria-label="疑点处置说明"
                     placeholder="处置说明（可选，会追加到疑点理由里）"
                     value={resolveDraft.note}
                     onChange={(e) => setResolveDraft({ ...resolveDraft, note: e.target.value })}
@@ -664,7 +743,7 @@ export default function TeacherReviewDetailPage() {
             >
               <Space orientation="vertical" style={{ width: "100%" }}>
                 <Typography.Text>确认后本份进入不可编辑状态；学生要等成绩发布才能看到。</Typography.Text>
-                <Input.TextArea rows={2} placeholder="总评（可选）" value={confirmNote} onChange={(e) => setConfirmNote(e.target.value)} />
+                <Input.TextArea rows={2} aria-label="确认成绩总评" placeholder="总评（可选）" value={confirmNote} onChange={(e) => setConfirmNote(e.target.value)} />
               </Space>
             </Modal>
 

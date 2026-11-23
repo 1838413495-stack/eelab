@@ -34,12 +34,13 @@ gunzip -c "$OUT/mysql.sql.gz" | docker compose exec -T mysql sh -c \
 
 echo "==> 恢复 SeaweedFS 数据卷 $SEAWEED_VOLUME"
 docker compose stop storage >/dev/null
-docker run --rm \
+# 与 backup.sh 对称：tar 从 stdin 读，不把宿主备份目录挂进容器（Windows 路径转换不可靠）。
+MSYS_NO_PATHCONV=1 docker run --rm -i \
   -v "$SEAWEED_VOLUME":/seaweed \
-  -v "$OUT":/backup:ro \
   --entrypoint sh \
   chrislusf/seaweedfs:4.53 \
-  -c 'find /seaweed -mindepth 1 -maxdepth 1 -exec rm -rf {} +; tar xzf /backup/seaweed-data.tar.gz -C /seaweed'
+  -c 'find /seaweed -mindepth 1 -maxdepth 1 -exec rm -rf {} +; tar xzf - -C /seaweed' \
+  <"$OUT/seaweed-data.tar.gz"
 docker compose up -d --wait storage >/dev/null
 
 echo "==> 恢复后的表"

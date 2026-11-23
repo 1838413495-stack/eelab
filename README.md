@@ -6,10 +6,23 @@
 
 ## 项目状态
 
-后端工程骨架与统一接口规范（issue #4）已落地：`backend/` 提供 FastAPI 模块化单体基座、统一响应与错误契约、健康检查、Alembic 与 Celery 接缝，接口契约见 `docs/`。
-部署与运维基线（issue #18 · P0 收口）已落地：`deploy/` 一键拉起 MySQL/Redis/SeaweedFS 对象存储/迁移/API/Worker/Nginx 开发环境，区分开发与生产两层，并配齐备份恢复与规模基线脚本。
-后端已交付 #5 数据模型、#6 认证与角色权限、#8 文件服务（上传策略与签名地址）、#10 评阅任务队列与 SSE 进度；前端设计系统与 Ant Design 主题（issue #33）已作为独立交付就绪，接入方式见 `docs/design-system.md`。
-正式前端、课程与报告业务接口、AI 评阅实现（#11–#15）尚未开始。
+后端业务模块已全部挂载（`/api/v1/meta` 现值为准）：auth、users、teaching、experiments、reports、
+ai_review、review、grades、files、audit——43 张表、可重放迁移，OpenAPI 契约快照由 CI 钉住。
+前端三端已交付：学生（任务/要求/撰写/提交）、教师（任务与模板、量规、批阅、成绩发布、提交管理、进度）、
+管理员（账号与教学组织、操作记录、异步任务进度）；设计系统与 Ant Design 主题（issue #33）接入方式见
+`docs/design-system.md`。部署与运维基线见 `deploy/README.md`（issue #18）。
+
+真实服务闭环验收（2026-11-23，compose 栈 + 关闭 mock）：
+
+- 三角色走通「任务发布 → 报告编写/附件上传 → 提交/解析 → AI 评阅 → 教师确认 → 成绩发布/查看」，
+  浏览器侧零 4xx/5xx；异常与重试路径覆盖上传失败（415 策略拒绝）、解析失败（PARSE_FAILED → 处置）、
+  评阅失败（FAILED + error_code 显式呈现，resume 重放）。
+- 前端开发依赖 npm audit 零告警；登录首屏 JS 传输 643 kB → 303 kB（路由懒加载 + msw 移出产物，
+  无超限 chunk、无循环分块警告）。
+- 6 个关键页面 axe 无障碍违规清零；`frontend/e2e/` 存有 Playwright 视觉基线（win32 首版）。
+
+尚未收口：**#25** 学生成绩反馈（导航占位禁用；真实端点为 `/grades/me`，前端假想端点待对齐）、
+**#72** 真实 AI 供应商联调（开发态以 seed 的 AI 结果走通教师侧）、**#36–#41** 内容块 C 线。
 
 ## 文档
 
@@ -69,11 +82,10 @@
 
 ```
 eelab/
-├── frontend/   # React 前端（学生 / 教师 / 管理员端）—— 待开发
+├── frontend/   # React 前端（学生 / 教师 / 管理员端）—— 已交付，真实服务闭环验收通过
 ├── design/     # 三端设计 token、AntD 主题与组件预览 —— 已就绪（issue #33）
-├── backend/    # FastAPI 业务服务 —— 骨架与接口契约已就绪（issue #4）
-├── ai/         # AI 适配层与评阅服务模块 —— 待开发
-├── deploy/     # Docker Compose / Nginx 部署配置 —— 编排、存储与备份基线已就绪（issue #18）
+├── backend/    # FastAPI 业务服务 —— 十个模块全挂载（含 AI 适配层与评阅编排）
+├── deploy/     # Docker Compose / Nginx 部署配置 —— 编排、存储、备份与演练脚本
 ├── docs/       # 建设目标、技术选型、接口规范与契约快照
 └── site/       # 项目门户站点（Qoder Sites 托管）
 ```
