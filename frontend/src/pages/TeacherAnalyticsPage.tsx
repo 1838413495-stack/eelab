@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { App, Alert, Button, Card, Empty, Progress, Space, Typography } from "antd";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { App, Alert, Button, Card, Empty, Progress, Select, Space, Typography } from "antd";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiErrorHint } from "@/api/envelope";
+import { listAllExperiments } from "@/api/modules/experiments";
 import {
   createGradeExport,
   getCommonIssues,
@@ -58,6 +59,63 @@ function exportStateLabel(job: ExportRead | null): string {
   }
 }
 
+/**
+ * 侧栏「成绩与分析」入口不带实验编号，而三个统计端点都按实验取数：
+ * 所以无参地址给一个实验选择器，选了直接进对应分析页，而不是把人推到"编号无效"。
+ */
+function ExperimentPicker() {
+  const navigate = useNavigate();
+  const experiments = useQuery({
+    queryKey: ["experiments", "teacher", "all"],
+    queryFn: () => listAllExperiments(undefined, {}),
+  });
+
+  const options = (experiments.data?.items ?? []).map((exp) => ({
+    value: exp.experiment_id,
+    label: `#${exp.experiment_id} ${exp.title}`,
+  }));
+
+  return (
+    <>
+      <PageHeader
+        title="成绩分析"
+        description="统计与导出都按实验取数，先选一个实验。"
+        extra={
+          <Link to="/teacher">
+            <Typography.Link>返回工作台</Typography.Link>
+          </Link>
+        }
+      />
+      <Card className="eelab-panel">
+        <Space wrap size={12} align="center">
+          <Select
+            showSearch
+            aria-label="选择实验"
+            optionFilterProp="label"
+            style={{ minWidth: 280 }}
+            placeholder={experiments.isError ? "实验列表加载失败" : "选择实验（必选）"}
+            loading={experiments.isPending}
+            status={experiments.isError ? "error" : undefined}
+            options={options}
+            onChange={(value: number) => navigate(`/teacher/analytics/${value}`)}
+          />
+          {/* 取数失败与"没发布过实验"必须可区分：给一个原地重试，别让接口故障伪装成空业务。 */}
+          {experiments.isError ? (
+            <Button size="small" onClick={() => experiments.refetch()}>
+              重试载入实验
+            </Button>
+          ) : null}
+        </Space>
+        {experiments.isSuccess && options.length === 0 ? (
+          <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+            还没有已发布的实验任务，去「任务与模板」建好并发布后回来。
+          </Typography.Paragraph>
+        ) : null}
+      </Card>
+    </>
+  );
+}
+
 export default function TeacherAnalyticsPage() {
   const { experimentId } = useParams<{ experimentId: string }>();
   const { message } = App.useApp();
@@ -99,23 +157,7 @@ export default function TeacherAnalyticsPage() {
     },
   });
 
-  if (!valid) {
-    return (
-      <>
-        <PageHeader
-          title="成绩分析"
-          extra={
-            <Link to="/teacher">
-              <Typography.Link>返回工作台</Typography.Link>
-            </Link>
-          }
-        />
-        <Card className="eelab-panel">
-          <Empty description="实验编号无效，请从工作台选择实验后进入分析" />
-        </Card>
-      </>
-    );
-  }
+  if (!valid) return <ExperimentPicker />;
 
   const job = exportJob.data ?? null;
 

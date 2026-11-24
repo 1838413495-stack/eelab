@@ -1,0 +1,1725 @@
+/* 产品首页（#33 首页进应用）：/ 这条公开路由的版式与"界面复刻"层。
+ *
+ * 两条硬约束：
+ * 1. 每个选择器都带 .eelab-landing 前缀。首页随路由懒加载，一旦下载就是全局 CSS，
+ *    裸写 body/.card/.btn 会盖到登录页和三端工作台上去。
+ * 2. 不写字面色值。box-sizing、字体基线、焦点轮廓、减弱动效、跳转主内容链接
+ *    已由 design/global.css 提供，这里不重复一遍。
+ *
+ * 类名保留首页语义短名（.hero/.feat/.win/.pane…）而不加 eelab-landing- 前缀：
+ * .win/.pane/.card 这些画面内元素是 landingMocks.ts 注入的 HTML，改名只让注入串更难读，
+ * 隔离已经由作用域前缀保证。
+ */
+
+.eelab-landing {
+  /* 首页独有的两个版心宽度，以及"界面复刻"的设计稿尺寸——应用布局里没有这三个概念，
+     所以留在页面内，不冒充 token。--k 由 JS 按容器宽度实测写入。 */
+  --lp-wrap: 1200px;
+  --lp-wrap-wide: 1360px;
+  --lp-shot-w: 960px;
+  --lp-shot-h: 600px;
+  --lp-k: 1;
+
+  min-height: 100vh;
+  font-family: var(--eelab-typography-font-family);
+  font-size: var(--eelab-typography-font-size-md);
+  line-height: var(--eelab-typography-line-height-base);
+  color: var(--eelab-color-neutral-text-primary);
+  background: var(--eelab-color-neutral-bg-container);
+}
+
+/* 页面内重置：global.css 只给了跨页共用的部分，标题/列表/链接的默认外边距只在首页收掉。 */
+.eelab-landing h1,
+.eelab-landing h2,
+.eelab-landing h3,
+.eelab-landing h4,
+.eelab-landing h5,
+.eelab-landing p {
+  margin: 0;
+  line-height: var(--eelab-typography-line-height-tight);
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.eelab-landing ul,
+.eelab-landing ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eelab-landing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.eelab-landing img,
+.eelab-landing svg {
+  display: block;
+  max-width: 100%;
+}
+
+.eelab-landing button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* 版心：与 global.css 的 .eelab-container 同一口径（max-width + padding-inline），
+   不用 min(100% - var() * 2, …)——构建期压缩器会把这种混合运算当无效声明丢掉。 */
+.eelab-landing-wrap {
+  width: 100%;
+  max-width: var(--lp-wrap);
+  margin-inline: auto;
+  padding-inline: var(--eelab-layout-page-padding);
+}
+
+.eelab-landing-wrap-wide {
+  width: 100%;
+  max-width: var(--lp-wrap-wide);
+  margin-inline: auto;
+  padding-inline: var(--eelab-layout-page-padding);
+}
+
+/* 按钮与标签：首页是营销页，尺寸比应用控件大一档（btn-lg 用 controlHeightLG）。 */
+.eelab-landing .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--eelab-space-2);
+  height: var(--eelab-layout-control-height);
+  padding: 0 var(--eelab-space-4);
+  border-radius: var(--eelab-radius-md);
+  font-size: var(--eelab-typography-font-size-base);
+  font-weight: var(--eelab-typography-weight-semibold);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition:
+    background var(--eelab-motion-duration-base) var(--eelab-motion-easing),
+    border-color var(--eelab-motion-duration-base) var(--eelab-motion-easing),
+    color var(--eelab-motion-duration-base) var(--eelab-motion-easing),
+    box-shadow var(--eelab-motion-duration-base) var(--eelab-motion-easing),
+    transform var(--eelab-motion-duration-base) var(--eelab-motion-easing);
+}
+
+.eelab-landing .btn svg {
+  width: var(--eelab-icon-md);
+  height: var(--eelab-icon-md);
+}
+
+.eelab-landing .btn-primary {
+  background: var(--eelab-color-brand-primary);
+  color: var(--eelab-color-neutral-text-inverse);
+}
+
+.eelab-landing .btn-primary:hover {
+  background: var(--eelab-color-brand-primary-hover);
+  box-shadow: var(--eelab-shadow-md);
+}
+
+.eelab-landing .btn-primary:active {
+  background: var(--eelab-color-brand-primary-active);
+  transform: translateY(1px);
+}
+
+.eelab-landing .btn-ghost {
+  background: var(--eelab-color-neutral-bg-container);
+  color: var(--eelab-color-neutral-text-primary);
+  border-color: var(--eelab-color-neutral-border-control);
+}
+
+.eelab-landing .btn-ghost:hover {
+  border-color: var(--eelab-color-brand-primary);
+  color: var(--eelab-color-brand-primary-soft-text);
+  background: var(--eelab-color-brand-primary-soft);
+}
+
+.eelab-landing .btn-lg {
+  height: var(--eelab-layout-control-height-lg);
+  padding: 0 var(--eelab-space-6);
+  font-size: var(--eelab-typography-font-size-md);
+}
+
+.eelab-landing .btn-sm {
+  height: var(--eelab-layout-control-height-sm);
+  padding: 0 var(--eelab-space-4);
+  font-size: var(--eelab-typography-font-size-sm);
+}
+
+.eelab-landing .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--eelab-layout-control-height-sm);
+  padding: 0 var(--eelab-space-3);
+  border-radius: var(--eelab-radius-pill);
+  font-size: var(--eelab-typography-font-size-sm);
+  font-weight: var(--eelab-typography-weight-medium);
+  background: var(--eelab-color-brand-primary-soft);
+  color: var(--eelab-color-brand-primary-soft-text);
+  border: 1px solid var(--eelab-color-brand-primary-border);
+}
+
+.eelab-landing .chip-plain {
+  background: var(--eelab-color-surface-mint);
+  color: var(--eelab-color-neutral-text-secondary);
+  border-color: var(--eelab-color-neutral-border-card);
+}
+
+.eelab-landing .kicker {
+  font-size: var(--eelab-typography-font-size-caption);
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--eelab-color-brand-primary);
+  margin-bottom: var(--eelab-space-3);
+}
+
+.eelab-landing .sec {
+  padding: 96px 0;
+  /* 顶部导航是 sticky 的，锚点跳转要让开它的高度，否则段落标题被压在导航下面。 */
+  scroll-margin-top: calc(var(--eelab-layout-header-height) + var(--eelab-space-4));
+}
+
+.eelab-landing .sec-alt {
+  background: var(--eelab-color-surface-mint);
+}
+
+.eelab-landing .sec-head {
+  max-width: 720px;
+  margin-bottom: var(--eelab-space-10);
+}
+
+.eelab-landing .sec-head h2 {
+  font-size: var(--eelab-typography-font-size-h2);
+  letter-spacing: -0.02em;
+}
+
+.eelab-landing .sec-head .sub {
+  margin-top: var(--eelab-space-4);
+  font-size: var(--eelab-typography-font-size-lg);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+/* 页头 */
+.eelab-landing .hdr {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--eelab-layout-header-height);
+  background: color-mix(in srgb, var(--eelab-color-neutral-bg-container) 82%, transparent);
+  backdrop-filter: saturate(1.6) blur(14px);
+  border-bottom: 1px solid var(--eelab-color-neutral-border-card);
+}
+
+.eelab-landing .hdr-in {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-8);
+  height: var(--eelab-layout-header-height);
+}
+
+.eelab-landing .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+  font-weight: var(--eelab-typography-weight-semibold);
+  font-size: var(--eelab-typography-font-size-lg);
+  letter-spacing: -0.01em;
+}
+
+.eelab-landing .brand img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.eelab-landing .brand small {
+  display: block;
+  font-size: 11px;
+  font-weight: var(--eelab-typography-weight-medium);
+  color: var(--eelab-color-neutral-text-tertiary);
+  letter-spacing: 0.02em;
+}
+
+.eelab-landing .nav {
+  display: flex;
+  gap: var(--eelab-space-6);
+  margin-left: auto;
+}
+
+.eelab-landing .nav a {
+  font-size: var(--eelab-typography-font-size-base);
+  color: var(--eelab-color-neutral-text-secondary);
+  padding: 6px 0;
+  position: relative;
+}
+
+.eelab-landing .nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--eelab-color-brand-primary);
+  transform: scaleX(0);
+  transition: transform var(--eelab-motion-duration-base) var(--eelab-motion-easing);
+}
+
+.eelab-landing .nav a:hover {
+  color: var(--eelab-color-brand-primary-active);
+}
+
+.eelab-landing .nav a:hover::after {
+  transform: scaleX(1);
+}
+
+.eelab-landing .hdr-cta {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-3);
+}
+
+/* hero */
+.eelab-landing .hero {
+  padding: 44px 0 64px;
+  scroll-margin-top: var(--eelab-layout-header-height);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      900px 420px at 82% -10%,
+      var(--eelab-color-surface-mint) 0%,
+      transparent 66%
+    ),
+    linear-gradient(
+      180deg,
+      var(--eelab-color-surface-mist) 0%,
+      var(--eelab-color-neutral-bg-subtle) 42%,
+      var(--eelab-color-neutral-bg-container) 100%
+    );
+}
+
+.eelab-landing .hero-in {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: var(--eelab-space-10);
+  align-items: start;
+}
+
+.eelab-landing .hero-copy {
+  padding-top: var(--eelab-space-4);
+}
+
+.eelab-landing .hero h1 {
+  font-size: clamp(34px, 3.5vw, 50px);
+  line-height: 1.14;
+  letter-spacing: -0.032em;
+}
+
+.eelab-landing .hero h1 em {
+  font-style: normal;
+  color: var(--eelab-color-brand-primary);
+}
+
+.eelab-landing .hero .lead {
+  margin-top: var(--eelab-space-5);
+  font-size: var(--eelab-typography-font-size-xl);
+  line-height: 1.55;
+  color: var(--eelab-color-neutral-text-secondary);
+  max-width: 30em;
+}
+
+.eelab-landing .hero-act {
+  margin-top: var(--eelab-space-6);
+  display: flex;
+  gap: var(--eelab-space-3);
+  flex-wrap: wrap;
+}
+
+.eelab-landing .trust {
+  margin-top: var(--eelab-space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-4);
+  flex-wrap: wrap;
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .trust .roles {
+  display: flex;
+  gap: var(--eelab-space-2);
+}
+
+.eelab-landing .trust-note {
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-tertiary);
+  padding-left: var(--eelab-space-4);
+  border-left: 1px solid var(--eelab-color-neutral-border-card);
+}
+
+.eelab-landing .hero-mascot {
+  margin-top: var(--eelab-space-8);
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-5);
+}
+
+.eelab-landing .mascot-stage {
+  position: relative;
+  flex: none;
+  width: 152px;
+  height: 152px;
+}
+
+.eelab-landing .mascot-stage::after {
+  content: "";
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 1%;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--eelab-color-brand-primary) 16%, transparent),
+    transparent 72%
+  );
+  animation: eelab-landing-shade 4.4s ease-in-out infinite;
+}
+
+/* 一次只挂当前这一张：四张吉祥物各 80 kB，全留在 DOM 里就会在首屏一起下载。
+   换人时用入场动画淡入，不做双张交叉淡出——装饰件，不值得为它多背一张图。 */
+.eelab-landing .mascot-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(
+    0 6px 14px color-mix(in srgb, var(--eelab-color-brand-primary) 12%, transparent)
+  );
+  animation:
+    eelab-landing-mascot-in var(--eelab-motion-duration-slow) var(--eelab-motion-easing),
+    eelab-landing-bob 4.4s ease-in-out infinite;
+}
+
+@keyframes eelab-landing-mascot-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes eelab-landing-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes eelab-landing-shade {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(0.78);
+    opacity: 0.55;
+  }
+}
+
+.eelab-landing .mascot-cap {
+  font-size: var(--eelab-typography-font-size-base);
+  color: var(--eelab-color-neutral-text-secondary);
+  line-height: var(--eelab-typography-line-height-relaxed);
+  max-width: 20em;
+}
+
+.eelab-landing .mascot-cap b {
+  display: block;
+  font-size: var(--eelab-typography-font-size-sm);
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-brand-primary-soft-text);
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+/* hero 里的界面切换演示 */
+.eelab-landing .demo-tabs {
+  display: flex;
+  gap: var(--eelab-space-1);
+  margin-bottom: var(--eelab-space-4);
+  flex-wrap: wrap;
+}
+
+.eelab-landing .demo-tabs button {
+  height: 32px;
+  padding: 0 var(--eelab-space-4);
+  border-radius: var(--eelab-radius-pill);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  background: var(--eelab-color-neutral-bg-container);
+  font-size: var(--eelab-typography-font-size-sm);
+  font-weight: var(--eelab-typography-weight-medium);
+  color: var(--eelab-color-neutral-text-tertiary);
+  transition: all var(--eelab-motion-duration-base) var(--eelab-motion-easing);
+}
+
+/* 四张画面是 aria-hidden 的示意，切换控件因此不冒充 tab：用 aria-pressed 的普通按钮组，
+   免得给屏幕阅读器一组指向隐藏画面的 tablist。 */
+.eelab-landing .demo-tabs button[aria-pressed="true"] {
+  background: var(--eelab-color-brand-primary);
+  border-color: var(--eelab-color-brand-primary);
+  color: var(--eelab-color-neutral-text-inverse);
+  box-shadow: var(--eelab-shadow-sm);
+}
+
+.eelab-landing .demo-tabs button:hover:not([aria-pressed="true"]) {
+  border-color: var(--eelab-color-brand-primary-border-hover);
+  color: var(--eelab-color-brand-primary-active);
+}
+
+.eelab-landing .demo-stage {
+  position: relative;
+}
+
+.eelab-landing .demo-stage .frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--eelab-motion-duration-slow) var(--eelab-motion-easing),
+    transform var(--eelab-motion-duration-slow) var(--eelab-motion-easing);
+  transform: translateY(10px) scale(0.995);
+}
+
+.eelab-landing .demo-stage .frame.on {
+  position: relative;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.eelab-landing .demo-note {
+  margin-top: var(--eelab-space-3);
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+}
+
+.eelab-landing .demo-note i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--eelab-color-brand-primary);
+  animation: eelab-landing-pulse 2.4s var(--eelab-motion-easing) infinite;
+}
+
+@keyframes eelab-landing-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* 卡点 */
+.eelab-landing .prob-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--eelab-space-6);
+}
+
+.eelab-landing .prob {
+  padding: var(--eelab-space-6);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  border-radius: var(--eelab-radius-xl);
+  background: var(--eelab-color-neutral-bg-container);
+  transition:
+    box-shadow var(--eelab-motion-duration-base) var(--eelab-motion-easing),
+    transform var(--eelab-motion-duration-base) var(--eelab-motion-easing),
+    border-color var(--eelab-motion-duration-base) var(--eelab-motion-easing);
+}
+
+.eelab-landing .prob:hover {
+  box-shadow: var(--eelab-shadow-md);
+  transform: translateY(-3px);
+  border-color: var(--eelab-color-brand-primary-border-hover);
+}
+
+.eelab-landing .prob .no {
+  font-size: var(--eelab-typography-font-size-sm);
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.eelab-landing .prob h3 {
+  font-size: var(--eelab-typography-font-size-lg);
+  margin: var(--eelab-space-2) 0 var(--eelab-space-3);
+}
+
+.eelab-landing .prob p {
+  font-size: var(--eelab-typography-font-size-base);
+  color: var(--eelab-color-neutral-text-secondary);
+  line-height: 1.7;
+}
+
+/* 产品能力：左文右画面，隔行镜像 */
+.eelab-landing .feat {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: var(--eelab-space-12);
+  align-items: center;
+}
+
+.eelab-landing .feat + .feat {
+  margin-top: 88px;
+}
+
+.eelab-landing .feat.rev {
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+}
+
+.eelab-landing .feat.rev .feat-copy {
+  order: 2;
+}
+
+.eelab-landing .feat-copy h3 {
+  font-size: var(--eelab-typography-font-size-h2);
+  letter-spacing: -0.02em;
+}
+
+.eelab-landing .feat-copy .k {
+  font-size: var(--eelab-typography-font-size-caption);
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--eelab-color-brand-primary);
+}
+
+.eelab-landing .feat-copy p {
+  margin-top: var(--eelab-space-4);
+  font-size: var(--eelab-typography-font-size-lg);
+  color: var(--eelab-color-neutral-text-secondary);
+  line-height: 1.7;
+}
+
+.eelab-landing .feat-list {
+  margin-top: var(--eelab-space-6);
+  display: grid;
+  gap: var(--eelab-space-3);
+}
+
+.eelab-landing .feat-list li {
+  display: flex;
+  gap: var(--eelab-space-3);
+  font-size: var(--eelab-typography-font-size-base);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-landing .feat-list b {
+  color: var(--eelab-color-neutral-text-primary);
+  font-weight: var(--eelab-typography-weight-medium);
+}
+
+.eelab-landing .feat-list .ic {
+  flex: none;
+  width: var(--eelab-icon-lg);
+  height: var(--eelab-icon-lg);
+  border-radius: var(--eelab-radius-sm);
+  display: grid;
+  place-items: center;
+  background: var(--eelab-color-brand-primary-soft);
+  color: var(--eelab-color-brand-primary-active);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 业务闭环 */
+.eelab-landing .flow7 {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--eelab-space-3);
+}
+
+.eelab-landing .fstep {
+  padding: var(--eelab-space-4);
+  border-radius: var(--eelab-radius-lg);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  background: var(--eelab-color-neutral-bg-container);
+  position: relative;
+}
+
+.eelab-landing .fstep:hover {
+  border-color: var(--eelab-color-brand-primary-border-hover);
+}
+
+.eelab-landing .fstep .n {
+  font-size: var(--eelab-typography-font-size-caption);
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.eelab-landing .fstep h3 {
+  font-size: var(--eelab-typography-font-size-base);
+  margin: var(--eelab-space-2) 0;
+}
+
+.eelab-landing .fstep p {
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+  line-height: 1.6;
+}
+
+.eelab-landing .fstep.gate {
+  border-color: var(--eelab-color-brand-primary);
+  background: var(--eelab-color-brand-primary-soft);
+}
+
+.eelab-landing .fstep.gate::after {
+  content: "教师主导";
+  position: absolute;
+  top: -9px;
+  right: var(--eelab-space-3);
+  font-size: 10px;
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-neutral-text-inverse);
+  background: var(--eelab-color-brand-primary);
+  padding: 1px 6px;
+  border-radius: var(--eelab-radius-pill);
+}
+
+/* 评价体系 */
+.eelab-landing .rub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+  gap: var(--eelab-space-12);
+  align-items: start;
+}
+
+.eelab-landing .dimbar {
+  display: grid;
+  grid-template-columns: 190px 1fr 48px;
+  align-items: center;
+  gap: var(--eelab-space-4);
+  padding: var(--eelab-space-3) 0;
+  border-bottom: 1px solid var(--eelab-color-neutral-border-card);
+}
+
+.eelab-landing .dimbar:last-child {
+  border-bottom: 0;
+}
+
+.eelab-landing .dimbar .bar {
+  height: 8px;
+  border-radius: var(--eelab-radius-pill);
+  background: var(--eelab-color-surface-doc);
+  overflow: hidden;
+}
+
+.eelab-landing .dimbar .bar i {
+  display: block;
+  height: 100%;
+  width: var(--w);
+  background: linear-gradient(
+    90deg,
+    var(--eelab-color-brand-primary-hover),
+    var(--eelab-color-brand-primary)
+  );
+  border-radius: inherit;
+  transition: width 1.1s var(--eelab-motion-easing);
+}
+
+.eelab-landing .dimbar .pc {
+  text-align: right;
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-brand-primary-active);
+  font-variant-numeric: tabular-nums;
+}
+
+.eelab-landing .dimbar .nm {
+  font-size: var(--eelab-typography-font-size-base);
+}
+
+.eelab-landing .dimbar .plain {
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-secondary);
+  line-height: 1.7;
+}
+
+.eelab-landing .stack2 {
+  display: grid;
+  gap: var(--eelab-space-3);
+  position: relative;
+}
+
+.eelab-landing .stack2 .arw {
+  text-align: center;
+  color: var(--eelab-color-brand-primary);
+  font-size: var(--eelab-typography-font-size-lg);
+  margin: -4px 0;
+}
+
+/* 收口 CTA */
+.eelab-landing .cta {
+  background: linear-gradient(
+    180deg,
+    var(--eelab-color-surface-mint) 0%,
+    var(--eelab-color-surface-mist) 100%
+  );
+  border-block-start: 1px solid var(--eelab-color-neutral-border-card);
+  padding: 88px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.eelab-landing .cta::before {
+  content: "";
+  position: absolute;
+  width: 620px;
+  height: 620px;
+  right: -180px;
+  top: -260px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--eelab-color-brand-primary) 10%, transparent),
+    transparent 68%
+  );
+}
+
+.eelab-landing .cta-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--eelab-space-10);
+  align-items: center;
+  position: relative;
+}
+
+.eelab-landing .cta h2 {
+  font-size: var(--eelab-typography-font-size-h2);
+  color: var(--eelab-color-neutral-text-primary);
+}
+
+.eelab-landing .cta p {
+  margin-top: var(--eelab-space-4);
+  font-size: var(--eelab-typography-font-size-lg);
+  color: var(--eelab-color-neutral-text-secondary);
+  max-width: 42em;
+}
+
+.eelab-landing .cta-act {
+  display: flex;
+  gap: var(--eelab-space-3);
+}
+
+/* 页脚 */
+.eelab-landing .ftr {
+  padding: var(--eelab-space-12) 0 var(--eelab-space-8);
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .ftr-in {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(2, 1fr);
+  gap: var(--eelab-space-8);
+}
+
+.eelab-landing .ftr h3 {
+  font-size: var(--eelab-typography-font-size-base);
+  color: var(--eelab-color-neutral-text-primary);
+  font-weight: var(--eelab-typography-weight-semibold);
+  margin: 0 0 var(--eelab-space-3);
+}
+
+.eelab-landing .ftr li {
+  padding: 3px 0;
+}
+
+.eelab-landing .ftr a:hover {
+  color: var(--eelab-color-brand-primary-active);
+}
+
+.eelab-landing .ftr-note {
+  margin-top: var(--eelab-space-8);
+  padding-top: var(--eelab-space-5);
+  border-top: 1px solid var(--eelab-color-neutral-border-card);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--eelab-space-4);
+  flex-wrap: wrap;
+}
+
+.eelab-landing .ftr-desc {
+  margin-top: var(--eelab-space-4);
+  line-height: var(--eelab-typography-line-height-relaxed);
+}
+
+.eelab-landing .stack-copy {
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-secondary);
+  line-height: var(--eelab-typography-line-height-relaxed);
+}
+
+/* 进场揭示：默认态不压透明度，只有 JS 挂上 data-lp-wait 之后才淡入。
+   万一 IntersectionObserver 没跑起来，内容也不会永远看不见。 */
+.eelab-landing[data-lp-wait] [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.5s var(--eelab-motion-easing),
+    transform 0.5s var(--eelab-motion-easing);
+}
+
+.eelab-landing[data-lp-wait] [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ——— 界面复刻层：按真实三栏结构与字段命名复刻，非贴图 ——— */
+.eelab-landing .win {
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  border-radius: var(--eelab-radius-xl);
+  background: var(--eelab-color-neutral-bg-container);
+  box-shadow: var(--eelab-shadow-lg);
+  overflow: hidden;
+}
+
+.eelab-landing .win-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-3);
+  height: 38px;
+  padding: 0 var(--eelab-space-4);
+  background: var(--eelab-color-surface-mint);
+  border-bottom: 1px solid var(--eelab-color-neutral-border-card);
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .wdots {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+
+.eelab-landing .wdots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--eelab-color-neutral-border-control);
+  opacity: 0.55;
+}
+
+.eelab-landing .wdots i:first-child {
+  background: var(--eelab-color-brand-primary);
+  opacity: 0.8;
+}
+
+.eelab-landing .win-title {
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-neutral-text-secondary);
+  white-space: nowrap;
+}
+
+.eelab-landing .win-crumb {
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .win-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+}
+
+.eelab-landing .win-body {
+  display: grid;
+  min-height: 0;
+}
+
+.eelab-landing .pane3 {
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 2.15fr) minmax(0, 1fr);
+}
+
+/* 截图框：按 960×600 的浏览器页面比例出图，再整体缩放到容器宽度，
+   保证嵌进首页任何分栏时都是一屏放得下的界面，而不是被压成两栏的长条。
+   --lp-k 由 JS 实测 clientWidth / 960 写入（CSS 没有"长度除长度"的算法，只能量）。
+   画面是整块等比缩放的固定设计面，所以没有容器断点：宽度变化交给 scale，
+   压栏反而会让复刻和真界面不一致。 */
+.eelab-landing .frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  /* 复刻面本身就是 960 宽的设计稿：容器再宽也只放大到 1 倍为止，
+     否则 --lp-k 超过 1 会把整块界面拉糊，比缩着看更不像真界面。 */
+  max-width: var(--lp-shot-w);
+  margin-inline: auto;
+}
+
+.eelab-landing .frame > .mock {
+  width: var(--lp-shot-w);
+  height: var(--lp-shot-h);
+  transform: scale(var(--lp-k));
+  transform-origin: top left;
+}
+
+.eelab-landing .frame .win {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.eelab-landing .frame .win-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.eelab-landing .frame .pane {
+  overflow: hidden;
+  padding: var(--eelab-space-3);
+}
+
+/* 截图态压一级密度：三栏内容一屏可见，不靠拉长画面 */
+.eelab-landing .frame .card + .card {
+  margin-top: var(--eelab-space-2);
+}
+
+.eelab-landing .frame .card {
+  padding: var(--eelab-space-2) var(--eelab-space-3);
+}
+
+.eelab-landing .frame .pane-h {
+  margin-bottom: var(--eelab-space-2);
+}
+
+.eelab-landing .frame .uli li {
+  padding: 4px 0;
+}
+
+.eelab-landing .frame .conf,
+.eelab-landing .frame .note-ai {
+  margin-top: var(--eelab-space-2);
+}
+
+.eelab-landing .frame .dim {
+  padding: var(--eelab-space-2) 0;
+}
+
+.eelab-landing .frame .gate {
+  margin-top: var(--eelab-space-3);
+  padding: var(--eelab-space-2) var(--eelab-space-3);
+}
+
+.eelab-landing .frame .gate li {
+  padding: 2px 0;
+}
+
+.eelab-landing .frame .doc {
+  padding: var(--eelab-space-3) var(--eelab-space-4);
+}
+
+.eelab-landing .frame .doc-sec {
+  margin-bottom: var(--eelab-space-3);
+}
+
+.eelab-landing .frame .rg-row {
+  padding: var(--eelab-space-2) var(--eelab-space-3);
+}
+
+.eelab-landing .frame .rg-row + .rg-row {
+  margin-top: var(--eelab-space-1);
+}
+
+.eelab-landing .frame .tbl th,
+.eelab-landing .frame .tbl td {
+  padding: 5px var(--eelab-space-2);
+}
+
+.eelab-landing .pane {
+  border-inline-start: 1px solid var(--eelab-color-neutral-border-card);
+  padding: var(--eelab-space-4);
+  min-width: 0;
+}
+
+.eelab-landing .pane:first-child {
+  border-inline-start: 0;
+}
+
+.eelab-landing .pane-left {
+  background: var(--eelab-color-surface-mint);
+}
+
+.eelab-landing .pane-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--eelab-space-2);
+  font-size: var(--eelab-typography-font-size-caption);
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: 0.06em;
+  color: var(--eelab-color-neutral-text-tertiary);
+  text-transform: uppercase;
+  margin-bottom: var(--eelab-space-3);
+}
+
+.eelab-landing .card {
+  background: var(--eelab-color-neutral-bg-container);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  border-radius: var(--eelab-radius-lg);
+  padding: var(--eelab-space-3) var(--eelab-space-4);
+}
+
+.eelab-landing .card + .card {
+  margin-top: var(--eelab-space-3);
+}
+
+.eelab-landing .card-ai {
+  border-color: var(--eelab-color-brand-primary-border);
+  background: linear-gradient(
+    180deg,
+    var(--eelab-color-brand-primary-soft),
+    var(--eelab-color-neutral-bg-container) 62%
+  );
+}
+
+.eelab-landing .card-warn {
+  border-color: var(--eelab-color-warning-border);
+  background: var(--eelab-color-warning-soft);
+}
+
+.eelab-landing .score-hero {
+  display: flex;
+  align-items: baseline;
+  gap: var(--eelab-space-2);
+}
+
+.eelab-landing .score-hero b {
+  font-size: var(--eelab-typography-font-size-h2);
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--eelab-color-brand-primary-active);
+}
+
+.eelab-landing .score-hero span {
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .score-hero em {
+  font-style: normal;
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-secondary);
+  margin-left: auto;
+}
+
+.eelab-landing .conf {
+  margin-top: var(--eelab-space-3);
+}
+
+.eelab-landing .conf-bar {
+  height: 6px;
+  border-radius: var(--eelab-radius-pill);
+  background: var(--eelab-color-surface-doc);
+  overflow: hidden;
+}
+
+.eelab-landing .conf-bar i {
+  display: block;
+  height: 100%;
+  width: var(--w, 71%);
+  background: var(--eelab-color-brand-primary);
+  border-radius: inherit;
+}
+
+.eelab-landing .conf-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+  margin-bottom: 5px;
+}
+
+.eelab-landing .note-ai {
+  margin-top: var(--eelab-space-3);
+  font-size: var(--eelab-typography-font-size-caption);
+  line-height: 1.5;
+  color: var(--eelab-color-neutral-text-secondary);
+  padding-left: var(--eelab-space-3);
+  border-left: 2px solid var(--eelab-color-brand-primary-border);
+}
+
+.eelab-landing .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 var(--eelab-space-2);
+  border-radius: var(--eelab-radius-sm);
+  font-size: var(--eelab-typography-font-size-caption);
+  font-weight: var(--eelab-typography-weight-medium);
+  background: var(--eelab-color-brand-primary-soft);
+  color: var(--eelab-color-brand-primary-soft-text);
+  border: 1px solid var(--eelab-color-brand-primary-border);
+}
+
+.eelab-landing .tag-warn {
+  background: var(--eelab-color-warning-soft);
+  color: var(--eelab-color-warning-soft-text);
+  border-color: var(--eelab-color-warning-border);
+}
+
+.eelab-landing .tag-plain {
+  background: var(--eelab-color-surface-mint);
+  color: var(--eelab-color-neutral-text-secondary);
+  border-color: var(--eelab-color-neutral-border-card);
+}
+
+.eelab-landing .tag-ok {
+  background: var(--eelab-color-success-soft);
+  color: var(--eelab-color-success-base);
+  border-color: var(--eelab-color-success-border);
+}
+
+.eelab-landing .uli {
+  font-size: var(--eelab-typography-font-size-sm);
+  line-height: 1.55;
+}
+
+.eelab-landing .uli li {
+  display: flex;
+  gap: var(--eelab-space-2);
+  padding: 6px 0;
+  border-top: 1px dashed var(--eelab-color-neutral-border-card);
+}
+
+.eelab-landing .uli li:first-child {
+  border-top: 0;
+}
+
+.eelab-landing .uli .dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--eelab-color-brand-primary);
+  margin-top: 7px;
+}
+
+.eelab-landing .uli .dot-w {
+  background: var(--eelab-color-warning-base);
+}
+
+.eelab-landing .doc {
+  padding: var(--eelab-space-4) var(--eelab-space-5);
+  font-size: var(--eelab-typography-font-size-base);
+}
+
+.eelab-landing .doc-sec {
+  margin-bottom: var(--eelab-space-4);
+}
+
+.eelab-landing .doc-sec .doc-h {
+  font-size: var(--eelab-typography-font-size-base);
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-neutral-text-primary);
+  margin-bottom: var(--eelab-space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+}
+
+.eelab-landing .doc-sec p {
+  color: var(--eelab-color-neutral-text-secondary);
+  font-size: var(--eelab-typography-font-size-sm);
+  line-height: var(--eelab-typography-line-height-relaxed);
+}
+
+.eelab-landing .doc-hl {
+  background: linear-gradient(
+    180deg,
+    transparent 62%,
+    var(--eelab-color-brand-primary-soft-hover) 62%
+  );
+  box-shadow: inset 2px 0 0 var(--eelab-color-brand-primary);
+  padding: 0 var(--eelab-space-1);
+  border-radius: var(--eelab-radius-xs);
+}
+
+.eelab-landing .doc-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--eelab-typography-font-size-caption);
+  margin-top: var(--eelab-space-2);
+}
+
+.eelab-landing .doc-tbl th,
+.eelab-landing .doc-tbl td {
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  padding: 4px 6px;
+  text-align: right;
+}
+
+.eelab-landing .doc-tbl th {
+  background: var(--eelab-color-surface-mint);
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-weight: var(--eelab-typography-weight-medium);
+}
+
+.eelab-landing .doc-tbl th:first-child,
+.eelab-landing .doc-tbl td:first-child {
+  text-align: left;
+}
+
+.eelab-landing .doc-tbl td.hl {
+  background: var(--eelab-color-warning-soft);
+  color: var(--eelab-color-warning-soft-text);
+}
+
+.eelab-landing .doc-eq {
+  margin-top: var(--eelab-space-2);
+  padding: var(--eelab-space-2) var(--eelab-space-3);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  border-radius: var(--eelab-radius-md);
+  background: var(--eelab-color-surface-mint);
+  font-family: var(--eelab-typography-font-family-code);
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-secondary);
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.eelab-landing .doc-wave {
+  margin-top: var(--eelab-space-2);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  border-radius: var(--eelab-radius-md);
+  overflow: hidden;
+}
+
+.eelab-landing .doc-wave svg {
+  width: 100%;
+  height: auto;
+}
+
+.eelab-landing .seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--eelab-color-surface-mint);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  border-radius: var(--eelab-radius-md);
+}
+
+.eelab-landing .seg span {
+  flex: 1;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--eelab-radius-sm);
+  background: transparent;
+  font-size: var(--eelab-typography-font-size-caption);
+  font-weight: var(--eelab-typography-weight-medium);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .seg span.on {
+  background: var(--eelab-color-neutral-bg-container);
+  color: var(--eelab-color-brand-primary-active);
+  box-shadow: var(--eelab-shadow-xs);
+}
+
+.eelab-landing .dim {
+  /* 五个维度都要放进 600 高的复刻画面：行距收到 space-2，否则发布门被挤出画面。 */
+  padding: var(--eelab-space-2) 0;
+  border-top: 1px solid var(--eelab-color-neutral-border-card);
+}
+
+.eelab-landing .dim:first-of-type {
+  border-top: 0;
+}
+
+.eelab-landing .dim-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--eelab-space-2);
+  font-size: var(--eelab-typography-font-size-sm);
+}
+
+.eelab-landing .dim-h b {
+  font-weight: var(--eelab-typography-weight-medium);
+  color: var(--eelab-color-neutral-text-primary);
+}
+
+.eelab-landing .dim-h .ai {
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .dim-h .ai em {
+  font-style: normal;
+  color: var(--eelab-color-brand-primary-active);
+  font-weight: var(--eelab-typography-weight-semibold);
+}
+
+.eelab-landing .track {
+  position: relative;
+  height: 16px;
+  margin-top: var(--eelab-space-1);
+  display: flex;
+  align-items: center;
+}
+
+.eelab-landing .track::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 4px;
+  border-radius: var(--eelab-radius-pill);
+  background: var(--eelab-color-surface-doc);
+}
+
+.eelab-landing .track i {
+  position: relative;
+  height: 4px;
+  width: var(--w, 60%);
+  border-radius: inherit;
+  background: var(--eelab-color-brand-primary);
+}
+
+.eelab-landing .track b {
+  position: absolute;
+  inset-block: 0;
+  width: 12px;
+  border-radius: 3px;
+  background: var(--eelab-color-neutral-bg-container);
+  border: 2px solid var(--eelab-color-brand-primary);
+  left: calc(var(--w, 60%) - 6px);
+  box-shadow: var(--eelab-shadow-xs);
+}
+
+.eelab-landing .dim-alt {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+  margin-top: var(--eelab-space-1);
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .gate {
+  margin-top: var(--eelab-space-4);
+  padding: var(--eelab-space-3);
+  border-radius: var(--eelab-radius-lg);
+  border: 1px dashed var(--eelab-color-brand-primary-border);
+  background: var(--eelab-color-neutral-bg-container);
+}
+
+.eelab-landing .gate li {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-secondary);
+  padding: 3px 0;
+}
+
+.eelab-landing .gate .ok {
+  color: var(--eelab-color-success-base);
+  font-weight: 700;
+}
+
+.eelab-landing .gate .no {
+  color: var(--eelab-color-warning-base);
+  font-weight: 700;
+}
+
+.eelab-landing .gate-btn {
+  width: 100%;
+  margin-top: var(--eelab-space-3);
+  height: 38px;
+  font-size: var(--eelab-typography-font-size-base);
+}
+
+/* 学生报告编辑器 */
+.eelab-landing .ed {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 2fr) minmax(0, 0.68fr);
+}
+
+.eelab-landing .ed-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-1);
+  padding: var(--eelab-space-2) var(--eelab-space-3);
+  border-bottom: 1px solid var(--eelab-color-neutral-border-card);
+  background: var(--eelab-color-neutral-bg-container);
+  flex-wrap: wrap;
+}
+
+.eelab-landing .ed-tools .sep {
+  width: 1px;
+  height: 18px;
+  background: var(--eelab-color-neutral-border-card);
+  margin-inline: var(--eelab-space-2);
+}
+
+.eelab-landing .tbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 var(--eelab-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--eelab-radius-sm);
+  background: transparent;
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-landing .outline li {
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-secondary);
+  padding: 5px var(--eelab-space-2);
+  border-radius: var(--eelab-radius-sm);
+  border-inline-start: 2px solid transparent;
+}
+
+.eelab-landing .outline li.on {
+  color: var(--eelab-color-brand-primary-active);
+  background: var(--eelab-color-brand-primary-soft);
+  border-inline-start-color: var(--eelab-color-brand-primary);
+  font-weight: var(--eelab-typography-weight-medium);
+}
+
+.eelab-landing .checks li {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+  font-size: var(--eelab-typography-font-size-caption);
+  padding: 5px 0;
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-landing .checks .ok {
+  color: var(--eelab-color-success-base);
+}
+
+.eelab-landing .checks .warn {
+  color: var(--eelab-color-warning-base);
+}
+
+/* 动态量规设计器 */
+.eelab-landing .rg-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 62px;
+  align-items: center;
+  gap: var(--eelab-space-3);
+  padding: var(--eelab-space-3);
+  border: 1px solid var(--eelab-color-neutral-border-card);
+  border-radius: var(--eelab-radius-lg);
+  background: var(--eelab-color-neutral-bg-container);
+}
+
+.eelab-landing .rg-row + .rg-row {
+  margin-top: var(--eelab-space-2);
+}
+
+.eelab-landing .rg-name {
+  font-size: var(--eelab-typography-font-size-sm);
+  font-weight: var(--eelab-typography-weight-medium);
+}
+
+.eelab-landing .rg-sub {
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+  font-weight: var(--eelab-typography-weight-regular);
+}
+
+.eelab-landing .rg-w {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-2);
+}
+
+.eelab-landing .rg-w .bar {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--eelab-radius-pill);
+  background: var(--eelab-color-surface-doc);
+  overflow: hidden;
+}
+
+.eelab-landing .rg-w .bar i {
+  display: block;
+  height: 100%;
+  width: var(--w);
+  background: var(--eelab-color-brand-primary);
+}
+
+.eelab-landing .rg-w em {
+  font-style: normal;
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-brand-primary-active);
+  font-weight: var(--eelab-typography-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 提交进度台 */
+.eelab-landing .tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--eelab-typography-font-size-sm);
+}
+
+.eelab-landing .tbl th {
+  text-align: left;
+  font-size: var(--eelab-typography-font-size-caption);
+  font-weight: var(--eelab-typography-weight-medium);
+  color: var(--eelab-color-neutral-text-tertiary);
+  padding: var(--eelab-space-2) var(--eelab-space-3);
+  border-bottom: 1px solid var(--eelab-color-neutral-border-card);
+  background: var(--eelab-color-surface-mint);
+}
+
+.eelab-landing .tbl td {
+  padding: var(--eelab-space-2) var(--eelab-space-3);
+  border-bottom: 1px solid var(--eelab-color-neutral-border-card);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-landing .tbl td b {
+  color: var(--eelab-color-neutral-text-primary);
+  font-weight: var(--eelab-typography-weight-medium);
+}
+
+.eelab-landing .tbl tr:last-child td {
+  border-bottom: 0;
+}
+
+.eelab-landing .pbar {
+  height: 6px;
+  width: 84px;
+  border-radius: var(--eelab-radius-pill);
+  background: var(--eelab-color-surface-doc);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.eelab-landing .pbar i {
+  display: block;
+  height: 100%;
+  background: var(--eelab-color-brand-primary);
+  border-radius: inherit;
+}
+
+.eelab-landing .num {
+  font-size: 26px;
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--eelab-color-brand-primary-active);
+  font-variant-numeric: tabular-nums;
+}
+
+.eelab-landing .num-label {
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-landing .flowline {
+  display: flex;
+  align-items: center;
+}
+
+.eelab-landing .flowline .node {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-secondary);
+  text-align: center;
+}
+
+.eelab-landing .flowline .node i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--eelab-color-surface-doc);
+  color: var(--eelab-color-brand-primary-active);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: var(--eelab-typography-weight-semibold);
+}
+
+.eelab-landing .flowline .node.done i {
+  background: var(--eelab-color-brand-primary);
+  color: var(--eelab-color-neutral-text-inverse);
+}
+
+.eelab-landing .flowline .node.cur i {
+  background: var(--eelab-color-brand-primary);
+  color: var(--eelab-color-neutral-text-inverse);
+  box-shadow: var(--eelab-shadow-focus);
+}
+
+.eelab-landing .flowline .link {
+  flex: 1;
+  height: 2px;
+  background: var(--eelab-color-brand-primary-border);
+  margin: 0 var(--eelab-space-1) var(--eelab-space-4);
+}
+
+.eelab-landing .flowline .link.done {
+  background: var(--eelab-color-brand-primary);
+}
+
+/* 页面断点 */
+@media (max-width: 1080px) {
+  .eelab-landing .hero-in,
+  .eelab-landing .feat,
+  .eelab-landing .rub,
+  .eelab-landing .cta-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eelab-landing .feat.rev .feat-copy {
+    order: 0;
+  }
+
+  .eelab-landing .flow7 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .eelab-landing .prob-grid {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .eelab-landing .ftr-in {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .eelab-landing .nav {
+    display: none;
+  }
+}

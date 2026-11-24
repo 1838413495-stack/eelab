@@ -8,12 +8,13 @@ import StudentReportEditorRoute from "@/router/StudentReportEditorRoute";
 import StudentReportRoute from "@/router/StudentReportRoute";
 import LoginPage from "@/pages/LoginPage";
 import NotFound from "@/pages/NotFound";
-import RootRedirect from "@/pages/RootRedirect";
 
 // 登录是入口，保持同步加载；其余页面按路由切块（#23 首屏）：学生不该下载教师批阅表格、
 // 管理员不该为报告编辑器买单。Suspense 包在路由元素上；三端外壳的懒加载在 RequireRole 里，
 // 这样 /login 连外壳块都不下载。
 const AdminHome = lazy(() => import("@/pages/AdminHome"));
+// 首页（#33 首页进应用）也单独成块：营销版的复刻画面不该让登录页与三端工作台买单。
+const LandingPage = lazy(() => import("@/pages/LandingPage"));
 const ReviewJobProgress = lazy(() => import("@/pages/ReviewJobProgress"));
 const StudentExperimentRequirements = lazy(() => import("@/pages/StudentExperimentRequirements"));
 const StudentGradePage = lazy(() => import("@/pages/StudentGradePage"));
@@ -40,7 +41,7 @@ export const router = createBrowserRouter([
   {
     element: <AuthBoundary />,
     children: [
-      { path: "/", element: <RootRedirect /> },
+      { path: "/", element: withFallback(<LandingPage />) },
       { path: "/login", element: <LoginPage /> },
       {
         path: "/student",
@@ -68,6 +69,8 @@ export const router = createBrowserRouter([
           { path: "tasks/:experimentId", element: withFallback(<TeacherTaskDetailPage />) },
           { path: "rubrics", element: withFallback(<TeacherRubricsPage />) },
           { path: "rubrics/:rubricId", element: withFallback(<TeacherRubricDetailPage />) },
+          // 不带编号的入口来自侧栏：先选实验，再进具体实验的分析页。
+          { path: "analytics", element: withFallback(<TeacherAnalyticsPage />) },
           { path: "analytics/:experimentId", element: withFallback(<TeacherAnalyticsPage />) },
           { path: "progress", element: withFallback(<ReviewJobProgress />) },
         ],

@@ -1,8 +1,8 @@
 # EELab 设计系统与 Ant Design 主题规范
 
-> 版本：1.2.0 · 更新日期：2026-11-14 · 对应 Issue：[#33 设计系统与 AntD 主题规范](https://github.com/1838413495-stack/eelab/issues/33)
+> 版本：1.2.0 · 更新日期：2026-11-25 · 对应 Issue：[#33 设计系统与 AntD 主题规范](https://github.com/1838413495-stack/eelab/issues/33)
 >
-> 状态：设计交付完成，已在独立预览工程中验证；正式前端工程尚未建立，接入步骤见第 10 节。
+> 状态：设计交付完成，已在正式前端 `frontend/` 落地（含产品首页 `/`，见第 8.2 节）；`design/preview/` 只用于验收主题，接入步骤见第 10 节。
 
 ## 1. 目的与边界
 
@@ -315,6 +315,16 @@
 - 卡片自己的 `title` 只用于分区标题（如「报告内容（只读）」「版本历史」），不再承担页面标题。
 - 工作台内的多列小卡（批阅详情的证据/正文/决定三列）保留默认描边样式，靠边框区分相邻面板。
 
+### 8.2 产品首页（`/`）
+
+- 首页是未登录也能看的营销门面，路由 `/` 恒定渲染它（已登录的人从顶部「进入工作台」回去），登录入口是 `/login`。
+- 实现只在 `frontend/src/pages/LandingPage.tsx` + `landing.css` + `landingMocks.ts`，选择器一律带 `.eelab-landing` 前缀：路由 CSS 一旦下载就是全局的，不加作用域会污染三端样式。
+- 颜色只用 `--eelab-*` token，不写字面色值（`src/design/palette.test.ts` 会拦）；页面级度量走 `tokens.json` 1.4.0 的首页段。
+- 「界面复刻」是 960×600 的设计面按容器宽等比缩放（`--lp-k`，只能由 JS 量出 `clientWidth/960`，CSS 不能拿长度除长度）；放大封顶 1×，超过就居中留白，否则微文字放大后发虚。
+- 轮播与入场动效遵守 `prefers-reduced-motion: reduce`；视觉基线正是在 reduce 下拍的，画面钉在第一张。
+- 顶部导航是 sticky 的，锚点段落必须有 `scroll-margin-top`，否则跳过去的标题被压在导航下面。
+- `site/web` 是更早的静态门户探索稿，首页的正式实现只在 `frontend/`；改首页不要动它，也不要在应用里引用它的文件。
+
 ## 9. 可访问性基线
 
 目标为 WCAG 2.2 AA。
@@ -544,7 +554,7 @@ npm run dev             # http://127.0.0.1:4173/
 - 预览工程用于验收主题，不是正式前端，构建体积不代表生产方案。
 - 对比度按 WCAG 2.x 相对亮度公式计算；禁用态文字按规范豁免，仅作参考。
 - 已完成结构与键盘检查，未进行完整屏幕阅读器人工测试；B 接入后应在真实页面补测。
-- 自动化视觉回归与 axe 审计已建立：`frontend/e2e/visual.spec.ts`（7 张基线）与 `frontend/e2e/a11y.spec.ts`
-  （17 个页面，违规必须为 `[]`）。但基线是 win32 本地实测产物、依赖 `eelab-p0` 栈的 seed 数据，
+- 自动化视觉回归与 axe 审计已建立：`frontend/e2e/visual.spec.ts`（8 张基线，含产品首页）与 `frontend/e2e/a11y.spec.ts`
+  （19 个页面，违规必须为 `[]`）。但基线是 win32 本地实测产物、依赖 `eelab-p0` 栈的 seed 数据，
   而 CI（`.github/workflows/frontend.yml`）只跑 lint / typecheck / test / build / check:api，不跑 Playwright；
   换平台、换 seed 或改动这些页面后必须本地重出基线，不能靠 CI 兜住视觉回归。

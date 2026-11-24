@@ -859,3 +859,84 @@ receipt: null
 本批次未触发部署，无 `phase: deploy` 条目与回执；PR 编号由后续条目按 §4 补链。
 
 两件仍开：#72 真实 AI 供应商联调（开发态继续用 seed 的 AI 结果走通教师侧），个人档案页自服务改造需后端单独批准，本批次只讨论未动代码。
+
+## T0015 · 产品首页进应用与成绩分析入口修复
+
+```yaml
+id: T0015
+ts: 2026-11-24T17:37:57Z
+line: B
+issue: 33
+refs: [T0014, 23, 46, 47, 30]
+phase: dev
+intent: 把锁定的产品首页移植进正式前端：`/` 恒定渲染首页（首页优先，已登录只把入口文案换成「进入工作台」），首页 129 个局部变量并入 --eelab-*（tokens.json 1.4.0），界面复刻按 960×600 设计面等比缩放且放大封顶 1×；a11y 页集 17→19、视觉基线 7→8（新增 landing-home）；修侧栏「成绩与分析」无参地址落到 404（补实验选择路由 + 菜单 key↔路由同源的回归测试）；README 与 design-system 口径按 2026-11-25 实测同步
+session: faabbc98-7512-4c5d-830a-f650694b3180
+export:
+  records: 6452
+  chain: 3c2b8b5043ef142f7cc4504ac63f3385e829e26bdb18c8588c4ae70ad344d0e8
+  prompts: 29
+  toolCalls: 1922
+outputs:
+  - frontend/src/pages/LandingPage.tsx
+  - frontend/src/pages/landing.css
+  - frontend/src/pages/landingMocks.ts
+  - frontend/src/router/index.tsx
+  - frontend/src/router/navigation.test.ts
+  - frontend/src/pages/TeacherAnalyticsPage.tsx
+  - frontend/src/design/tokens.json
+  - frontend/src/design/tokens.css
+  - design/tokens.json
+  - design/tokens.css
+  - frontend/e2e/a11y.spec.ts
+  - frontend/e2e/visual.spec.ts
+  - frontend/e2e/visual.spec.ts-snapshots/landing-home-win32.png
+  - frontend/public/brand/mascot-chat.png
+  - frontend/public/brand/mascot-idle.png
+  - frontend/public/brand/mascot-completed.png
+  - README.md
+  - frontend/README.md
+  - docs/design-system.md
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/faabbc98-7512-4c5d-830a-f650694b3180.skeleton.jsonl
+  - qoder-trail/sessions/faabbc98-7512-4c5d-830a-f650694b3180.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/faabbc98-7512-4c5d-830a-f650694b3180.skeleton.jsonl
+    result: 记录 6452 条，链指纹 3c2b8b5043ef142f…，与本条目 export.chain 一致
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 15，错误 0
+  - cmd: cd frontend && npx tsc --noEmit && npx eslint .
+    result: 两条均无输出
+  - cmd: cd frontend && npm run test
+    result: 38 个测试文件、317 例全部通过（新增 router/navigation.test.ts 钉菜单 key 必有路由）
+  - cmd: cd frontend && npx playwright test
+    result: 27/27 通过（19 页 axe 违规均为 []，含 `/` 与成绩分析入口；8 张 win32 视觉基线）
+  - cmd: node design/scripts/build-tokens-css.mjs --check
+    result: tokens.css 与 tokens.json 一致（首页段并入后仍单一真相）
+  - cmd: node design/scripts/check-contrast.mjs
+    result: 阈值内全部达标
+  - cmd: cd frontend && npm run build
+    result: 入口块 541.64 kB raw / 182.26 kB gzip，低于保持未抬的 chunkSizeWarningLimit 600，构建零超大块警告
+  - cmd: 浏览器侧量首屏（vite preview + Playwright 响应体累计，含响应头）
+    result: /login 299.58 kB、产品首页 / 313.71 kB（差额是首页块 JS 8.85 + CSS 5.27）；品牌图 92.27 kB 另计
+  - cmd: 真后端 eelab-p0 栈 + 官方种子走通登录与分析动线（Playwright，控制台零 error）
+    result: / → 登录体验 → /login → 提交落 /teacher；侧栏点「成绩与分析」落 /teacher/analytics 出实验选择器，选 #1 进 /teacher/analytics/1 且五张统计卡齐；刷新后会话仍在
+  - cmd: 对导出骨架递归扫描仓库外项目名、preview 字段与密钥形态（名字清单见 qoder-trail/README.md §7，不落仓库）
+    result: 项目名与 preview 字段零命中、无 token/口令形态明文；75 处仓库外路径落为 [REDACTED:external]
+judgment:
+  - 首页与登录的连通方式由人定夺为「首页优先」：AI 提议已登录访问 `/` 直接跳各自工作台，被驳回——门面页要让没登录的人也能看，登录后只把入口文案换成「进入工作台」，跳转仍由人点
+  - 首页静态层整体移植为独立懒加载块，而不是并进入口：复刻画面的假界面（landingMocks）不该让登录页与三端工作台买单，实测只有 `/` 多下 14.12 kB
+  - 首页 129 个局部 CSS 变量并入 `--eelab-*` 而不是保留两套：token 三处副本（design/、frontend/src/design/、主题层）一旦分叉就失去单一真相；`tokens.json` 升到 1.4.0 由 `build-tokens-css.mjs --check` 钉住
+  - 复刻画面在 1080 断点被 `--lp-k` 放大到 1.075 发虚：不是把设计面改宽，而是给 `.frame` 加 `max-width` 并居中，放大封顶 1×——比缩小更失真的是放大
+  - 首页轮播的视觉基线不用 mask 遮掉轮播区：改用 `emulateMedia({ reducedMotion: "reduce" })` 让轮播根本不启动、画面钉在第一张。遮罩会把动效缺陷一起藏进基线
+  - 假界面数据的自洽由人逐条核对后打回重做：批阅 mock 出现「建议总分 78 而四维之和 67」「证据 4.2% 与正文表格 1.9% 矛盾」，进度表出现「已确认却只有 1/5 维度」；补齐第五维与三行数据后数字才与表格同源
+  - 构建产物换 hash 导致用户旧标签页报 "Failed to fetch dynamically imported module"：人判为不是登录缺陷、不改代码兜底，用真种子端到端跑通登录链路取证并让用户硬刷新——给旧 chunk 做回退会掩盖真实故障
+  - 侧栏「成绩与分析」404 的修法驳回 AI 首版（把菜单 key 写死成 `/teacher/analytics/1`）：侧栏不该知道某个实验存在；改为补无参路由给实验选择器，并加 `navigation.test.ts` 把「菜单 key 必有路由」钉成回归门槛
+  - 首页文字里外部参考项目的名字一律不进仓库（含注释、文档、导出件），脱敏名单放在仓库之外——否则脱敏规则本身成了被脱敏对象的广告；代码全部由本会话 Qoder 重写，未照搬
+pr: null
+commits: []
+receipt: null
+```
+
+本批次未触发部署，无 `phase: deploy` 条目与回执；PR 编号由后续条目按 §4 补链。
+
+`site/web` 保持为早期探索稿不动它，首页的正式实现只在 `frontend/`（design-system 新增 §8.2 记录这条边界）。两件仍开：#72 真实 AI 供应商联调，#25 成绩反馈的进一步打磨按队列推进。
