@@ -7,6 +7,7 @@ import { listExperiments } from "@/api/modules/experiments";
 import { createRubric, listRubrics } from "@/api/modules/rubrics";
 import type { RubricRead, RubricStatus } from "@/api/modules/rubrics";
 import { listCourses } from "@/api/modules/teaching";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import { DEFAULT_RUBRIC_DIMENSIONS } from "@/features/rubric";
@@ -118,94 +119,101 @@ export default function TeacherRubricsPage() {
   ];
 
   return (
-    <Card
-      title="评分量规"
-      extra={
-        <Space size={8}>
-          <Select
-            allowClear
-            placeholder="全部状态"
-            style={{ width: 140 }}
-            value={status}
-            options={[
-              { value: "ACTIVE", label: RUBRIC_STATUS_LABEL.ACTIVE },
-              { value: "ARCHIVED", label: RUBRIC_STATUS_LABEL.ARCHIVED },
-            ]}
-            onChange={(value) => {
-              setStatus(value);
-              setPage(1);
-            }}
-          />
-          <Button type="primary" onClick={() => setCreateOpen(true)}>
-            新建量规
-          </Button>
-        </Space>
-      }
-    >
-      <RequestState query={list}>
-        {(data) => (
-          <Table
-            rowKey="id"
-            size="small"
-            columns={columns}
-            dataSource={data.items}
-            onRow={(row) => ({ onDoubleClick: () => navigate(`/teacher/rubrics/${row.id}`) })}
-            locale={{ emptyText: "还没有量规，点右上角新建（首版按默认五维起步）" }}
-            pagination={{
-              current: data.page,
-              pageSize: data.page_size,
-              total: data.total,
-              showSizeChanger: false,
-              onChange: (next) => setPage(next),
-            }}
-          />
-        )}
-      </RequestState>
+    <>
+      <PageHeader
+        title="评分量规"
+        description="列表含已归档口径；新建按默认五维出首版草案，进详情裁维度后确认生效。"
+        extra={
+          <Space size={8}>
+            <Select
+              allowClear
+              aria-label="按状态筛选"
+              placeholder="全部状态"
+              style={{ width: 140 }}
+              value={status}
+              options={[
+                { value: "ACTIVE", label: RUBRIC_STATUS_LABEL.ACTIVE },
+                { value: "ARCHIVED", label: RUBRIC_STATUS_LABEL.ARCHIVED },
+              ]}
+              onChange={(value) => {
+                setStatus(value);
+                setPage(1);
+              }}
+            />
+            <Button type="primary" onClick={() => setCreateOpen(true)}>
+              新建量规
+            </Button>
+          </Space>
+        }
+      />
+      <Card className="eelab-panel">
+        <RequestState query={list}>
+          {(data) => (
+            <Table
+              rowKey="id"
+              size="small"
+              columns={columns}
+              dataSource={data.items}
+              onRow={(row) => ({ onDoubleClick: () => navigate(`/teacher/rubrics/${row.id}`) })}
+              locale={{ emptyText: "还没有量规，点右上角新建（首版按默认五维起步）" }}
+              pagination={{
+                current: data.page,
+                pageSize: data.page_size,
+                total: data.total,
+                showSizeChanger: false,
+                onChange: (next) => setPage(next),
+              }}
+            />
+          )}
+        </RequestState>
 
-      <Modal
-        open={createOpen}
-        title="新建量规"
-        okText="创建并进入"
-        cancelText="取消"
-        confirmLoading={create.isPending}
-        onCancel={() => setCreateOpen(false)}
-        onOk={() => form.submit()}
-      >
-        <Form form={form} layout="vertical" onFinish={(values) => create.mutate(values)}>
-          <Form.Item name="name" label="量规名称" rules={[{ required: true, message: "请填写名称" }]}>
-            <Input placeholder="如：RC 电路报告量规" maxLength={128} />
-          </Form.Item>
-          <Form.Item name="description" label="说明" tooltip="留空则不填">
-            <Input.TextArea rows={2} maxLength={500} />
-          </Form.Item>
-          <Form.Item
-            name="experiment_id"
-            label="绑定实验"
-            tooltip="与课程二选一；绑定实验后 AI 预评按实验取生效版本"
-          >
-            <Select
-              allowClear
-              placeholder="不绑定"
-              loading={experiments.isPending}
-              options={(experiments.data?.items ?? []).map((row) => ({
-                value: row.experiment_id,
-                label: row.title,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item name="course_id" label="绑定课程" tooltip="与实验二选一">
-            <Select
-              allowClear
-              placeholder="不绑定"
-              loading={courses.isPending}
-              options={(courses.data?.items ?? []).map((row) => ({ value: row.id, label: `${row.code} · ${row.name}` }))}
-            />
-          </Form.Item>
-          <Form.Item name="total_score" label="总分" initialValue={100} tooltip="维度满分 = 总分 × 权重占比">
-            <InputNumber min={1} max={1000} style={{ width: 160 }} />
-          </Form.Item>
-        </Form>
-      </Modal>
-    </Card>
+        <Modal
+          open={createOpen}
+          title="新建量规"
+          okText="创建并进入"
+          cancelText="取消"
+          confirmLoading={create.isPending}
+          onCancel={() => setCreateOpen(false)}
+          onOk={() => form.submit()}
+        >
+          <Form form={form} layout="vertical" onFinish={(values) => create.mutate(values)}>
+            <Form.Item name="name" label="量规名称" rules={[{ required: true, message: "请填写名称" }]}>
+              <Input placeholder="如：RC 电路报告量规" maxLength={128} />
+            </Form.Item>
+            <Form.Item name="description" label="说明" tooltip="留空则不填">
+              <Input.TextArea rows={2} maxLength={500} />
+            </Form.Item>
+            <Form.Item
+              name="experiment_id"
+              label="绑定实验"
+              tooltip="与课程二选一；绑定实验后 AI 预评按实验取生效版本"
+            >
+              <Select
+                allowClear
+                aria-label="绑定实验"
+                placeholder="不绑定"
+                loading={experiments.isPending}
+                options={(experiments.data?.items ?? []).map((row) => ({
+                  value: row.experiment_id,
+                  label: row.title,
+                }))}
+              />
+            </Form.Item>
+            <Form.Item name="course_id" label="绑定课程" tooltip="与实验二选一">
+              <Select
+                allowClear
+                aria-label="绑定实验"
+                placeholder="不绑定"
+                loading={courses.isPending}
+                options={(courses.data?.items ?? []).map((row) => ({ value: row.id, label: `${row.code} · ${row.name}` }))}
+              />
+            </Form.Item>
+            <Form.Item name="total_score" label="总分" initialValue={100} tooltip="维度满分 = 总分 × 权重占比">
+              <InputNumber min={1} max={1000} style={{ width: 160 }} />
+            </Form.Item>
+          </Form>
+        </Modal>
+      </Card>
+    </>
   );
 }

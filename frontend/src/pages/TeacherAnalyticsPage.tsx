@@ -10,6 +10,7 @@ import {
   getGradeExport,
   getGradeSummary,
 } from "@/api/modules/grades";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import type { ExportRead } from "@/api/modules/grades";
 
@@ -100,223 +101,236 @@ export default function TeacherAnalyticsPage() {
 
   if (!valid) {
     return (
-      <Card>
-        <Empty description="实验编号无效，请从工作台选择实验后进入分析">
-          <Link to="/teacher">返回工作台</Link>
-        </Empty>
-      </Card>
+      <>
+        <PageHeader
+          title="成绩分析"
+          extra={
+            <Link to="/teacher">
+              <Typography.Link>返回工作台</Typography.Link>
+            </Link>
+          }
+        />
+        <Card className="eelab-panel">
+          <Empty description="实验编号无效，请从工作台选择实验后进入分析" />
+        </Card>
+      </>
     );
   }
 
   const job = exportJob.data ?? null;
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-      <Card
-        title={`实验 ${id} · 成绩分析`}
+    <>
+      <PageHeader
+        title="成绩分析"
+        description={`实验 #${id} · 数字全部来自后端统计端点，口径随返回值 definitions 显示，本页不做估算。`}
         extra={
           <Link to="/teacher">
             <Typography.Link>返回工作台</Typography.Link>
           </Link>
         }
-      >
-        <Space wrap size={12} align="center">
-          <Button
-            type="primary"
-            loading={createExport.isPending}
-            disabled={job !== null && (job.status === "QUEUED" || job.status === "RUNNING")}
-            onClick={() => createExport.mutate()}
-          >
-            导出成绩（XLSX）
-          </Button>
-          {job ? (
-            <Typography.Text type="secondary">{exportStateLabel(job)}</Typography.Text>
-          ) : null}
-          {job?.status === "SUCCEEDED" && job.download_url ? (
-            <Typography.Link href={job.download_url} target="_blank" rel="noreferrer">
-              下载文件
-            </Typography.Link>
-          ) : null}
-          {job?.status === "FAILED" ? (
-            <Button size="small" onClick={() => createExport.mutate()} loading={createExport.isPending}>
-              重试导出
+      />
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        <Card className="eelab-panel" title="成绩导出" size="small">
+          <Space wrap size={12} align="center">
+            <Button
+              type="primary"
+              loading={createExport.isPending}
+              disabled={job !== null && (job.status === "QUEUED" || job.status === "RUNNING")}
+              onClick={() => createExport.mutate()}
+            >
+              导出成绩（XLSX）
             </Button>
+            {job ? (
+              <Typography.Text type="secondary">{exportStateLabel(job)}</Typography.Text>
+            ) : null}
+            {job?.status === "SUCCEEDED" && job.download_url ? (
+              <Typography.Link href={job.download_url} target="_blank" rel="noreferrer">
+                下载文件
+              </Typography.Link>
+            ) : null}
+            {job?.status === "FAILED" ? (
+              <Button size="small" onClick={() => createExport.mutate()} loading={createExport.isPending}>
+                重试导出
+              </Button>
+            ) : null}
+          </Space>
+          {exportJob.isError ? (
+            <Alert
+              style={{ marginTop: 8 }}
+              type="warning"
+              showIcon
+              title={`导出任务状态查询失败：${apiErrorHint(exportJob.error)}，可稍后重试`}
+            />
           ) : null}
-        </Space>
-        {exportJob.isError ? (
-          <Alert
-            style={{ marginTop: 8 }}
-            type="warning"
-            showIcon
-            title={`导出任务状态查询失败：${apiErrorHint(exportJob.error)}，可稍后重试`}
-          />
-        ) : null}
-      </Card>
+        </Card>
 
-      <RequestState query={summary}>
-        {(data) => (
-          <Card title="总览" size="small">
-            <Space size={32} wrap>
-              <Stat label="在册" value={data.coverage.roster_count} />
-              <Stat label="已提交" value={data.coverage.submitted_count} />
-              <Stat label="已确认" value={data.coverage.confirmed_count} />
-              <Stat label="已发布" value={data.coverage.published_count} />
-              <Stat label="有成绩人数" value={data.totals.count} />
-              <Stat label="平均得分率" value={ratioPercent(data.totals.mean)} />
-              <Stat label="中位得分率" value={ratioPercent(data.totals.median)} />
-              <Stat label="最高 / 最低得分率" value={`${ratioPercent(data.totals.max_score)} / ${ratioPercent(data.totals.min_score)}`} />
-              <Stat label={`通过率（≥${percent(Number(data.pass_ratio))}）`} value={percent(data.totals.pass_rate)} />
-            </Space>
-            <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
-              口径：{Object.values(data.definitions).join("；")}
-            </Typography.Paragraph>
-          </Card>
-        )}
-      </RequestState>
+        <RequestState query={summary}>
+          {(data) => (
+            <Card className="eelab-panel" title="总览" size="small">
+              <Space size={32} wrap>
+                <Stat label="在册" value={data.coverage.roster_count} />
+                <Stat label="已提交" value={data.coverage.submitted_count} />
+                <Stat label="已确认" value={data.coverage.confirmed_count} />
+                <Stat label="已发布" value={data.coverage.published_count} />
+                <Stat label="有成绩人数" value={data.totals.count} />
+                <Stat label="平均得分率" value={ratioPercent(data.totals.mean)} />
+                <Stat label="中位得分率" value={ratioPercent(data.totals.median)} />
+                <Stat label="最高 / 最低得分率" value={`${ratioPercent(data.totals.max_score)} / ${ratioPercent(data.totals.min_score)}`} />
+                <Stat label={`通过率（≥${percent(Number(data.pass_ratio))}）`} value={percent(data.totals.pass_rate)} />
+              </Space>
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
+                口径：{Object.values(data.definitions).join("；")}
+              </Typography.Paragraph>
+            </Card>
+          )}
+        </RequestState>
 
-      <RequestState query={distribution}>
-        {(data) => {
-          const max = Math.max(...data.bins.map((bin) => bin.count), 1);
-          return (
-            <Card title="总分分布（按百分位 10 档）" size="small">
-              {data.bins.length === 0 ? (
-                <Empty description="暂无已发布成绩，分布图待有数据后显示" />
-              ) : (
-                <>
-                  <div style={{ display: "flex", gap: 4, alignItems: "flex-end", height: 120 }}>
-                    {data.bins.map((bin) => (
-                      <div
-                        key={bin.lower_percent}
-                        style={{ flex: 1, textAlign: "center" }}
-                        title={`${bin.lower_percent}%–${bin.upper_percent}%：${bin.count} 人`}
-                      >
+        <RequestState query={distribution}>
+          {(data) => {
+            const max = Math.max(...data.bins.map((bin) => bin.count), 1);
+            return (
+              <Card className="eelab-panel" title="总分分布（按百分位 10 档）" size="small">
+                {data.bins.length === 0 ? (
+                  <Empty description="暂无已发布成绩，分布图待有数据后显示" />
+                ) : (
+                  <>
+                    <div style={{ display: "flex", gap: 4, alignItems: "flex-end", height: 120 }}>
+                      {data.bins.map((bin) => (
                         <div
-                          style={{
-                            height: `${(bin.count / max) * 100}px`,
-                            minHeight: bin.count > 0 ? 4 : 0,
-                            background: "var(--eelab-color-brand-primary)",
-                            borderRadius: 2,
-                            opacity: bin.count === 0 ? 0.15 : 1,
-                            margin: "0 auto",
-                            width: "70%",
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
-                    {data.bins.map((bin) => (
-                      <Typography.Text
-                        key={bin.lower_percent}
-                        type="secondary"
-                        style={{ flex: 1, fontSize: 11, textAlign: "center" }}
-                      >
-                        {bin.lower_percent}–{bin.upper_percent}
-                      </Typography.Text>
-                    ))}
-                  </div>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    四分位：Q1 {ratioPercent(data.totals.q1)} · 中位 {ratioPercent(data.totals.median)} · Q3{" "}
-                    {ratioPercent(data.totals.q3)}
-                  </Typography.Text>
-                </>
+                          key={bin.lower_percent}
+                          style={{ flex: 1, textAlign: "center" }}
+                          title={`${bin.lower_percent}%–${bin.upper_percent}%：${bin.count} 人`}
+                        >
+                          <div
+                            style={{
+                              height: `${(bin.count / max) * 100}px`,
+                              minHeight: bin.count > 0 ? 4 : 0,
+                              background: "var(--eelab-color-brand-primary)",
+                              borderRadius: 2,
+                              opacity: bin.count === 0 ? 0.15 : 1,
+                              margin: "0 auto",
+                              width: "70%",
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
+                      {data.bins.map((bin) => (
+                        <Typography.Text
+                          key={bin.lower_percent}
+                          type="secondary"
+                          style={{ flex: 1, fontSize: 11, textAlign: "center" }}
+                        >
+                          {bin.lower_percent}–{bin.upper_percent}
+                        </Typography.Text>
+                      ))}
+                    </div>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      四分位：Q1 {ratioPercent(data.totals.q1)} · 中位 {ratioPercent(data.totals.median)} · Q3{" "}
+                      {ratioPercent(data.totals.q3)}
+                    </Typography.Text>
+                  </>
+                )}
+              </Card>
+            );
+          }}
+        </RequestState>
+
+        <RequestState query={summary}>
+          {(data) => (
+            <Card className="eelab-panel" title="维度表现" size="small">
+              {(data.dimensions ?? []).length === 0 ? (
+                <Empty description="暂无维度统计（该实验量规版本下还没有已确认成绩）" />
+              ) : (
+                <Space orientation="vertical" size={14} style={{ width: "100%" }}>
+                  {(data.dimensions ?? []).map((dim) => (
+                    <div key={dim.dimension_id}>
+                      <Space wrap size={10} style={{ marginBottom: 4 }}>
+                        <Typography.Text strong>{dim.dimension_name}</Typography.Text>
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          权重 {dim.weight_percent}% · 均分率 {percent(dim.mean_ratio)} · 低分率{" "}
+                          {percent(dim.low_share)} · 教师改分率 {percent(dim.override_share)}
+                        </Typography.Text>
+                      </Space>
+                      <Progress
+                        aria-label={`${dim.dimension_name} 平均得分率`}
+                        percent={dim.mean_ratio === null ? 0 : Math.round(dim.mean_ratio * 100)}
+                        showInfo={false}
+                        size="small"
+                      />
+                    </div>
+                  ))}
+                </Space>
               )}
             </Card>
-          );
-        }}
-      </RequestState>
+          )}
+        </RequestState>
 
-      <RequestState query={summary}>
-        {(data) => (
-          <Card title="维度表现" size="small">
-            {(data.dimensions ?? []).length === 0 ? (
-              <Empty description="暂无维度统计（该实验量规版本下还没有已确认成绩）" />
-            ) : (
+        <RequestState query={issues}>
+          {(data) => {
+            const heats = data.frequent_uncertainties ?? [];
+            const lows = data.low_dimensions ?? [];
+            const comments = data.recent_comments ?? [];
+            return (
+            <Card className="eelab-panel" title="共性问题" size="small">
               <Space orientation="vertical" size={14} style={{ width: "100%" }}>
-                {(data.dimensions ?? []).map((dim) => (
-                  <div key={dim.dimension_id}>
-                    <Space wrap size={10} style={{ marginBottom: 4 }}>
-                      <Typography.Text strong>{dim.dimension_name}</Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        权重 {dim.weight_percent}% · 均分率 {percent(dim.mean_ratio)} · 低分率{" "}
-                        {percent(dim.low_share)} · 教师改分率 {percent(dim.override_share)}
-                      </Typography.Text>
-                    </Space>
-                    <Progress
-                      percent={dim.mean_ratio === null ? 0 : Math.round(dim.mean_ratio * 100)}
-                      showInfo={false}
-                      size="small"
-                    />
-                  </div>
-                ))}
+                <div>
+                  <Typography.Text strong>AI 疑点热度</Typography.Text>
+                  {heats.length === 0 ? (
+                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                      暂无高频疑点。
+                    </Typography.Paragraph>
+                  ) : (
+                    <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>
+                      {heats.map((item) => (
+                        <li key={item.code}>
+                          {item.code} · {item.count} 次
+                          {item.sample_reason ? (
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              {" "}（示例：{item.sample_reason}）
+                            </Typography.Text>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <Typography.Text strong>弱项维度</Typography.Text>
+                  {lows.length === 0 ? (
+                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                      暂无明显弱项维度。
+                    </Typography.Paragraph>
+                  ) : (
+                    <Typography.Paragraph style={{ marginBottom: 0 }}>
+                      {lows.map((dim) => dim.dimension_name).join("、")}
+                    </Typography.Paragraph>
+                  )}
+                </div>
+                <div>
+                  <Typography.Text strong>最近可见批语</Typography.Text>
+                  {comments.length === 0 ? (
+                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                      暂无学生可见批语。
+                    </Typography.Paragraph>
+                  ) : (
+                    <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>
+                      {comments.map((item, index) => (
+                        <li key={`${item.student_name}-${index}`}>
+                          {item.student_name}：{item.content}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </Space>
-            )}
-          </Card>
-        )}
-      </RequestState>
-
-      <RequestState query={issues}>
-        {(data) => {
-          const heats = data.frequent_uncertainties ?? [];
-          const lows = data.low_dimensions ?? [];
-          const comments = data.recent_comments ?? [];
-          return (
-          <Card title="共性问题" size="small">
-            <Space orientation="vertical" size={14} style={{ width: "100%" }}>
-              <div>
-                <Typography.Text strong>AI 疑点热度</Typography.Text>
-                {heats.length === 0 ? (
-                  <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                    暂无高频疑点。
-                  </Typography.Paragraph>
-                ) : (
-                  <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>
-                    {heats.map((item) => (
-                      <li key={item.code}>
-                        {item.code} · {item.count} 次
-                        {item.sample_reason ? (
-                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                            {" "}（示例：{item.sample_reason}）
-                          </Typography.Text>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div>
-                <Typography.Text strong>弱项维度</Typography.Text>
-                {lows.length === 0 ? (
-                  <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                    暂无明显弱项维度。
-                  </Typography.Paragraph>
-                ) : (
-                  <Typography.Paragraph style={{ marginBottom: 0 }}>
-                    {lows.map((dim) => dim.dimension_name).join("、")}
-                  </Typography.Paragraph>
-                )}
-              </div>
-              <div>
-                <Typography.Text strong>最近可见批语</Typography.Text>
-                {comments.length === 0 ? (
-                  <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                    暂无学生可见批语。
-                  </Typography.Paragraph>
-                ) : (
-                  <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>
-                    {comments.map((item, index) => (
-                      <li key={`${item.student_name}-${index}`}>
-                        {item.student_name}：{item.content}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </Space>
-          </Card>
-          );
-        }}
-      </RequestState>
-    </Space>
+            </Card>
+            );
+          }}
+        </RequestState>
+      </Space>
+    </>
   );
 }

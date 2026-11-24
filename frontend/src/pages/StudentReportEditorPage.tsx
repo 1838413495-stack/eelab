@@ -12,6 +12,7 @@ import {
   REPORT_STATUS_TONE,
 } from "@/api/modules/reports";
 import type { DraftOut, ReportContent, ReportDetailOut } from "@/api/modules/reports";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import { REPORT_EDITOR_EXTENSIONS } from "@/features/editor/extensions";
@@ -222,10 +223,12 @@ function EditorPane({
   report,
   sections,
   templateVersion,
+  note,
 }: {
   report: ReportDetailOut;
   sections: TemplateSectionRead[];
   templateVersion: number;
+  note: string | null;
 }) {
   const editable = canEditReport(report.status);
   const queryClient = useQueryClient();
@@ -278,6 +281,7 @@ function EditorPane({
       extensions: REPORT_EDITOR_EXTENSIONS,
       content: docFromContent(startContent, sections),
       editable,
+      editorProps: { attributes: { "aria-label": "报告正文" } },
       onUpdate: ({ editor: instance }) => {
         const json = instance.getJSON();
         setModels(sectionsFromDoc(json));
@@ -329,94 +333,96 @@ function EditorPane({
   };
 
   return (
-    <Card
-      title={
-        <Space>
-          <Typography.Text strong>{report.title}</Typography.Text>
+    <>
+      <PageHeader
+        title={report.title}
+        status={
           <StatusTag tone={REPORT_STATUS_TONE[report.status]}>
             {REPORT_STATUS_LABEL[report.status]}
           </StatusTag>
-        </Space>
-      }
-      extra={
-        <Space size={12} wrap>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            模板 v{templateVersion}
-          </Typography.Text>
-          <AutosaveIndicator state={autosave.state} onRetry={() => void autosave.flush()} />
-          <Link to={`/student/reports/${report.id}`}>
-            <Button size="small" type="link">
-              报告页
-            </Button>
-          </Link>
-        </Space>
-      }
-    >
-      {!editable ? (
-        <Alert
-          type="info"
-          showIcon
-          title="当前状态只能查看，不能撰写"
-          description={
+        }
+        description={note ?? undefined}
+        extra={
+          <Space size={12} wrap>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {REPORT_STATUS_LABEL[report.status]}
-              ——只有草稿、退回修改与已撤回可以改；改完回报告页提交。
+              模板 v{templateVersion}
             </Typography.Text>
-          }
-          style={{ marginBottom: 16 }}
-        />
-      ) : null}
-      {restored ? (
-        <Alert
-          type="warning"
-          showIcon
-          title="已恢复上次未保存的改动"
-          description={
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              这些内容还没存进草稿，正在重新自动保存；存成功前请不要关闭页面。
-            </Typography.Text>
-          }
-          style={{ marginBottom: 16 }}
-        />
-      ) : null}
-      <div className="eelab-editor-shell">
-        <aside className="eelab-editor-side eelab-editor-outline-col">
-          <Outline
-            editable={editable}
-            activeKey={activeKey}
-            models={models}
-            onAddSection={() => editor?.commands.addFreeSection()}
-            onLocate={locate}
+            <AutosaveIndicator state={autosave.state} onRetry={() => void autosave.flush()} />
+            <Link to={`/student/reports/${report.id}`}>
+              <Button size="small" type="link">
+                报告页
+              </Button>
+            </Link>
+          </Space>
+        }
+      />
+      <Card className="eelab-panel">
+        {!editable ? (
+          <Alert
+            type="info"
+            showIcon
+            title="当前状态只能查看，不能撰写"
+            description={
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {REPORT_STATUS_LABEL[report.status]}
+                ——只有草稿、退回修改与已撤回可以改；改完回报告页提交。
+              </Typography.Text>
+            }
+            style={{ marginBottom: 16 }}
           />
-        </aside>
-        <div className="eelab-editor-main">
-          <BlockNumbersContext.Provider value={numbers}>
-            <EditorContent editor={editor} />
-          </BlockNumbersContext.Provider>
-        </div>
-        <aside className="eelab-editor-side eelab-editor-check-col">
-          <RequiredPanel models={models} onLocate={locate} />
-          <AuxCheckPanel
-            editable={editable}
-            ignored={ignored}
-            open={open}
-            onIgnore={ignoreCheck}
-            onLocate={locateBlock}
-            onRestore={restoreCheck}
-          />
-        </aside>
-      </div>
-      <Space size={12} wrap style={{ marginTop: 12 }}>
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          停止输入 2 秒后自动保存草稿，上传与块改动同样触发；提交与版本回滚在报告页进行。
-        </Typography.Text>
-        {editable ? (
-          <Button size="small" type="primary" loading={autosave.state.kind === "saving"} onClick={goSubmit}>
-            保存并前往提交
-          </Button>
         ) : null}
-      </Space>
-    </Card>
+        {restored ? (
+          <Alert
+            type="warning"
+            showIcon
+            title="已恢复上次未保存的改动"
+            description={
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                这些内容还没存进草稿，正在重新自动保存；存成功前请不要关闭页面。
+              </Typography.Text>
+            }
+            style={{ marginBottom: 16 }}
+          />
+        ) : null}
+        <div className="eelab-editor-shell">
+          <aside className="eelab-editor-side eelab-editor-outline-col" aria-label="章节大纲">
+            <Outline
+              editable={editable}
+              activeKey={activeKey}
+              models={models}
+              onAddSection={() => editor?.commands.addFreeSection()}
+              onLocate={locate}
+            />
+          </aside>
+          <div className="eelab-editor-main">
+            <BlockNumbersContext.Provider value={numbers}>
+              <EditorContent editor={editor} />
+            </BlockNumbersContext.Provider>
+          </div>
+          <aside className="eelab-editor-side eelab-editor-check-col" aria-label="必要项与辅助检查">
+            <RequiredPanel models={models} onLocate={locate} />
+            <AuxCheckPanel
+              editable={editable}
+              ignored={ignored}
+              open={open}
+              onIgnore={ignoreCheck}
+              onLocate={locateBlock}
+              onRestore={restoreCheck}
+            />
+          </aside>
+        </div>
+        <Space size={12} wrap style={{ marginTop: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            停止输入 2 秒后自动保存草稿，上传与块改动同样触发；提交与版本回滚在报告页进行。
+          </Typography.Text>
+          {editable ? (
+            <Button size="small" type="primary" loading={autosave.state.kind === "saving"} onClick={goSubmit}>
+              保存并前往提交
+            </Button>
+          ) : null}
+        </Space>
+      </Card>
+    </>
   );
 }
 
@@ -445,29 +451,38 @@ export default function StudentReportEditorPage() {
 
   if (!validId) {
     return (
-      <Card title="撰写实验报告">
-        <Typography.Text type="secondary">报告编号无效，请从任务列表进入。</Typography.Text>
-      </Card>
+      <>
+        <PageHeader title="撰写实验报告" />
+        <Card className="eelab-panel">
+          <Typography.Text type="secondary">报告编号无效，请从任务列表进入。</Typography.Text>
+        </Card>
+      </>
     );
   }
 
   if (detail.isPending || template.isPending) {
     return (
-      <Card title="撰写实验报告">
-        <Skeleton active paragraph={{ rows: 6 }} />
-      </Card>
+      <>
+        <PageHeader title="撰写实验报告" />
+        <Card className="eelab-panel">
+          <Skeleton active paragraph={{ rows: 6 }} />
+        </Card>
+      </>
     );
   }
 
   if (detail.isError || template.isError) {
     return (
-      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-        <RequestState query={detail}>{() => null}</RequestState>
-        <RequestState query={template}>{() => null}</RequestState>
-        <Link to="/student">
-          <Button size="small">返回任务列表</Button>
-        </Link>
-      </Space>
+      <>
+        <PageHeader title="撰写实验报告" />
+        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+          <RequestState query={detail}>{() => null}</RequestState>
+          <RequestState query={template}>{() => null}</RequestState>
+          <Link to="/student">
+            <Button size="small">返回任务列表</Button>
+          </Link>
+        </Space>
+      </>
     );
   }
 
@@ -475,17 +490,15 @@ export default function StudentReportEditorPage() {
   if (!detail.data || !template.data) return null;
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-      {experiment.data ? (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          {experiment.data.title} · 截止 {formatDue(experiment.data.due_at).date}
-        </Typography.Text>
-      ) : null}
-      <EditorPane
-        report={detail.data}
-        sections={template.data.sections}
-        templateVersion={template.data.version}
-      />
-    </Space>
+    <EditorPane
+      report={detail.data}
+      sections={template.data.sections}
+      templateVersion={template.data.version}
+      note={
+        experiment.data
+          ? `${experiment.data.title} · 截止 ${formatDue(experiment.data.due_at).date}`
+          : null
+      }
+    />
   );
 }

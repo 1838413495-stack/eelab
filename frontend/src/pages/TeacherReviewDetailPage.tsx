@@ -38,6 +38,7 @@ import {
   type TeacherDimensionScoreRead,
 } from "@/api/modules/reviews";
 import { ApiError } from "@/api/envelope";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import UncertaintyTags from "@/components/AiStateTag";
@@ -317,11 +318,16 @@ export default function TeacherReviewDetailPage() {
 
   if (!Number.isFinite(reportId)) {
     return (
-      <Empty description="报告编号不对，回队列重新进入。">
-        <Button type="primary" onClick={() => navigate("/teacher")}>
-          返回队列
-        </Button>
-      </Empty>
+      <>
+        <PageHeader title="批阅详情" />
+        <Card className="eelab-panel">
+          <Empty description="报告编号不对，回队列重新进入。">
+            <Button type="primary" onClick={() => navigate("/teacher")}>
+              返回队列
+            </Button>
+          </Empty>
+        </Card>
+      </>
     );
   }
 
@@ -352,6 +358,15 @@ export default function TeacherReviewDetailPage() {
 
         return (
           <>
+            <PageHeader
+              title={`批阅 · ${studentLabel}`}
+              status={
+                <StatusTag tone={REPORT_STATUS_TONE[(report?.status ?? "AWAITING_REVIEW") as ReportStatus] ?? "neutral"}>
+                  {REPORT_STATUS_LABEL[(report?.status ?? "AWAITING_REVIEW") as ReportStatus] ?? report?.status}
+                </StatusTag>
+              }
+              description="AI 只给建议分与疑点，最终成绩由你确认后发布。"
+            />
             <Steps
               size="small"
               current={firstOpen === -1 ? flowDone.length : firstOpen}
@@ -677,9 +692,6 @@ export default function TeacherReviewDetailPage() {
 
               <Card size="small" style={{ marginTop: 12 }}>
                 <Space wrap>
-                  <StatusTag tone={REPORT_STATUS_TONE[(report?.status ?? "AWAITING_REVIEW") as ReportStatus] ?? "neutral"}>
-                    {REPORT_STATUS_LABEL[(report?.status ?? "AWAITING_REVIEW") as ReportStatus] ?? report?.status}
-                  </StatusTag>
                   <Typography.Text type="secondary">
                     提交于 {formatDateTime(report?.submitted_at)}
                   </Typography.Text>

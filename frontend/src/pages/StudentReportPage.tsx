@@ -20,6 +20,7 @@ import {
   type ReportStatus,
   type ReportVersionOut,
 } from "@/api/modules/reports";
+import PageHeader from "@/components/PageHeader";
 import ReportParseProgress from "@/components/ReportParseProgress";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
@@ -166,9 +167,12 @@ export default function StudentReportPage() {
 
   if (!validId) {
     return (
-      <Card title="实验报告">
-        <Typography.Text type="secondary">报告编号无效，请从任务列表进入。</Typography.Text>
-      </Card>
+      <>
+        <PageHeader title="实验报告" />
+        <Card className="eelab-panel">
+          <Typography.Text type="secondary">报告编号无效，请从任务列表进入。</Typography.Text>
+        </Card>
+      </>
     );
   }
 
@@ -250,15 +254,13 @@ export default function StudentReportPage() {
         // 后端允许 DRAFT 撤回，但从没提交过的草稿撤回没有意义：只在确有提交时给这个入口。
         const canWithdraw = canWithdrawReport(report.status) && report.submitted_at != null;
         return (
-          <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-            <Card
-              title={
-                <Space>
-                  <Typography.Text strong>{report.title}</Typography.Text>
-                  <StatusTag tone={REPORT_STATUS_TONE[report.status]}>
-                    {REPORT_STATUS_LABEL[report.status]}
-                  </StatusTag>
-                </Space>
+          <>
+            <PageHeader
+              title={report.title}
+              status={
+                <StatusTag tone={REPORT_STATUS_TONE[report.status]}>
+                  {REPORT_STATUS_LABEL[report.status]}
+                </StatusTag>
               }
               extra={
                 <Space size={4}>
@@ -273,125 +275,128 @@ export default function StudentReportPage() {
                   </Link>
                 </Space>
               }
-            >
-              <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                <Descriptions
-                  size="small"
-                  column={2}
-                  items={[
-                    { key: "latest", label: "最新版本", children: `v${report.latest_version}` },
-                    {
-                      key: "submitted",
-                      label: "提交版本",
-                      children:
-                        report.submitted_version == null
-                          ? "—"
-                          : `v${report.submitted_version} · ${formatTime(report.submitted_at)}`,
-                    },
-                    {
-                      key: "returned",
-                      label: "教师退回",
-                      children: report.returned_at ? formatTime(report.returned_at) : "未退回",
-                    },
-                    {
-                      key: "attempts",
-                      label: "解析尝试",
-                      children: `${report.parse_attempts} 次`,
-                    },
-                  ]}
-                />
-                <StageTrack current={stage} status={report.status} />
-                {report.status === "RETURNED" ? (
-                  <Typography.Text type="warning" style={{ fontSize: 12 }}>
-                    教师已退回，请按批注修改后重新提交。
-                  </Typography.Text>
-                ) : null}
-                <Space size={8}>
-                  {canEditReport(report.status) ? (
-                    <Link to={`/student/reports/${report.id}/edit`}>
-                      <Button type="primary">继续撰写</Button>
-                    </Link>
+            />
+            <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+              <Card className="eelab-panel">
+                <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                  <Descriptions
+                    size="small"
+                    column={2}
+                    items={[
+                      { key: "latest", label: "最新版本", children: `v${report.latest_version}` },
+                      {
+                        key: "submitted",
+                        label: "提交版本",
+                        children:
+                          report.submitted_version == null
+                            ? "—"
+                            : `v${report.submitted_version} · ${formatTime(report.submitted_at)}`,
+                      },
+                      {
+                        key: "returned",
+                        label: "教师退回",
+                        children: report.returned_at ? formatTime(report.returned_at) : "未退回",
+                      },
+                      {
+                        key: "attempts",
+                        label: "解析尝试",
+                        children: `${report.parse_attempts} 次`,
+                      },
+                    ]}
+                  />
+                  <StageTrack current={stage} status={report.status} />
+                  {report.status === "RETURNED" ? (
+                    <Typography.Text type="warning" style={{ fontSize: 12 }}>
+                      教师已退回，请按批注修改后重新提交。
+                    </Typography.Text>
                   ) : null}
-                  {canSubmit ? (
-                    <Button
-                      loading={submit.isPending}
-                      onClick={askSubmit}
-                      // 生效模板决定必要项，没到手时提交等于让学生盲签：禁用而不是给个 0/0 的确认框。
-                      disabled={template.data == null}
-                    >
-                      {report.status === "RETURNED" ? "重新提交" : "提交报告"}
-                    </Button>
+                  <Space size={8}>
+                    {canEditReport(report.status) ? (
+                      <Link to={`/student/reports/${report.id}/edit`}>
+                        <Button type="primary">继续撰写</Button>
+                      </Link>
+                    ) : null}
+                    {canSubmit ? (
+                      <Button
+                        loading={submit.isPending}
+                        onClick={askSubmit}
+                        // 生效模板决定必要项，没到手时提交等于让学生盲签：禁用而不是给个 0/0 的确认框。
+                        disabled={template.data == null}
+                      >
+                        {report.status === "RETURNED" ? "重新提交" : "提交报告"}
+                      </Button>
+                    ) : null}
+                    {canWithdraw ? (
+                      <Button danger loading={withdraw.isPending} onClick={askWithdraw}>
+                        撤回提交
+                      </Button>
+                    ) : null}
+                    {!canSubmit && !canWithdraw ? (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        当前状态下学生侧不可操作，等教师处理；如有疑问，请联系任课教师。
+                      </Typography.Text>
+                    ) : null}
+                  </Space>
+                  {canSubmit && template.isError ? (
+                    <Space size={8} wrap>
+                      <Typography.Text type="warning" style={{ fontSize: 12 }}>
+                        报告要求（生效模板）未加载成功，看不出必要项前不能提交。
+                      </Typography.Text>
+                      <Button
+                        size="small"
+                        loading={template.isFetching}
+                        onClick={() => void template.refetch()}
+                      >
+                        重试加载要求
+                      </Button>
+                    </Space>
                   ) : null}
-                  {canWithdraw ? (
-                    <Button danger loading={withdraw.isPending} onClick={askWithdraw}>
-                      撤回提交
-                    </Button>
+                  {submit.isError ? (
+                    <Typography.Text type="danger" style={{ fontSize: 12 }}>
+                      {submit.error.message}
+                    </Typography.Text>
                   ) : null}
-                  {!canSubmit && !canWithdraw ? (
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      当前状态下学生侧不可操作，等教师处理；如有疑问，请联系任课教师。
+                  {withdraw.isError ? (
+                    <Typography.Text type="danger" style={{ fontSize: 12 }}>
+                      {withdraw.error.message}
                     </Typography.Text>
                   ) : null}
                 </Space>
-                {canSubmit && template.isError ? (
-                  <Space size={8} wrap>
-                    <Typography.Text type="warning" style={{ fontSize: 12 }}>
-                      报告要求（生效模板）未加载成功，看不出必要项前不能提交。
-                    </Typography.Text>
-                    <Button
-                      size="small"
-                      loading={template.isFetching}
-                      onClick={() => void template.refetch()}
-                    >
-                      重试加载要求
-                    </Button>
-                  </Space>
-                ) : null}
-                {submit.isError ? (
-                  <Typography.Text type="danger" style={{ fontSize: 12 }}>
-                    {submit.error.message}
-                  </Typography.Text>
-                ) : null}
-                {withdraw.isError ? (
-                  <Typography.Text type="danger" style={{ fontSize: 12 }}>
-                    {withdraw.error.message}
-                  </Typography.Text>
-                ) : null}
-              </Space>
-            </Card>
+              </Card>
 
-            {isParseActive(report.status) ? (
-              <ReportParseProgress reportId={report.id} canReparse={false} />
-            ) : null}
+              {isParseActive(report.status) ? (
+                <ReportParseProgress reportId={report.id} canReparse={false} />
+              ) : null}
 
-            <Card title="报告内容（只读）">
-              {template.isPending ? (
-                <Skeleton active paragraph={{ rows: 4 }} />
-              ) : template.isError ? (
-                <RequestState query={template}>{() => null}</RequestState>
-              ) : (
-                <SectionPreview sections={template.data.sections} content={report.content} />
-              )}
-            </Card>
+              <Card className="eelab-panel" title="报告内容（只读）">
+                {template.isPending ? (
+                  <Skeleton active paragraph={{ rows: 4 }} />
+                ) : template.isError ? (
+                  <RequestState query={template}>{() => null}</RequestState>
+                ) : (
+                  <SectionPreview sections={template.data.sections} content={report.content} />
+                )}
+              </Card>
 
-            <Card title="版本历史">
-              <Table<ReportVersionOut>
-                size="small"
-                rowKey={(row) => row.id}
-                pagination={false}
-                dataSource={versions.data?.items ?? []}
-                columns={columns}
-                loading={versions.isPending}
-                locale={{ emptyText: "暂无版本记录" }}
+              <Card className="eelab-panel" title="版本历史">
+                <Table<ReportVersionOut>
+                  size="small"
+                  rowKey={(row) => row.id}
+                  pagination={false}
+                  dataSource={versions.data?.items ?? []}
+                  columns={columns}
+                  loading={versions.isPending}
+                  locale={{ emptyText: "暂无版本记录" }}
+                />
+              </Card>
+
+              <VersionPreview
+                reportId={id}
+                version={previewVersion}
+                onClose={() => setPreviewVersion(null)}
               />
-            </Card>
-
-            <VersionPreview
-              reportId={id}
-              version={previewVersion}
-              onClose={() => setPreviewVersion(null)}
-            />
-          </Space>
+            </Space>
+          </>
         );
       }}
     </RequestState>

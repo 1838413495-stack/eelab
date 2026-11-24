@@ -1,16 +1,17 @@
-/* #29 证据高亮：AI 语义色（紫）单次闪烁 2.4s，落点指到正文哪就亮哪。 */
+/* #29 证据高亮：AI 语义色单次闪烁 2.4s，落点指到正文哪就亮哪。
+   色相取色板主色（换色只动 tokens.json），透明度沿用既有档位。 */
 
 .eelab-evidence-flash {
-  background: rgba(114, 46, 209, 0.16);
+  background: color-mix(in srgb, var(--eelab-color-brand-primary) 16%, transparent);
   border-radius: 3px;
-  box-shadow: 0 0 0 1px rgba(114, 46, 209, 0.35);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--eelab-color-brand-primary) 35%, transparent);
   animation: eelab-evidence-fade 2.4s ease forwards;
 }
 
 .eelab-evidence-box {
   position: absolute;
-  border: 2px solid #722ed1;
-  background: rgba(114, 46, 209, 0.12);
+  border: 2px solid var(--eelab-color-brand-primary);
+  background: color-mix(in srgb, var(--eelab-color-brand-primary) 12%, transparent);
   border-radius: 4px;
   pointer-events: none;
   animation: eelab-evidence-fade 2.4s ease forwards;

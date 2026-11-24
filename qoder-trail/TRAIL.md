@@ -732,3 +732,130 @@ receipt: null
 本条目为 dev 阶段，按 §4 只记落地一刻已存在的锚点，PR 编号由后续条目补链。会话 `c62cfceb` 自 P0 真栈验收起连续记录，含 P1/P2 与 UX 收口全批次。
 
 遗留两件：#25 的按实验成绩端点、#72 的 AI 供应商接入，均经用户确认延后，不在本批次越界。未触发部署，无 `phase: deploy` 条目与回执。
+
+---
+
+## T0014 · 青绿主题收口与遗留隐患修复批次
+
+```yaml
+id: T0014
+ts: 2026-11-24T15:38:50Z
+line: B
+issue: 33
+refs: [T0013, 23, 46, 47, 18, 19, 20]
+phase: dev
+intent: 前端配色收口为锁定的单一青绿并按首页 v1.1 视觉语言重做页面骨架：token 生成器参数化、硬编码色清零、登录页与三端页头（A 段）落地；随后修遗留隐患（compose 项目名钉死、dev mock 默认置空并补 teaching actor 过滤、e2e webServer 强制先构建、视觉基线标注 seed 依赖）；修 README 与 design-system 的口径漂移；a11y 页集从 9 扩到 17 并把 axe 违规清零；入口块 603.85→541.57 kB（三端外壳懒加载，阈值未抬）
+session: faabbc98-7512-4c5d-830a-f650694b3180
+export:
+  records: 4997
+  chain: 405252178fb57b22d8b48ccda490ff90e2673fed52a990a89a7bf9e3da37aba2
+  prompts: 23
+  toolCalls: 1492
+outputs:
+  - design/tokens.json
+  - design/tokens.css
+  - design/tokens.ts
+  - design/antd-theme.ts
+  - design/scripts/build-tokens-css.mjs
+  - design/scripts/check-contrast.mjs
+  - frontend/src/design/tokens.json
+  - frontend/src/design/tokens.css
+  - frontend/src/design/tokens.ts
+  - frontend/src/design/antd-theme.ts
+  - frontend/src/design/palette.test.ts
+  - frontend/src/theme/antdTheme.ts
+  - frontend/src/components/PageHeader.tsx
+  - frontend/src/components/page-header.css
+  - frontend/src/components/TaskFieldReviewCard.tsx
+  - frontend/src/layouts/RoleLayout.tsx
+  - frontend/src/layouts/rolelayout.css
+  - frontend/src/pages/LoginPage.tsx
+  - frontend/src/pages/login.css
+  - frontend/src/pages/StudentHome.tsx
+  - frontend/src/pages/StudentExperimentRequirements.tsx
+  - frontend/src/pages/StudentReportPage.tsx
+  - frontend/src/pages/StudentReportEditorPage.tsx
+  - frontend/src/pages/StudentGradesListPage.tsx
+  - frontend/src/pages/StudentGradePage.tsx
+  - frontend/src/pages/TeacherHome.tsx
+  - frontend/src/pages/TeacherTasksPage.tsx
+  - frontend/src/pages/TeacherTaskDetailPage.tsx
+  - frontend/src/pages/TeacherSubmissionsPage.tsx
+  - frontend/src/pages/TeacherReviewDetailPage.tsx
+  - frontend/src/pages/TeacherRubricsPage.tsx
+  - frontend/src/pages/TeacherRubricDetailPage.tsx
+  - frontend/src/pages/TeacherAnalyticsPage.tsx
+  - frontend/src/pages/ReviewJobProgress.tsx
+  - frontend/src/pages/AdminHome.tsx
+  - frontend/src/features/aiState.ts
+  - frontend/src/features/aiState.test.ts
+  - frontend/src/features/editor/editor.css
+  - frontend/src/features/evidence/BlockViews.tsx
+  - frontend/src/features/evidence/PdfPreview.tsx
+  - frontend/src/features/evidence/evidence.css
+  - frontend/src/mocks/handlers/teaching.ts
+  - frontend/src/mocks/handlers/taskDrafts.ts
+  - frontend/src/mocks/teachingContract.test.ts
+  - frontend/src/router/RequireRole.tsx
+  - frontend/src/router/index.tsx
+  - frontend/e2e/a11y.spec.ts
+  - frontend/e2e/visual.spec.ts
+  - frontend/e2e/visual.spec.ts-snapshots/login-win32.png
+  - frontend/e2e/visual.spec.ts-snapshots/student-home-win32.png
+  - frontend/e2e/visual.spec.ts-snapshots/teacher-home-win32.png
+  - frontend/e2e/visual.spec.ts-snapshots/teacher-tasks-win32.png
+  - frontend/e2e/visual.spec.ts-snapshots/teacher-task-detail-win32.png
+  - frontend/e2e/visual.spec.ts-snapshots/teacher-review-detail-win32.png
+  - frontend/e2e/visual.spec.ts-snapshots/admin-home-win32.png
+  - frontend/playwright.config.ts
+  - frontend/.env.example
+  - frontend/index.html
+  - frontend/public/brand/logo-mark-96.png
+  - frontend/public/brand/mascot-analytics.png
+  - frontend/README.md
+  - deploy/docker-compose.yml
+  - deploy/README.md
+  - docs/design-system.md
+  - docs/student-editor-ia.md
+  - docs/task-console.md
+  - README.md
+  - qoder-trail/qoder_session_export.py
+  - qoder-trail/README.md
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/faabbc98-7512-4c5d-830a-f650694b3180.skeleton.jsonl
+  - qoder-trail/sessions/faabbc98-7512-4c5d-830a-f650694b3180.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/faabbc98-7512-4c5d-830a-f650694b3180.skeleton.jsonl
+    result: 记录 4997 条，链指纹 405252178fb57b22…，与本条目 export.chain 一致
+  - cmd: python qoder-trail/qoder_trail_check.py --root .
+    result: 条目 14，错误 0
+  - cmd: cd frontend && npx tsc --noEmit && npx eslint .
+    result: 两条均无输出
+  - cmd: cd frontend && npm run test
+    result: 37 个测试文件、307 例全部通过（含新增 palette.test.ts 锁单一色板、teachingContract.test.ts 锁 mock↔契约）
+  - cmd: cd frontend && npx playwright test
+    result: 24/24 通过（17 页 axe 违规均为 []，7 张 win32 视觉基线按真栈 seed 重出）
+  - cmd: node design/scripts/check-contrast.mjs
+    result: 阈值内全部达标；主色在 primarySoft 上 4.39:1、在警示底上 4.498:1 记为已知不足，浅色底文字一律取对应 softText
+  - cmd: cd frontend && npm run build
+    result: 入口块 541.57 kB raw / 182.25 kB gzip，低于保持未抬的 chunkSizeWarningLimit 600，构建零超大块警告
+  - cmd: 浏览器侧量首屏（vite preview + Playwright 响应体累计，含响应头）
+    result: 登录首屏传输 299.91 kB、其中 JS 294.54 kB；品牌图片 92.19 kB 另计
+  - cmd: 对导出骨架递归扫描仓库外项目名、隐藏前缀、家目录与主机名形态（清单见 qoder-trail/README.md §7，名字本身不落仓库）
+    result: 零命中；69 处路径字段落为 [REDACTED:external]，host 落为 host-<sha256前12位>
+judgment:
+  - 参考对象只取配色数值，代码一律在本会话由 Qoder 重写——用户口径明确"不能直接照搬"且两个项目互不相属；因此仓库内（含注释、文档、导出件）不出现该名字，导出器的名字清单放在仓库之外，否则脱敏规则本身成了被脱敏对象的广告
+  - 老版 indigo 主题与 VITE_THEME 开关删除而非留 flag：用户定"老版的不要了"，双主题长期分叉会让 token 三处副本（design/、frontend/src/design/、theme/）失去单一真相
+  - 入口块 603.85 kB 超阈值不靠抬 `chunkSizeWarningLimit`、也不恢复 antd 手工分包解决：查因是 /login 经 RequireRole 静态拖入三端外壳，改为外壳懒加载后降到 541.57 kB，阈值保持 600 且警告自然消失
+  - a11y 扩面后 AI 把 8 项违规列成待办清单，人判为扩页集的前提是清零，逐条修（展开列空表头补 columnTitle、警示浅底链接色改 softText）后才把 17 页定为正式验收面
+  - design-system §13 原写"页面级 spec 已建、视觉回归由 CI 兜住"与实况不符：CI 只跑 lint/typecheck/test/build/check:api。按实测改为"基线是 win32 本地产物、依赖 seed、CI 不跑 Playwright"——文档不得声称未执行的门禁
+  - 导出前递归核查明文字段，发现明文路径会带出外部项目目录与 Temp 家目录，故先给导出器补结构性脱敏（上溯/家目录/仓库外绝对路径）并重测误伤（仓库内路径必须原样保留）再正式导出；本条目 chain 指纹是在脱敏后骨架上计算的
+  - 执行顺序按用户指定拆成 A+B+D 先行、C（入口瘦身）后置，避免瘦身改动和主题改动混在同一次回归里定位不清
+pr: null
+commits: []
+receipt: null
+```
+
+本批次未触发部署，无 `phase: deploy` 条目与回执；PR 编号由后续条目按 §4 补链。
+
+两件仍开：#72 真实 AI 供应商联调（开发态继续用 seed 的 AI 结果走通教师侧），个人档案页自服务改造需后端单独批准，本批次只讨论未动代码。

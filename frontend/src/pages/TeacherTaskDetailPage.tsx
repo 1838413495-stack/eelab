@@ -53,6 +53,7 @@ import {
 } from "@/features/taskDraft";
 import type { SectionIssue } from "@/features/taskDraft";
 import { formatDate } from "@/features/datetime";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import TaskFieldReviewCard from "@/components/TaskFieldReviewCard";
@@ -378,27 +379,32 @@ export default function TeacherTaskDetailPage() {
   };
 
   if (!Number.isFinite(experimentId)) {
-    return <Card title="任务与模板"><Empty description="实验编号无效" /></Card>;
+    return (
+      <>
+        <PageHeader title="任务与模板" />
+        <Card className="eelab-panel">
+          <Empty description="实验编号无效" />
+        </Card>
+      </>
+    );
   }
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-      <Card
-        title={
+    <>
+      <PageHeader
+        title={detail.data?.title ?? "任务详情"}
+        status={
+          detail.data ? (
+            <StatusTag tone={EXPERIMENT_STATUS_TONE[detail.data.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT"]}>
+              {EXPERIMENT_STATUS_LABEL[detail.data.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT"]}
+            </StatusTag>
+          ) : null
+        }
+        extra={
           <Space>
             <Button size="small" onClick={() => navigate("/teacher/tasks")}>
               返回
             </Button>
-            <span>{detail.data?.title ?? "任务详情"}</span>
-            {detail.data ? (
-              <StatusTag tone={EXPERIMENT_STATUS_TONE[detail.data.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT"]}>
-                {EXPERIMENT_STATUS_LABEL[detail.data.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT"]}
-              </StatusTag>
-            ) : null}
-          </Space>
-        }
-        extra={
-          <Space>
             <Button onClick={editInfo} disabled={!detail.data}>
               编辑信息
             </Button>
@@ -409,309 +415,317 @@ export default function TeacherTaskDetailPage() {
             </Tooltip>
           </Space>
         }
-      >
-        {detail.isPending ? (
-          <Spin />
-        ) : detail.isError ? (
-          <RequestState query={detail}>{() => null}</RequestState>
-        ) : (
-          <Descriptions
+      />
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        <Card className="eelab-panel">
+          {detail.isPending ? (
+            <Spin />
+          ) : detail.isError ? (
+            <RequestState query={detail}>{() => null}</RequestState>
+          ) : (
+            <Descriptions
+              size="small"
+              column={2}
+              items={[
+                { key: "id", label: "实验", children: `#${detail.data!.id}` },
+                { key: "score", label: "满分", children: detail.data!.max_score },
+                { key: "due", label: "截止", children: detail.data!.due_at ? formatDate(detail.data!.due_at) : "未设置" },
+                {
+                  key: "template",
+                  label: "生效模板",
+                  children: detail.data!.active_template_id != null ? `v${detail.data!.active_template_version}` : "未确认",
+                },
+                { key: "summary", label: "说明", span: 2, children: detail.data!.summary ?? "—" },
+              ]}
+            />
+          )}
+          {blocker && detail.data?.status !== "PUBLISHED" ? (
+            <Alert style={{ marginTop: 12 }} type="info" showIcon title={`下发前置：${blocker}`} />
+          ) : null}
+        </Card>
+
+        <Card className="eelab-panel"
+          title="实验材料"
+          extra={
+            <Space>
+              <Select
+                size="small"
+                aria-label="材料类型"
+                value={materialKind}
+                style={{ width: 130 }}
+                onChange={setMaterialKind}
+                options={Object.keys(MATERIAL_KIND_LABEL).map((k) => ({ value: k, label: MATERIAL_KIND_LABEL[k] }))}
+              />
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.txt,.csv,.xlsx"
+                style={{ display: "none" }}
+                id="material-upload"
+                aria-label="上传实验材料文件"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void uploadMaterial(file);
+                  event.target.value = "";
+                }}
+              />
+              <Button size="small" onClick={() => document.getElementById("material-upload")?.click()}>
+                上传文件
+              </Button>
+              <Button
+                size="small"
+                type="primary"
+                disabled={!pendingMaterialFile}
+                loading={attachMaterial.isPending}
+                onClick={() => attachMaterial.mutate()}
+              >
+                挂到实验
+              </Button>
+            </Space>
+          }
+        >
+          {pendingMaterialFile ? (
+            <Alert type="success" showIcon style={{ marginBottom: 8 }} title={`待挂载：${pendingMaterialFile.name}（file #${pendingMaterialFile.file_id}）`} />
+          ) : null}
+          <Table
+            rowKey="id"
             size="small"
-            column={2}
-            items={[
-              { key: "id", label: "实验", children: `#${detail.data!.id}` },
-              { key: "score", label: "满分", children: detail.data!.max_score },
-              { key: "due", label: "截止", children: detail.data!.due_at ? formatDate(detail.data!.due_at) : "未设置" },
+            loading={materials.isPending}
+            dataSource={materials.data?.items ?? []}
+            pagination={false}
+            locale={{ emptyText: "尚未上传材料，AI 草案需要至少一份指导书" }}
+            columns={[
+              { title: "名称", dataIndex: "title" },
+              { title: "类型", dataIndex: "kind", width: 120, render: (kind: string) => MATERIAL_KIND_LABEL[kind] ?? kind },
               {
-                key: "template",
-                label: "生效模板",
-                children: detail.data!.active_template_id != null ? `v${detail.data!.active_template_version}` : "未确认",
+                title: "操作",
+                key: "op",
+                width: 90,
+                render: (_, row) => (
+                  <Popconfirm title="从实验移除该材料？" onConfirm={() => removeMaterial.mutate(row.id)} okText="移除" cancelText="取消">
+                    <Button size="small" type="link" danger>
+                      移除
+                    </Button>
+                  </Popconfirm>
+                ),
               },
-              { key: "summary", label: "说明", span: 2, children: detail.data!.summary ?? "—" },
             ]}
           />
-        )}
-        {blocker && detail.data?.status !== "PUBLISHED" ? (
-          <Alert style={{ marginTop: 12 }} type="info" showIcon title={`下发前置：${blocker}`} />
-        ) : null}
-      </Card>
+        </Card>
 
-      <Card
-        title="实验材料"
-        extra={
-          <Space>
-            <Select
-              size="small"
-              value={materialKind}
-              style={{ width: 130 }}
-              onChange={setMaterialKind}
-              options={Object.keys(MATERIAL_KIND_LABEL).map((k) => ({ value: k, label: MATERIAL_KIND_LABEL[k] }))}
-            />
-            <input
-              type="file"
-              accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.txt,.csv,.xlsx"
-              style={{ display: "none" }}
-              id="material-upload"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void uploadMaterial(file);
-                event.target.value = "";
-              }}
-            />
-            <Button size="small" onClick={() => document.getElementById("material-upload")?.click()}>
-              上传文件
-            </Button>
-            <Button
-              size="small"
-              type="primary"
-              disabled={!pendingMaterialFile}
-              loading={attachMaterial.isPending}
-              onClick={() => attachMaterial.mutate()}
-            >
-              挂到实验
-            </Button>
-          </Space>
-        }
-      >
-        {pendingMaterialFile ? (
-          <Alert type="success" showIcon style={{ marginBottom: 8 }} title={`待挂载：${pendingMaterialFile.name}（file #${pendingMaterialFile.file_id}）`} />
-        ) : null}
-        <Table
-          rowKey="id"
-          size="small"
-          loading={materials.isPending}
-          dataSource={materials.data?.items ?? []}
-          pagination={false}
-          locale={{ emptyText: "尚未上传材料，AI 草案需要至少一份指导书" }}
-          columns={[
-            { title: "名称", dataIndex: "title" },
-            { title: "类型", dataIndex: "kind", width: 120, render: (kind: string) => MATERIAL_KIND_LABEL[kind] ?? kind },
-            {
-              title: "操作",
-              key: "op",
-              width: 90,
-              render: (_, row) => (
-                <Popconfirm title="从实验移除该材料？" onConfirm={() => removeMaterial.mutate(row.id)} okText="移除" cancelText="取消">
-                  <Button size="small" type="link" danger>
-                    移除
-                  </Button>
-                </Popconfirm>
-              ),
-            },
-          ]}
-        />
-      </Card>
-
-      <Card
-        title="任务理解草案 · 六字段审核"
-        extra={
-          <Space>
-            <Tooltip title="AI 生成依赖材料解析产物（issue #11），平台暂无解析入口，请先用种子草案或手动填写">
-              <Button size="small" disabled icon={<PlusOutlined />}>
-                AI 生成草案
+        <Card className="eelab-panel"
+          title="任务理解草案 · 六字段审核"
+          extra={
+            <Space>
+              <Tooltip title="AI 生成依赖材料解析产物（issue #11），平台暂无解析入口，请先用种子草案或手动填写">
+                <Button size="small" disabled icon={<PlusOutlined />}>
+                  AI 生成草案
+                </Button>
+              </Tooltip>
+              <Button
+                type="primary"
+                size="small"
+                disabled={!draftData || locked}
+                loading={doConfirm.isPending}
+                onClick={runConfirm}
+              >
+                {gate?.state === "uncertain" ? "确认（有未决字段）" : "确认草案并固化模板"}
               </Button>
-            </Tooltip>
-            <Button
-              type="primary"
-              size="small"
-              disabled={!draftData || locked}
-              loading={doConfirm.isPending}
-              onClick={runConfirm}
-            >
-              {gate?.state === "uncertain" ? "确认（有未决字段）" : "确认草案并固化模板"}
-            </Button>
-          </Space>
-        }
-      >
-        {draft.isPending ? (
-          <Spin />
-        ) : isDraftMissing ? (
-          <Empty description="该实验还没有任务理解草案。上线 AI 生成（#11）前，可先复制种子草案或等待后端补录。" />
-        ) : draft.isError ? (
-          <RequestState query={draft}>{() => null}</RequestState>
-        ) : (
-          <>
-            {locked ? (
-              <Alert type="success" showIcon style={{ marginBottom: 12 }} title="草案已确认，字段为只读；如需变更请新建草案版本。" />
-            ) : null}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-                gap: 12,
-              }}
-            >
-              {orderedFields(draftData!.fields).map((field) => (
-                <TaskFieldReviewCard
-                  key={field.field_kind}
-                  field={field}
-                  edited={editedKinds.has(field.field_kind)}
-                  locked={locked === true}
-                  onEdit={openFieldEditor}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </Card>
-
-      <Card
-        title="报告模板 · 章节编辑"
-        extra={
-          <Space>
-            <Button size="small" onClick={addSection} disabled={!effectiveSections.length && locked}>
-              添加章节
-            </Button>
-            <Button
-              type="primary"
-              size="small"
-              disabled={locked || !effectiveSections.length}
-              loading={saveTemplate.isPending}
-              onClick={saveTemplateSections}
-            >
-              保存模板
-            </Button>
-          </Space>
-        }
-      >
-        {locked ? (
-          <Alert type="info" showIcon style={{ marginBottom: 12 }} title="模板已随草案确认为生效版本；如需修改请下发后由新版本草案迭代。" />
-        ) : null}
-        {!effectiveSections.length ? (
-          <Empty description="还没有章节，保存草案后或由种子带入" />
-        ) : (
-          <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-            {sectionIssues.length ? (
-              <Alert
-                type="error"
-                showIcon
-                title="章节有校验问题"
-                description={<ul style={{ margin: 0, paddingLeft: 18 }}>{sectionIssues.map((issue, i) => <li key={i}>{issue.index >= 0 ? `第 ${issue.index + 1} 行：` : ""}{issue.message}</li>)}</ul>}
-              />
-            ) : null}
-            {effectiveSections.map((section, index) => (
+            </Space>
+          }
+        >
+          {draft.isPending ? (
+            <Spin />
+          ) : isDraftMissing ? (
+            <Empty description="该实验还没有任务理解草案。上线 AI 生成（#11）前，可先复制种子草案或等待后端补录。" />
+          ) : draft.isError ? (
+            <RequestState query={draft}>{() => null}</RequestState>
+          ) : (
+            <>
+              {locked ? (
+                <Alert type="success" showIcon style={{ marginBottom: 12 }} title="草案已确认，字段为只读；如需变更请新建草案版本。" />
+              ) : null}
               <div
-                key={section.id}
                 style={{
-                  display: "flex",
-                  gap: 8,
-                  alignItems: "center",
-                  padding: 8,
-                  border: "1px solid #eee",
-                  borderRadius: 6,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                  gap: 12,
                 }}
               >
-                <Typography.Text type="secondary" style={{ width: 22 }}>{index + 1}</Typography.Text>
-                <Input
-                  size="small"
-                  style={{ width: 140 }}
-                  value={section.key}
-                  disabled={locked}
-                  onChange={(e) => patchSection(index, { key: e.target.value })}
-                  placeholder="key"
-                />
-                <Input
-                  size="small"
-                  style={{ flex: 1, minWidth: 140 }}
-                  value={section.title}
-                  disabled={locked}
-                  onChange={(e) => patchSection(index, { title: e.target.value })}
-                  placeholder="章节标题"
-                />
-                <Select<SectionAnswerType>
-                  size="small"
-                  style={{ width: 120 }}
-                  value={section.answer_type}
-                  disabled={locked}
-                  onChange={(value) => patchSection(index, { answer_type: value })}
-                  options={SECTION_ANSWER_TYPES.map((t) => ({ value: t, label: SECTION_ANSWER_TYPE_LABEL[t] }))}
-                />
-                <Checkbox
-                  checked={section.required}
-                  disabled={locked}
-                  onChange={(e) => patchSection(index, { required: e.target.checked })}
-                >
-                  必填
-                </Checkbox>
-                <Button size="small" type="text" icon={<ArrowUpOutlined />} disabled={locked || index === 0} onClick={() => moveSection(index, -1)} />
-                <Button size="small" type="text" icon={<ArrowDownOutlined />} disabled={locked || index === effectiveSections.length - 1} onClick={() => moveSection(index, 1)} />
-                <Button
-                  size="small"
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  disabled={locked || effectiveSections.length <= 1}
-                  onClick={() => setSections((prev) => {
-                    const base = prev ?? effectiveSections;
-                    return base.filter((_, i) => i !== index).map((s, i) => ({ ...s, sort_order: i + 1 }));
-                  })}
-                />
+                {orderedFields(draftData!.fields).map((field) => (
+                  <TaskFieldReviewCard
+                    key={field.field_kind}
+                    field={field}
+                    edited={editedKinds.has(field.field_kind)}
+                    locked={locked === true}
+                    onEdit={openFieldEditor}
+                  />
+                ))}
               </div>
-            ))}
+            </>
+          )}
+        </Card>
+
+        <Card className="eelab-panel"
+          title="报告模板 · 章节编辑"
+          extra={
+            <Space>
+              <Button size="small" onClick={addSection} disabled={!effectiveSections.length && locked}>
+                添加章节
+              </Button>
+              <Button
+                type="primary"
+                size="small"
+                disabled={locked || !effectiveSections.length}
+                loading={saveTemplate.isPending}
+                onClick={saveTemplateSections}
+              >
+                保存模板
+              </Button>
+            </Space>
+          }
+        >
+          {locked ? (
+            <Alert type="info" showIcon style={{ marginBottom: 12 }} title="模板已随草案确认为生效版本；如需修改请下发后由新版本草案迭代。" />
+          ) : null}
+          {!effectiveSections.length ? (
+            <Empty description="还没有章节，保存草案后或由种子带入" />
+          ) : (
+            <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+              {sectionIssues.length ? (
+                <Alert
+                  type="error"
+                  showIcon
+                  title="章节有校验问题"
+                  description={<ul style={{ margin: 0, paddingLeft: 18 }}>{sectionIssues.map((issue, i) => <li key={i}>{issue.index >= 0 ? `第 ${issue.index + 1} 行：` : ""}{issue.message}</li>)}</ul>}
+                />
+              ) : null}
+              {effectiveSections.map((section, index) => (
+                <div
+                  key={section.id}
+                  style={{
+                    display: "flex",
+                    gap: 8,
+                    alignItems: "center",
+                    padding: 8,
+                    border: "1px solid var(--eelab-color-neutral-border-subtle)",
+                    borderRadius: 6,
+                  }}
+                >
+                  <Typography.Text type="secondary" style={{ width: 22 }}>{index + 1}</Typography.Text>
+                  <Input
+                    size="small"
+                    style={{ width: 140 }}
+                    value={section.key}
+                    disabled={locked}
+                    onChange={(e) => patchSection(index, { key: e.target.value })}
+                    placeholder="key"
+                  />
+                  <Input
+                    size="small"
+                    style={{ flex: 1, minWidth: 140 }}
+                    value={section.title}
+                    disabled={locked}
+                    onChange={(e) => patchSection(index, { title: e.target.value })}
+                    placeholder="章节标题"
+                  />
+                  <Select<SectionAnswerType>
+                    size="small"
+                    aria-label="章节答案类型"
+                    style={{ width: 120 }}
+                    value={section.answer_type}
+                    disabled={locked}
+                    onChange={(value) => patchSection(index, { answer_type: value })}
+                    options={SECTION_ANSWER_TYPES.map((t) => ({ value: t, label: SECTION_ANSWER_TYPE_LABEL[t] }))}
+                  />
+                  <Checkbox
+                    checked={section.required}
+                    disabled={locked}
+                    onChange={(e) => patchSection(index, { required: e.target.checked })}
+                  >
+                    必填
+                  </Checkbox>
+                  <Button size="small" type="text" icon={<ArrowUpOutlined />} disabled={locked || index === 0} onClick={() => moveSection(index, -1)} />
+                  <Button size="small" type="text" icon={<ArrowDownOutlined />} disabled={locked || index === effectiveSections.length - 1} onClick={() => moveSection(index, 1)} />
+                  <Button
+                    size="small"
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    disabled={locked || effectiveSections.length <= 1}
+                    onClick={() => setSections((prev) => {
+                      const base = prev ?? effectiveSections;
+                      return base.filter((_, i) => i !== index).map((s, i) => ({ ...s, sort_order: i + 1 }));
+                    })}
+                  />
+                </div>
+              ))}
+            </Space>
+          )}
+        </Card>
+
+        <Modal
+          open={editingField != null}
+          title={editingField ? `修订：${TASK_FIELD_LABEL[editingField.field_kind]}` : ""}
+          okText="保存字段"
+          cancelText="取消"
+          confirmLoading={saveField.isPending}
+          onCancel={() => setEditingField(null)}
+          onOk={() => {
+            if (!editingField) return;
+            saveField.mutate({ kind: editingField.field_kind, status: draftField.status, content: draftField.content, reason: draftField.reason });
+          }}
+        >
+          <Space orientation="vertical" style={{ width: "100%" }}>
+            <Select
+              aria-label="字段状态"
+              value={draftField.status}
+              style={{ width: 180 }}
+              onChange={(value) => setDraftField((prev) => ({ ...prev, status: value }))}
+              options={[
+                { value: "PRESENT", label: "已提取" },
+                { value: "MISSING", label: "材料缺失" },
+                { value: "UNCERTAIN", label: "存疑待定" },
+              ]}
+            />
+            <Input.TextArea
+              rows={4}
+              value={draftField.content}
+              onChange={(e) => setDraftField((prev) => ({ ...prev, content: e.target.value }))}
+              placeholder="教师为准的字段内容"
+            />
+            <Input.TextArea
+              rows={2}
+              value={draftField.reason}
+              onChange={(e) => setDraftField((prev) => ({ ...prev, reason: e.target.value }))}
+              placeholder="MISSING/UNCERTAIN 的说明（可选）"
+            />
           </Space>
-        )}
-      </Card>
+        </Modal>
 
-      <Modal
-        open={editingField != null}
-        title={editingField ? `修订：${TASK_FIELD_LABEL[editingField.field_kind]}` : ""}
-        okText="保存字段"
-        cancelText="取消"
-        confirmLoading={saveField.isPending}
-        onCancel={() => setEditingField(null)}
-        onOk={() => {
-          if (!editingField) return;
-          saveField.mutate({ kind: editingField.field_kind, status: draftField.status, content: draftField.content, reason: draftField.reason });
-        }}
-      >
-        <Space orientation="vertical" style={{ width: "100%" }}>
+        <Modal
+          open={publishOpen}
+          title="下发实验"
+          okText="确认下发"
+          cancelText="取消"
+          confirmLoading={doPublish.isPending}
+          onCancel={() => setPublishOpen(false)}
+          onOk={() => doPublish.mutate(selectedClassIds)}
+          okButtonProps={{ disabled: selectedClassIds.length === 0 }}
+        >
+          {blocker ? <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={blocker} /> : null}
+          <Typography.Paragraph type="secondary">选择目标教学班，下发后学生可见并可按模板提交。</Typography.Paragraph>
           <Select
-            value={draftField.status}
-            style={{ width: 180 }}
-            onChange={(value) => setDraftField((prev) => ({ ...prev, status: value }))}
-            options={[
-              { value: "PRESENT", label: "已提取" },
-              { value: "MISSING", label: "材料缺失" },
-              { value: "UNCERTAIN", label: "存疑待定" },
-            ]}
+            mode="multiple"
+            aria-label="选择教学班"
+            style={{ width: "100%" }}
+            placeholder="选择教学班"
+            value={selectedClassIds}
+            loading={classes.isPending}
+            onChange={setSelectedClassIds}
+            options={(classes.data?.items ?? []).map((c) => ({ value: c.id, label: c.name }))}
           />
-          <Input.TextArea
-            rows={4}
-            value={draftField.content}
-            onChange={(e) => setDraftField((prev) => ({ ...prev, content: e.target.value }))}
-            placeholder="教师为准的字段内容"
-          />
-          <Input.TextArea
-            rows={2}
-            value={draftField.reason}
-            onChange={(e) => setDraftField((prev) => ({ ...prev, reason: e.target.value }))}
-            placeholder="MISSING/UNCERTAIN 的说明（可选）"
-          />
-        </Space>
-      </Modal>
-
-      <Modal
-        open={publishOpen}
-        title="下发实验"
-        okText="确认下发"
-        cancelText="取消"
-        confirmLoading={doPublish.isPending}
-        onCancel={() => setPublishOpen(false)}
-        onOk={() => doPublish.mutate(selectedClassIds)}
-        okButtonProps={{ disabled: selectedClassIds.length === 0 }}
-      >
-        {blocker ? <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={blocker} /> : null}
-        <Typography.Paragraph type="secondary">选择目标教学班，下发后学生可见并可按模板提交。</Typography.Paragraph>
-        <Select
-          mode="multiple"
-          style={{ width: "100%" }}
-          placeholder="选择教学班"
-          value={selectedClassIds}
-          loading={classes.isPending}
-          onChange={setSelectedClassIds}
-          options={(classes.data?.items ?? []).map((c) => ({ value: c.id, label: c.name }))}
-        />
-      </Modal>
-    </Space>
+        </Modal>
+      </Space>
+    </>
   );
 }

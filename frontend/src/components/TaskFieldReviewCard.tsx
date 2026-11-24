@@ -14,8 +14,8 @@ import type { StatusTone } from "@/components/StatusTag";
 
 /**
  * 六字段审核卡（#26，视觉规范 docs/ai-visual-language.md 第 1、2 节）：
- * L1 来源决定卡体——AI 草案＝品牌紫虚线「AI 生成 · 未确认」，教师修订＝成功绿实线「教师为准」；
- * L3 状态只进标签（MISSING 琥珀、UNCERTAIN 红、PRESENT 随来源），不再给卡体上色。
+ * L1 来源决定卡体——AI 草案＝品牌青绿虚线「AI 生成 · 未确认」，教师修订＝成功绿实线「教师为准」；
+ * L3 状态只进标签（MISSING 取样绿、UNCERTAIN 红、PRESENT 随来源），不再给卡体上色。
  * confidence 只作小字辅助，不换算成分数。
  */
 
@@ -32,6 +32,9 @@ export default function TaskFieldReviewCard({ field, edited, locked, onEdit }: P
   const [expanded, setExpanded] = useState(false);
   const origin = provenanceOf(edited);
   const accent = origin === "teacher" ? tokens.color.status.success.fg : tokens.color.brand.primary;
+  // 浅底上的文字用 softText：primary 在 primarySoft 上只有 4.39:1，达不到正文 AA。
+  const accentText =
+    origin === "teacher" ? tokens.color.status.success.fg : tokens.color.brand.primarySoftText;
   const tone: StatusTone = fieldStatusTone(field.status, origin);
 
   return (
@@ -49,7 +52,7 @@ export default function TaskFieldReviewCard({ field, edited, locked, onEdit }: P
       <Space orientation="vertical" size={6} style={{ width: "100%" }}>
         <Space size={8} wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Space size={8} wrap>
-            <Typography.Text strong style={{ color: accent }}>
+            <Typography.Text strong style={{ color: accentText }}>
               {TASK_FIELD_LABEL[field.field_kind]}
             </Typography.Text>
             <StatusTag tone={tone}>{TASK_FIELD_STATUS_LABEL[field.status]}</StatusTag>
@@ -63,7 +66,7 @@ export default function TaskFieldReviewCard({ field, edited, locked, onEdit }: P
             </Typography.Text>
           </Space>
           {!locked ? (
-            <Button size="small" type="link" onClick={() => onEdit(field)}>
+            <Button size="small" type="link" style={{ color: accentText }} onClick={() => onEdit(field)}>
               修订
             </Button>
           ) : null}

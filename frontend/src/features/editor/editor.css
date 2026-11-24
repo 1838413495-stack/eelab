@@ -54,6 +54,11 @@
   background: var(--eelab-color-status-warning-bg, var(--eelab-color-neutral-bg-subtle));
 }
 
+/* 警示浅底上的文字按 design-system §4.6 走对应 softText：主色在这块底上只有 4.498:1，差一点不到 AA。 */
+.eelab-editor-missing .ant-btn-link {
+  color: var(--eelab-color-warning-soft-text);
+}
+
 /* 正文列：ProseMirror 自己就是滚动容器，撑满即可，不额外造滚动条。 */
 .eelab-editor-main .ProseMirror {
   min-height: 320px;
@@ -349,7 +354,7 @@
 }
 
 .eelab-editor-section-lock {
-  color: var(--eelab-color-neutral-text-disabled);
+  color: var(--eelab-color-neutral-text-tertiary);
   font-size: var(--eelab-typography-font-size-caption, 12px);
 }
 

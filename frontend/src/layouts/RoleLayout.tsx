@@ -1,12 +1,15 @@
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { App, Button, Layout, Menu, Tag, Typography } from "antd";
+import { App, Button, Drawer, Layout, Menu, Tag, Typography } from "antd";
+import { MenuOutlined } from "@ant-design/icons";
 import { useMutation } from "@tanstack/react-query";
 import { logout } from "@/api/modules/auth";
 import ServiceStrip from "@/components/ServiceStrip";
-import { roleMeta, tokens } from "@/design/tokens";
+import { roleMeta } from "@/design/tokens";
 import { ROLE_HOME, ROLE_MENU } from "@/router/navigation";
 import { useSession } from "@/stores/session";
 import type { Role } from "@/stores/session";
+import "./rolelayout.css";
 
 const ROLE_LABEL: Record<Role, string> = { STUDENT: "学生端", TEACHER: "教师端", ADMIN: "管理员端" };
 const ROLE_KEY: Record<Role, keyof typeof roleMeta> = {
@@ -60,6 +63,14 @@ export default function RoleLayout({ role, children }: { role: Role; children: R
   const identity = useSession((state) => state.identity);
   const clear = useSession((state) => state.clear);
   const { message } = App.useApp();
+  const [navOpen, setNavOpen] = useState(false);
+  const [navPath, setNavPath] = useState(pathname);
+
+  // 抽屉里点完导航就该收起：目标变了就在渲染期对齐状态，不绕 effect。
+  if (navPath !== pathname) {
+    setNavPath(pathname);
+    setNavOpen(false);
+  }
 
   const signOut = useMutation({
     mutationFn: logout,
@@ -70,75 +81,90 @@ export default function RoleLayout({ role, children }: { role: Role; children: R
   });
 
   const roleColor = roleMeta[ROLE_KEY[role]];
-  const pageTitle =
-    ROLE_MENU[role].find((entry) => entry.key === activeMenuKey(role, pathname))?.label ?? ROLE_LABEL[role];
+
+  const menuItems = ROLE_MENU[role].map((entry) => ({
+    key: entry.key,
+    label: (
+      <span>
+        {entry.label}
+        {IMPLEMENTED_PATHS.has(entry.key) ? null : (
+          <Typography.Text className="eelab-shell-menu-note">{entry.ownerIssue}</Typography.Text>
+        )}
+      </span>
+    ),
+    disabled: !IMPLEMENTED_PATHS.has(entry.key),
+  }));
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <a className="eelab-skip-link" href="#eelab-main">
         跳到主内容
       </a>
-      <Layout.Header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          borderBottom: `1px solid ${tokens.color.neutral.borderSubtle}`,
-        }}
-      >
-        <Typography.Text strong style={{ color: tokens.color.neutral.textPrimary, fontSize: 16 }}>
-          eelab · {ROLE_LABEL[role]}
-        </Typography.Text>
+      <Layout.Header className="eelab-shell-header">
+        <Button
+          className="eelab-shell-menu-btn"
+          type="text"
+          aria-label="打开导航菜单"
+          icon={<MenuOutlined />}
+          onClick={() => setNavOpen(true)}
+        />
+        <div className="eelab-shell-brand">
+          <img src="/brand/logo-mark-96.png" alt="" width={28} height={28} />
+          <span className="eelab-shell-wordmark">EELab</span>
+          <Typography.Text className="eelab-shell-scope">{ROLE_LABEL[role]}</Typography.Text>
+        </div>
         <div style={{ flex: 1 }} />
         {identity ? (
-          <Typography.Text style={{ color: tokens.color.neutral.textSecondary }}>
-            {identity.name}
+          <div className="eelab-shell-user">
+            <span className="eelab-shell-user-name">{identity.name}</span>
             <Tag
-              style={{
-                marginInlineStart: 8,
-                color: roleColor.fg,
-                background: roleColor.bg,
-                borderColor: roleColor.border,
-              }}
+              className="eelab-shell-role-tag"
+              style={{ color: roleColor.fg, background: roleColor.bg, borderColor: roleColor.border }}
             >
               {roleColor.label}
             </Tag>
-          </Typography.Text>
+          </div>
         ) : null}
-        <Button size="small" onClick={() => signOut.mutate()} loading={signOut.isPending}>
+        <Button type="text" size="small" onClick={() => signOut.mutate()} loading={signOut.isPending}>
           退出
         </Button>
       </Layout.Header>
       <Layout hasSider>
-        <Layout.Sider width={232} theme="light">
+        <Layout.Sider className="eelab-shell-sider" width={232} theme="light" aria-label="主导航">
           <Menu
             mode="inline"
             selectedKeys={[activeMenuKey(role, pathname)]}
-            style={{ height: "100%", borderInlineEnd: "none" }}
-            items={ROLE_MENU[role].map((entry) => ({
-              key: entry.key,
-              label: (
-                <span>
-                  {entry.label}
-                  {IMPLEMENTED_PATHS.has(entry.key) ? null : (
-                    <Typography.Text type="secondary" style={{ marginInlineStart: 8, fontSize: 12 }}>
-                      {entry.ownerIssue}
-                    </Typography.Text>
-                  )}
-                </span>
-              ),
-              disabled: !IMPLEMENTED_PATHS.has(entry.key),
-            }))}
+            items={menuItems}
             onClick={({ key }) => navigate(key)}
           />
         </Layout.Sider>
-        <Layout.Content id="eelab-main" style={{ padding: 24 }}>
-          {/* 页面标题对屏幕阅读器可见即可，视觉标题由各页 Card 承担（design §9 每页一个 h1）。 */}
-          <h1 className="eelab-sr-only">{pageTitle}</h1>
-          {children}
-          <ServiceStrip />
+        {/* 内容区是浅底，页面卡片用白底浮在上面；宽度仍由 eelab-container 统一收口。 */}
+        <Layout.Content className="eelab-shell-content" id="eelab-main">
+          <div className="eelab-container">
+            {/* 外壳给整个角色工作台一个 h1（design §9 每页一个 h1）；页面自己的可见标题由 PageHeader 承担（h2）。 */}
+            <h1 className="eelab-sr-only">{ROLE_LABEL[role]}</h1>
+            {children}
+            <ServiceStrip />
+          </div>
         </Layout.Content>
       </Layout>
+      <Drawer
+        rootClassName="eelab-shell-drawer"
+        title={ROLE_LABEL[role]}
+        placement="left"
+        size={232}
+        open={navOpen}
+        destroyOnHidden
+        onClose={() => setNavOpen(false)}
+      >
+        <Menu
+          className="eelab-shell-drawer-menu"
+          mode="inline"
+          selectedKeys={[activeMenuKey(role, pathname)]}
+          items={menuItems}
+          onClick={({ key }) => navigate(key)}
+        />
+      </Drawer>
     </Layout>
   );
 }

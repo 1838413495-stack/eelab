@@ -116,7 +116,9 @@ git commit -m "frontend: 落地 Vite 工程骨架与请求层（#19）" \
 - 默认导出**不含正文**，只含 sha256 与结构。`--preview` 会把提示前 160 字与工具输出摘要写进文件，**仅限本地调试，不得提交**。
 - 永不提交：`.env` 及任何真实密钥、学生报告原文与学号、教师批注原件、模型网关地址与 token。
 - 导出器内置八类密钥模式过滤（GitHub token / PAT / AWS / Slack / OpenAI / JWT / PEM / `password=` 形态），但过滤器是兜底而不是许可：**提交前人工过一遍 `sessions/*.jsonl`**。
-- `TRAIL.md` 里的 `judgment` 描述取舍时，不要粘贴被驳回的原始提示原文，用提示的 sha256 前 12 位引用。
+- 明文只出现在结构类字段（`cwd`、`directories`、附件 `snapshot`、`result` 的 `command`/`query`/`url`/`title`/`filePath`），所以路径脱敏也只做这几处：仓库外绝对路径、上溯路径、家目录一律落为 `[REDACTED:external]` / `[REDACTED:home]`，主机名落为 `host-<sha256前12位>`。判定是结构性的（和 `cwd` 众数推出的仓库根比前缀），仓库内路径原样保留。
+- 需要按名字额外擦除时，清单放在仓库之外：环境变量 `TRAIL_SCRUB_NAMES`（逗号分隔）或 `~/.qoder-cn/trail-scrub.txt` 每行一条。清单不进仓库，否则脱敏规则本身就成了被脱敏对象的广告。
+- `TRAIL.md` 里的 `judgment` 描述取舍时，不要粘贴被驳回的原始提示原文，用提示的 sha256 前 12 位引用。条目正文同样不得点名本仓库之外的其他项目。
 
 ## 8. 校验
 

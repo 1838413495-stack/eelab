@@ -43,6 +43,7 @@ import type {
 } from "@/api/modules/reports";
 import { listAllClasses, listAllClassStudents, listCourses } from "@/api/modules/teaching";
 import { reportOriginalRejection, uploadReportOriginal } from "@/api/modules/files";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import {
@@ -401,193 +402,199 @@ export default function TeacherSubmissionsPage() {
         : reports.isPending;
 
   return (
-    <Card
-      title="提交管理"
-      extra={
-        <Space size={8}>
-          <Select
-            allowClear
-            placeholder="全部课程"
-            style={{ width: 180 }}
-            value={courseId}
-            loading={courses.isPending}
-            options={(courses.data?.items ?? []).map((course) => ({
-              value: course.id,
-              label: `${course.code} · ${course.name}`,
-            }))}
-            onChange={(value) => setCourseId(value)}
-          />
-          <Select
-            placeholder="选择实验"
-            style={{ width: 260 }}
-            value={experimentId}
-            loading={experiments.isPending}
-            options={(experiments.data?.items ?? []).map((experiment) => ({
-              value: experiment.experiment_id,
-              label: experiment.title,
-            }))}
-            onChange={(value) => setPickedExperimentId(value)}
-          />
-          <Button onClick={() => setImportOpen(true)} disabled={experimentId == null}>
-            导入历史报告
-          </Button>
-        </Space>
-      }
-    >
-      {experiments.isError ? (
-        <RequestState query={experiments}>{() => null}</RequestState>
-      ) : experiments.isPending ? (
-        <RequestState query={experiments}>{() => null}</RequestState>
-      ) : experimentId == null ? (
-        <Empty description="先选择一个实验" />
-      ) : (
-        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            当前视图 {activeCount} 条 · 未提交 {gaps.data?.total ?? "…"} · 未处理异常{" "}
-            {anomalies.data?.total ?? "…"} · 待复核 {reviewRows.length} · 全部报告{" "}
-            {reports.data?.total ?? "…"}
-          </Typography.Text>
+    <>
+      <PageHeader
+        title="提交管理"
+        description="按实验集中处理四类待办：未提交名单、异常、待复核与全部报告；批阅本身在工作台（#29）。"
+        extra={
+          <Space size={8}>
+            <Select
+              allowClear
+              aria-label="按课程筛选"
+              placeholder="全部课程"
+              style={{ width: 180 }}
+              value={courseId}
+              loading={courses.isPending}
+              options={(courses.data?.items ?? []).map((course) => ({
+                value: course.id,
+                label: `${course.code} · ${course.name}`,
+              }))}
+              onChange={(value) => setCourseId(value)}
+            />
+            <Select
+              aria-label="选择实验"
+              placeholder="选择实验"
+              style={{ width: 260 }}
+              value={experimentId}
+              loading={experiments.isPending}
+              options={(experiments.data?.items ?? []).map((experiment) => ({
+                value: experiment.experiment_id,
+                label: experiment.title,
+              }))}
+              onChange={(value) => setPickedExperimentId(value)}
+            />
+            <Button onClick={() => setImportOpen(true)} disabled={experimentId == null}>
+              导入历史报告
+            </Button>
+          </Space>
+        }
+      />
+      <Card className="eelab-panel">
+        {experiments.isError ? (
+          <RequestState query={experiments}>{() => null}</RequestState>
+        ) : experiments.isPending ? (
+          <RequestState query={experiments}>{() => null}</RequestState>
+        ) : experimentId == null ? (
+          <Empty description="先选择一个实验" />
+        ) : (
+          <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              当前视图 {activeCount} 条 · 未提交 {gaps.data?.total ?? "…"} · 未处理异常{" "}
+              {anomalies.data?.total ?? "…"} · 待复核 {reviewRows.length} · 全部报告{" "}
+              {reports.data?.total ?? "…"}
+            </Typography.Text>
 
-          <Tabs
-            activeKey={tab}
-            items={SUBMISSION_TABS.map((item) => ({ key: item.key, label: item.label }))}
-            onChange={(key) => {
-              setSelectedKeys([]);
-              setTab(key as SubmissionTab);
-            }}
-          />
+            <Tabs
+              activeKey={tab}
+              items={SUBMISSION_TABS.map((item) => ({ key: item.key, label: item.label }))}
+              onChange={(key) => {
+                setSelectedKeys([]);
+                setTab(key as SubmissionTab);
+              }}
+            />
 
-          {tab === "gaps" ? (
-            <RequestState query={gaps}>
-              {() => (
-                <Table
-                  rowKey="student_id"
-                  size="small"
-                  columns={gapColumns}
-                  dataSource={gapRows}
-                  pagination={false}
-                  locale={{ emptyText: "该实验的名单都已完成提交" }}
-                />
-              )}
-            </RequestState>
-          ) : null}
+            {tab === "gaps" ? (
+              <RequestState query={gaps}>
+                {() => (
+                  <Table
+                    rowKey="student_id"
+                    size="small"
+                    columns={gapColumns}
+                    dataSource={gapRows}
+                    pagination={false}
+                    locale={{ emptyText: "该实验的名单都已完成提交" }}
+                  />
+                )}
+              </RequestState>
+            ) : null}
 
-          {tab === "anomalies" ? (
-            <RequestState query={anomalies}>
-              {() => (
-                <Table
-                  rowKey="id"
-                  size="small"
-                  columns={anomalyColumns}
-                  dataSource={anomalyRows}
-                  pagination={false}
-                  locale={{ emptyText: "没有未处理的异常" }}
-                />
-              )}
-            </RequestState>
-          ) : null}
-
-          {tab === "review" || tab === "all" ? (
-            <RequestState query={reports}>
-              {() => (
-                <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                  <Space size={8} wrap>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      已选 {selectedKeys.length} 份
-                    </Typography.Text>
-                    <Button
-                      size="small"
-                      disabled={!allRowsMatch(selectedReports, (row) => canReturnReport(row.status))}
-                      onClick={() => openReturn(selectedReports.map((row) => row.id))}
-                    >
-                      批量退回
-                    </Button>
-                    <Button
-                      size="small"
-                      disabled={!allRowsMatch(selectedReports, (row) => canConfirmReport(row.status))}
-                      onClick={() => confirmBatch("confirm", selectedReports.map((row) => row.id))}
-                    >
-                      批量确认
-                    </Button>
-                    <Button
-                      size="small"
-                      disabled={!allRowsMatch(selectedReports, (row) => canReparseReport(row.status))}
-                      onClick={() => confirmBatch("reparse", selectedReports.map((row) => row.id))}
-                    >
-                      批量重解析
-                    </Button>
-                  </Space>
+            {tab === "anomalies" ? (
+              <RequestState query={anomalies}>
+                {() => (
                   <Table
                     rowKey="id"
                     size="small"
-                    loading={loading}
-                    columns={reportColumns}
-                    dataSource={tab === "review" ? reviewRows : reportRows}
-                    rowSelection={{
-                      selectedRowKeys: selectedKeys,
-                      onChange: setSelectedKeys,
-                    }}
-                    pagination={{ pageSize: 20, showSizeChanger: false }}
-                    locale={{ emptyText: tab === "review" ? "没有待复核的报告" : "该实验还没有报告" }}
+                    columns={anomalyColumns}
+                    dataSource={anomalyRows}
+                    pagination={false}
+                    locale={{ emptyText: "没有未处理的异常" }}
                   />
-                </Space>
-              )}
-            </RequestState>
-          ) : null}
-        </Space>
-      )}
+                )}
+              </RequestState>
+            ) : null}
 
-      <Modal
-        open={noteDialog != null}
-        title={noteDialog?.mode === "resolve" ? "标记异常已处理" : "退回修改"}
-        okText={noteDialog?.mode === "resolve" ? "标记已处理" : "退回"}
-        cancelText="取消"
-        confirmLoading={action.isPending || resolveAction.isPending}
-        onCancel={() => setNoteDialog(null)}
-        onOk={() => {
-          if (!noteDialog) return;
-          submitNote(noteDialog.mode, noteDialog.ids, note);
-        }}
-      >
-        <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-          <Typography.Text>
-            {noteDialog?.mode === "resolve"
-              ? "异常不会删除，只标记为已处理并留档。"
-              : "退回后学生可以继续编辑并重新提交，历史版本保留。"}
-          </Typography.Text>
-          <Input.TextArea
-            rows={3}
-            value={note}
-            placeholder={noteDialog?.mode === "resolve" ? "处理说明（可选）" : "退回理由（建议填写）"}
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </Space>
-      </Modal>
+            {tab === "review" || tab === "all" ? (
+              <RequestState query={reports}>
+                {() => (
+                  <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                    <Space size={8} wrap>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        已选 {selectedKeys.length} 份
+                      </Typography.Text>
+                      <Button
+                        size="small"
+                        disabled={!allRowsMatch(selectedReports, (row) => canReturnReport(row.status))}
+                        onClick={() => openReturn(selectedReports.map((row) => row.id))}
+                      >
+                        批量退回
+                      </Button>
+                      <Button
+                        size="small"
+                        disabled={!allRowsMatch(selectedReports, (row) => canConfirmReport(row.status))}
+                        onClick={() => confirmBatch("confirm", selectedReports.map((row) => row.id))}
+                      >
+                        批量确认
+                      </Button>
+                      <Button
+                        size="small"
+                        disabled={!allRowsMatch(selectedReports, (row) => canReparseReport(row.status))}
+                        onClick={() => confirmBatch("reparse", selectedReports.map((row) => row.id))}
+                      >
+                        批量重解析
+                      </Button>
+                    </Space>
+                    <Table
+                      rowKey="id"
+                      size="small"
+                      loading={loading}
+                      columns={reportColumns}
+                      dataSource={tab === "review" ? reviewRows : reportRows}
+                      rowSelection={{
+                        selectedRowKeys: selectedKeys,
+                        onChange: setSelectedKeys,
+                      }}
+                      pagination={{ pageSize: 20, showSizeChanger: false }}
+                      locale={{ emptyText: tab === "review" ? "没有待复核的报告" : "该实验还没有报告" }}
+                    />
+                  </Space>
+                )}
+              </RequestState>
+            ) : null}
+          </Space>
+        )}
 
-      <ReportDetailDrawer
-        reportId={detailId}
-        onClose={() => setDetailId(null)}
-        onReturn={(id) => openReturn([id])}
-        onConfirm={(id) => confirmBatch("confirm", [id])}
-        onReparse={(id) => confirmBatch("reparse", [id])}
-        onResolve={(id) => openResolve([id])}
-        studentLabel={studentLabel}
-      />
-
-      {importOpen && experimentId != null ? (
-        <ImportModal
-          experimentId={experimentId}
-          onClose={() => setImportOpen(false)}
-          onImported={async () => {
-            await Promise.all([
-              queryClient.invalidateQueries({ queryKey: ["reports", "list"] }),
-              queryClient.invalidateQueries({ queryKey: ["reports", "roster-gaps"] }),
-              queryClient.invalidateQueries({ queryKey: ["reports", "anomalies"] }),
-            ]);
+        <Modal
+          open={noteDialog != null}
+          title={noteDialog?.mode === "resolve" ? "标记异常已处理" : "退回修改"}
+          okText={noteDialog?.mode === "resolve" ? "标记已处理" : "退回"}
+          cancelText="取消"
+          confirmLoading={action.isPending || resolveAction.isPending}
+          onCancel={() => setNoteDialog(null)}
+          onOk={() => {
+            if (!noteDialog) return;
+            submitNote(noteDialog.mode, noteDialog.ids, note);
           }}
+        >
+          <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+            <Typography.Text>
+              {noteDialog?.mode === "resolve"
+                ? "异常不会删除，只标记为已处理并留档。"
+                : "退回后学生可以继续编辑并重新提交，历史版本保留。"}
+            </Typography.Text>
+            <Input.TextArea
+              rows={3}
+              value={note}
+              placeholder={noteDialog?.mode === "resolve" ? "处理说明（可选）" : "退回理由（建议填写）"}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </Space>
+        </Modal>
+
+        <ReportDetailDrawer
+          reportId={detailId}
+          onClose={() => setDetailId(null)}
+          onReturn={(id) => openReturn([id])}
+          onConfirm={(id) => confirmBatch("confirm", [id])}
+          onReparse={(id) => confirmBatch("reparse", [id])}
+          onResolve={(id) => openResolve([id])}
+          studentLabel={studentLabel}
         />
-      ) : null}
-    </Card>
+
+        {importOpen && experimentId != null ? (
+          <ImportModal
+            experimentId={experimentId}
+            onClose={() => setImportOpen(false)}
+            onImported={async () => {
+              await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["reports", "list"] }),
+                queryClient.invalidateQueries({ queryKey: ["reports", "roster-gaps"] }),
+                queryClient.invalidateQueries({ queryKey: ["reports", "anomalies"] }),
+              ]);
+            }}
+          />
+        ) : null}
+      </Card>
+    </>
   );
 }
 

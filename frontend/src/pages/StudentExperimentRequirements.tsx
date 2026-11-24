@@ -10,6 +10,7 @@ import {
   SECTION_ANSWER_TYPE_LABEL,
   type TemplateSectionRead,
 } from "@/api/modules/experiments";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import { formatDue } from "@/features/studentTasks";
@@ -77,146 +78,157 @@ export default function StudentExperimentRequirements() {
     enabled: validId && detail.data != null,
   });
 
+  const head = (
+    <PageHeader
+      title="实验要求"
+      description="教师下发的要求、报告模板与素材；报告撰写与提交在报告页进行。"
+      extra={
+        <Link to="/student">
+          <Button size="small" type="link">
+            返回任务列表
+          </Button>
+        </Link>
+      }
+    />
+  );
+
   if (!validId) {
     return (
-      <Card title="实验要求">
-        <Typography.Text type="secondary">实验编号无效，请从任务列表进入。</Typography.Text>
-      </Card>
+      <>
+        {head}
+        <Card className="eelab-panel">
+          <Typography.Text type="secondary">实验编号无效，请从任务列表进入。</Typography.Text>
+        </Card>
+      </>
     );
   }
 
   if (detail.isPending) {
     return (
-      <Card title="实验要求">
-        <Skeleton active paragraph={{ rows: 4 }} />
-      </Card>
+      <>
+        {head}
+        <Card className="eelab-panel">
+          <Skeleton active paragraph={{ rows: 4 }} />
+        </Card>
+      </>
     );
   }
 
   if (detail.isError) {
     return (
-      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+      <>
+        {head}
         <RequestState query={detail}>{() => null}</RequestState>
-        <Link to="/student">
-          <Button size="small">返回任务列表</Button>
-        </Link>
-      </Space>
+      </>
     );
   }
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-      <RequestState query={detail}>
-        {(exp) => {
-          const due = formatDue(exp.due_at);
-          return (
+    <>
+      {head}
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        <RequestState query={detail}>
+          {(exp) => {
+            const due = formatDue(exp.due_at);
+            return (
+              <Card
+                className="eelab-panel"
+                title={
+                  <Space>
+                    <Typography.Text strong>{exp.title}</Typography.Text>
+                    <StatusTag tone={exp.status === "PUBLISHED" ? "processing" : "neutral"}>
+                      {exp.status === "PUBLISHED" ? "已下发 · 进行中" : "未下发"}
+                    </StatusTag>
+                  </Space>
+                }
+              >
+                <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                  <Space size={24} wrap>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      截止 {due.date}
+                      {due.sub ? ` · ${due.sub}` : ""}
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      满分 {exp.max_score}
+                    </Typography.Text>
+                  </Space>
+                  {exp.summary ? <Typography.Paragraph>{exp.summary}</Typography.Paragraph> : null}
+                  {exp.description ? (
+                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                      {exp.description}
+                    </Typography.Paragraph>
+                  ) : null}
+                </Space>
+              </Card>
+            );
+          }}
+        </RequestState>
+
+        <RequestState query={template}>
+          {(tpl) => (
             <Card
+              className="eelab-panel"
               title={
                 <Space>
-                  <Typography.Text strong>{exp.title}</Typography.Text>
-                  <StatusTag tone={exp.status === "PUBLISHED" ? "processing" : "neutral"}>
-                    {exp.status === "PUBLISHED" ? "已下发 · 进行中" : "未下发"}
-                  </StatusTag>
+                  <Typography.Text strong>报告要求</Typography.Text>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {tpl.name} · v{tpl.version}
+                  </Typography.Text>
                 </Space>
-              }
-              extra={
-                <Link to="/student">
-                  <Button size="small" type="link">
-                    返回任务列表
-                  </Button>
-                </Link>
               }
             >
               <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                <Space size={24} wrap>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    截止 {due.date}
-                    {due.sub ? ` · ${due.sub}` : ""}
-                  </Typography.Text>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    满分 {exp.max_score}
-                  </Typography.Text>
-                </Space>
-                {exp.summary ? <Typography.Paragraph>{exp.summary}</Typography.Paragraph> : null}
-                {exp.description ? (
-                  <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                    {exp.description}
+                {tpl.instructions ? (
+                  <Typography.Paragraph style={{ marginBottom: 0 }}>
+                    {tpl.instructions}
                   </Typography.Paragraph>
                 ) : null}
+                <Table<TemplateSectionRead>
+                  size="small"
+                  rowKey={(section) => section.id ?? section.key}
+                  pagination={false}
+                  dataSource={tpl.sections}
+                  columns={sectionColumns}
+                  locale={{ emptyText: "该实验暂未确认报告模板" }}
+                />
               </Space>
             </Card>
-          );
-        }}
-      </RequestState>
+          )}
+        </RequestState>
 
-      <RequestState query={template}>
-        {(tpl) => (
-          <Card
-            title={
-              <Space>
-                <Typography.Text strong>报告要求</Typography.Text>
+        <RequestState query={materials}>
+          {(page) => (
+            <Card className="eelab-panel" title="实验素材">
+              {page.items.length === 0 ? (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {tpl.name} · v{tpl.version}
+                  暂无素材
                 </Typography.Text>
-              </Space>
-            }
-          >
-            <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-              {tpl.instructions ? (
-                <Typography.Paragraph style={{ marginBottom: 0 }}>
-                  {tpl.instructions}
-                </Typography.Paragraph>
-              ) : null}
-              <Table<TemplateSectionRead>
-                size="small"
-                rowKey={(section) => section.id ?? section.key}
-                pagination={false}
-                dataSource={tpl.sections}
-                columns={sectionColumns}
-                locale={{ emptyText: "该实验暂未确认报告模板" }}
-              />
-            </Space>
-          </Card>
-        )}
-      </RequestState>
-
-      <RequestState query={materials}>
-        {(page) => (
-          <Card title="实验素材">
-            {page.items.length === 0 ? (
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                暂无素材
-              </Typography.Text>
-            ) : (
-              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-                {page.items.map((material) => (
-                  <Space
-                    key={material.id}
-                    style={{ width: "100%", justifyContent: "space-between" }}
-                    wrap
-                  >
-                    <Space>
-                      <StatusTag tone="neutral">
-                        {MATERIAL_KIND_LABEL[material.kind] ?? material.kind}
-                      </StatusTag>
-                      <Typography.Text>{material.title}</Typography.Text>
+              ) : (
+                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                  {page.items.map((material) => (
+                    <Space
+                      key={material.id}
+                      style={{ width: "100%", justifyContent: "space-between" }}
+                      wrap
+                    >
+                      <Space>
+                        <StatusTag tone="neutral">
+                          {MATERIAL_KIND_LABEL[material.kind] ?? material.kind}
+                        </StatusTag>
+                        <Typography.Text>{material.title}</Typography.Text>
+                      </Space>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {material.file_name ?? "—"} · {formatSize(material.size_bytes)}
+                      </Typography.Text>
                     </Space>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      {material.file_name ?? "—"} · {formatSize(material.size_bytes)}
-                    </Typography.Text>
-                  </Space>
-                ))}
-              </Space>
-            )}
-          </Card>
-        )}
-      </RequestState>
+                  ))}
+                </Space>
+              )}
+            </Card>
+          )}
+        </RequestState>
 
-      <Card>
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          报告撰写与提交在报告页进行；本页面只展示教师下发的要求与素材。
-        </Typography.Text>
-      </Card>
-    </Space>
+      </Space>
+    </>
   );
 }

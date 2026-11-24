@@ -119,7 +119,7 @@ export default function PdfPreview({ fileId, initialPage, open, onClose }: PdfPr
         <Alert type="error" title="指导书预览打不开" description={error} showIcon />
       ) : (
         <div style={{ textAlign: "center", minHeight: 240 }}>
-          <canvas ref={canvasRef} style={{ maxWidth: "100%", border: "1px solid #e3e6ea", borderRadius: 6 }} />
+          <canvas ref={canvasRef} style={{ maxWidth: "100%", border: "1px solid var(--eelab-color-neutral-border-subtle)", borderRadius: 6 }} />
           {pages === 0 && !error ? <Typography.Text type="secondary">正在加载指导书…</Typography.Text> : null}
         </div>
       )}

@@ -1,12 +1,17 @@
 import tokensJson from "./tokens.json";
 
+type DesignTokensSource = typeof tokensJson;
+
 /**
  * 设计 token 的唯一来源。色值、字号、间距、圆角与布局尺寸均在此维护，
  * `tokens.css` 与 Ant Design 主题都从该文件派生。
+ *
+ * 换色只改 `tokens.json` 一处：CSS 变量表和 antd 主题都由它派生，
+ * 业务代码不出现字面色值，也就不需要跟着改。
  */
-export const tokens = tokensJson;
+export const tokens: DesignTokensSource = tokensJson;
 
-export type DesignTokens = typeof tokens;
+export type DesignTokens = DesignTokensSource;
 
 export const roleMeta = {
   student: {

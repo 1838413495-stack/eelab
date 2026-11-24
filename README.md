@@ -17,12 +17,15 @@ ai_review、review、grades、files、audit——43 张表、可重放迁移，O
 - 三角色走通「任务发布 → 报告编写/附件上传 → 提交/解析 → AI 评阅 → 教师确认 → 成绩发布/查看」，
   浏览器侧零 4xx/5xx；异常与重试路径覆盖上传失败（415 策略拒绝）、解析失败（PARSE_FAILED → 处置）、
   评阅失败（FAILED + error_code 显式呈现，resume 重放）。
-- 前端开发依赖 npm audit 零告警；登录首屏 JS 传输 643 kB → 303 kB（路由懒加载 + msw 移出产物，
-  无超限 chunk、无循环分块警告）。
-- 6 个关键页面 axe 无障碍违规清零；`frontend/e2e/` 存有 Playwright 视觉基线（win32 首版）。
+- 前端开发依赖 npm audit 零告警；登录首屏 JS 传输 643 kB → 294.54 kB（路由懒加载 + msw 移出产物 +
+  三端外壳懒加载）。2026-11-24 实测首屏传输（html + 入口 + vendor-react + css）299.91 kB，
+  入口块 541.57 kB 已低于 `chunkSizeWarningLimit` 600 kB（阈值未抬，构建零超大块警告）；
+  测量口径与分包细节见 `frontend/README.md` 第 7 节。
+- 17 个页面 axe 无障碍违规清零（目标集见 `frontend/e2e/a11y.spec.ts`）；`frontend/e2e/` 存有
+  7 张 Playwright 视觉基线（win32，按真实后端 seed 重出）。2026-11-24 复验 e2e 24/24 通过、
+  单元测试 307 项通过；基线依赖本机栈与 seed，CI 不跑 Playwright（见 `docs/design-system.md` 第 13 节）。
 
-尚未收口：**#25** 学生成绩反馈（导航占位禁用；真实端点为 `/grades/me`，前端假想端点待对齐）、
-**#72** 真实 AI 供应商联调（开发态以 seed 的 AI 结果走通教师侧）、**#36–#41** 内容块 C 线。
+尚未收口：**#72** 真实 AI 供应商联调与成本核算（开发态以 seed 的 AI 结果走通教师侧）。
 
 ## 文档
 

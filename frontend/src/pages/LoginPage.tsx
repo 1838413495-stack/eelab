@@ -1,15 +1,15 @@
 import { Alert, Button, Form, Input, Typography } from "antd";
-import { RobotOutlined } from "@ant-design/icons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError, apiErrorHint } from "@/api/envelope";
 import { login } from "@/api/modules/auth";
 import { ROLE_HOME } from "@/router/navigation";
 import { useSession } from "@/stores/session";
+import "./login.css";
 
 /**
- * 登录页（#20/#44）：左右分栏布局。
- * 左侧品牌背景区，右侧登录表单卡片。
+ * 登录页（#20/#44）：左右分栏，视觉语言与首页 hero 同源（见 login.css，全部走 token）。
+ * 左侧品牌背景区，右侧登录表单卡片；色值全部来自 token，不写字面色值。
  */
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -31,131 +31,47 @@ export default function LoginPage() {
   const error = signIn.error;
 
   return (
-    <div
-      style={{
-        display: "flex",
-        height: "100vh",
-        width: "100vw",
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-      }}
-    >
+    <div className="eelab-login">
       {/* 左侧品牌区（complementary 地标，登录表单之外的辅助内容） */}
-      <aside
-        aria-label="产品介绍"
-        style={{
-          flex: "0 0 65%",
-          background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-          position: "relative",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "48px 56px",
-        }}
-      >
-        {/* 装饰圆形 */}
-        <div
-          style={{
-            position: "absolute",
-            top: -80,
-            right: -80,
-            width: 240,
-            height: 240,
-            borderRadius: "50%",
-            background: "rgba(255,255,255,0.1)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: -120,
-            left: -120,
-            width: 320,
-            height: 320,
-            borderRadius: "50%",
-            background: "rgba(255,255,255,0.08)",
-          }}
-        />
-
-        {/* 顶部 Logo */}
-        <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 14 }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              background: "rgba(255,255,255,0.95)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-            }}
-          >
-            <RobotOutlined style={{ fontSize: 24, color: "#667eea" }} />
-          </div>
+      <aside className="eelab-login-brand" aria-label="产品介绍">
+        <div className="eelab-login-logo">
+          <img src="/brand/logo-mark-96.png" alt="" width={40} height={40} />
           <div>
-            <div style={{ color: "#fff", fontSize: 22, fontWeight: 700, letterSpacing: 0.5 }}>
-              eelab
-            </div>
-            <div style={{ color: "rgba(255,255,255,0.8)", fontSize: 12, marginTop: 2 }}>
-              电子信息实验智能辅助评阅系统
-            </div>
+            <div className="eelab-login-logo-name">EELab</div>
+            <div className="eelab-login-logo-sub">电子信息实验智能辅助评阅系统</div>
           </div>
         </div>
 
-        {/* 中间标语 */}
-        <div style={{ position: "relative", zIndex: 1, color: "#fff", maxWidth: 380, marginTop: -260 }}>
-          <h1 style={{ fontSize: 32, fontWeight: 600, margin: "0 0 16px 0", lineHeight: 1.3 }}>
-            智能辅助评阅
+        <div className="eelab-login-claim">
+          <h1>
+            实验报告评阅
             <br />
-            提升教学效率
+            每个分数<em>有据可查</em>
           </h1>
-          <p style={{ fontSize: 15, margin: 0, opacity: 0.9, lineHeight: 1.7 }}>
-            AI 驱动的报告解析、智能评分建议与教学数据分析，
-            为电子信息类实验课程提供全流程支持。
+          <p>
+            从任务下发、学生在线编写提交，到 AI 取证初评、教师复核确认与成绩发布
+            —— 一条走完，分数能直接点回报告原文。
           </p>
+
+          <div className="eelab-login-mascot" aria-hidden="true">
+            <div className="eelab-login-mascot-stage">
+              <img src="/brand/mascot-analytics.png" alt="" width={132} height={132} />
+            </div>
+            <p className="eelab-login-mascot-note">
+              <b>批阅工作台</b>
+              AI 把证据一条条摆出来，最终成绩由教师确认发布
+            </p>
+          </div>
         </div>
 
-        {/* 底部版权 */}
-        <div style={{ position: "relative", zIndex: 1, color: "rgba(255,255,255,0.6)", fontSize: 12 }}>
-          Copyright © eelab Team. All Rights Reserved.
-        </div>
+        <div className="eelab-login-foot">Copyright © EELab Team. All Rights Reserved.</div>
       </aside>
 
       {/* 右侧登录区（main 地标：本页唯一主内容） */}
-      <main
-        style={{
-          flex: "0 0 35%",
-          background: "#f0f2f5",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 40,
-        }}
-      >
-        <div
-          style={{
-            width: "100%",
-            maxWidth: 420,
-            background: "#fff",
-            borderRadius: 12,
-            padding: "48px 44px",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
-          }}
-        >
+      <main className="eelab-login-panel">
+        <div className="eelab-login-card">
           {/* 标题区：只保留真实可用的账号口令登录（手机验证码登录无端点，已按 UX 收口移除）。 */}
-          <div style={{ marginBottom: 36 }}>
-            <h2
-              style={{
-                fontSize: 26,
-                fontWeight: 600,
-                color: "#1a1a1a",
-                margin: 0,
-              }}
-            >
-              统一身份认证登录
-            </h2>
-          </div>
+          <h2>统一身份认证登录</h2>
 
           {/* 会话失效提示 */}
           {(reason === "AUTH_SESSION_EXPIRED" || reason === "AUTH_UNAUTHORIZED") && (
@@ -182,7 +98,6 @@ export default function LoginPage() {
                 placeholder="请输入学号/工号/手机号"
                 autoComplete="username"
                 size="large"
-                style={{ height: 46 }}
               />
             </Form.Item>
 
@@ -194,26 +109,11 @@ export default function LoginPage() {
                 placeholder="请输入密码"
                 autoComplete="current-password"
                 size="large"
-                style={{ height: 46 }}
               />
             </Form.Item>
 
-            <Form.Item style={{ marginBottom: 0, marginTop: 4 }}>
-              <Button
-                type="primary"
-                htmlType="submit"
-                block
-                loading={signIn.isPending}
-                size="large"
-                style={{
-                  height: 46,
-                  fontSize: 16,
-                  background: "#1a73e8",
-                  borderColor: "#1a73e8",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                }}
-              >
+            <Form.Item style={{ marginBottom: 0 }}>
+              <Button type="primary" htmlType="submit" block loading={signIn.isPending} size="large">
                 登 录
               </Button>
             </Form.Item>
@@ -237,20 +137,10 @@ export default function LoginPage() {
           )}
 
           {/* 登录方式说明：不展示任何具体账号口令（凭据只出现在部署文档与 seed 输出） */}
-          <div
-            style={{
-              marginTop: 28,
-              padding: "14px 18px",
-              background: "#f8f9fa",
-              borderRadius: 8,
-              border: "1px solid #e9ecef",
-            }}
-          >
-            <Typography.Text type="secondary" style={{ fontSize: 12, lineHeight: 1.8 }}>
-              学生用学号、教师与管理员用邮箱登录；口令为统一身份认证密码。
-              <br />
-              账号开通与演示凭据请查阅部署说明，不在登录页展示。
-            </Typography.Text>
+          <div className="eelab-login-note">
+            学生用学号、教师与管理员用邮箱登录；口令为统一身份认证密码。
+            <br />
+            账号开通与演示凭据请查阅部署说明，不在登录页展示。
           </div>
         </div>
       </main>
