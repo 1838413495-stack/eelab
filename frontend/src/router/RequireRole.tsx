@@ -1,12 +1,15 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Skeleton } from "antd";
 import RequestState from "@/components/RequestState";
 import { useIdentity } from "@/hooks/useIdentity";
-import RoleLayout from "@/layouts/RoleLayout";
 import { loginPathFor, ROLE_HOME } from "@/router/navigation";
 import { currentUnauthenticatedReason } from "@/router/sessionNotice";
 import { useSession } from "@/stores/session";
 import type { Role } from "@/stores/session";
+
+// 外壳跟着守卫走会让 /login 也下载三端菜单与抽屉（#23 首屏）：登录页不渲染外壳，就不该为它买单。
+const RoleLayout = lazy(() => import("@/layouts/RoleLayout"));
 
 /**
  * 角色守卫的最小实现：只判"有没有会话"和"角色对不对"，
@@ -39,9 +42,11 @@ export default function RequireRole({ role }: { role: Role }) {
   return (
     <RequestState query={query}>
       {() => (
-        <RoleLayout role={role}>
-          <Outlet />
-        </RoleLayout>
+        <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
+          <RoleLayout role={role}>
+            <Outlet />
+          </RoleLayout>
+        </Suspense>
       )}
     </RequestState>
   );

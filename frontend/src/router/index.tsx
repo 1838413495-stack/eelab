@@ -11,7 +11,8 @@ import NotFound from "@/pages/NotFound";
 import RootRedirect from "@/pages/RootRedirect";
 
 // 登录是入口，保持同步加载；其余页面按路由切块（#23 首屏）：学生不该下载教师批阅表格、
-// 管理员不该为报告编辑器买单。Suspense 包在路由元素上，RoleLayout 骨架不受切块影响。
+// 管理员不该为报告编辑器买单。Suspense 包在路由元素上；三端外壳的懒加载在 RequireRole 里，
+// 这样 /login 连外壳块都不下载。
 const AdminHome = lazy(() => import("@/pages/AdminHome"));
 const ReviewJobProgress = lazy(() => import("@/pages/ReviewJobProgress"));
 const StudentExperimentRequirements = lazy(() => import("@/pages/StudentExperimentRequirements"));

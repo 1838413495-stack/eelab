@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const tokens = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../tokens.json", import.meta.url)), "utf8"),
-);
+const flagIndex = process.argv.indexOf("--tokens");
+const tokensPath =
+  flagIndex === -1
+    ? fileURLToPath(new URL("../tokens.json", import.meta.url))
+    : fileURLToPath(new URL(process.argv[flagIndex + 1], new URL("../", import.meta.url)));
+
+const tokens = JSON.parse(readFileSync(tokensPath, "utf8"));
 
 const get = (path) =>
   path.split(".").reduce((node, key) => (node == null ? node : node[key]), tokens);

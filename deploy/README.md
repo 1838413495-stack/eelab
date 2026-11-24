@@ -22,6 +22,8 @@ docker compose ps           # api/nginx/storage 应为 healthy
 
 宿主机已跑着 MySQL 时（3306 被占），把 `deploy/.env` 的 `MYSQL_PORT` 改成 3307 即可，容器内部端口不受影响。
 
+**多栈共存**：项目名在 `docker-compose.yml` 里钉为 `eelab-p0`，卷恒为 `eelab-p0_*`。`down` / `down -v` 按项目名认容器与卷，所以开发机上另有仓库的 compose 栈时，不要改回默认名、也不要用 `-p` 指到别人的栈——那会让删卷命令作用到别人的数据上。端口被别的栈占住时改本目录 `.env` 的 `*_PORT`（本机现用 3308/6380/8334/8081/8001），上表的默认地址随之平移。
+
 ## 两种开发方式
 
 - **全容器**：`docker compose up -d`，改 `backend/app` 下的代码由 `--reload` 与源码挂载即时生效。

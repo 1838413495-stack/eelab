@@ -1,4 +1,5 @@
-import { Card, Tabs, Typography } from "antd";
+import { Card, Tabs } from "antd";
+import PageHeader from "@/components/PageHeader";
 import ClassesPanel from "@/pages/admin/ClassesPanel";
 import CoursesPanel from "@/pages/admin/CoursesPanel";
 import OperationLogsPanel from "@/pages/admin/OperationLogsPanel";
@@ -10,23 +11,22 @@ import UsersPanel from "@/pages/admin/UsersPanel";
  */
 export default function AdminHome() {
   return (
-    <Card
-      title="用户与教学组织"
-      extra={
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          角色与账号状态改动即时生效；所有写操作都进操作记录
-        </Typography.Text>
-      }
-    >
-      {/* 不写 destroyOnHidden：面板切走只隐藏不卸载，页签内筛选与未提交的弹窗输入得以保留，兑现注释承诺。 */}
-      <Tabs
-        items={[
-          { key: "users", label: "用户与角色", children: <UsersPanel /> },
-          { key: "courses", label: "课程", children: <CoursesPanel /> },
-          { key: "classes", label: "教学班", children: <ClassesPanel /> },
-          { key: "logs", label: "操作记录", children: <OperationLogsPanel /> },
-        ]}
+    <>
+      <PageHeader
+        title="用户与教学组织"
+        description="角色与账号状态改动即时生效；所有写操作都进操作记录。"
       />
-    </Card>
+      <Card className="eelab-panel">
+        {/* 不写 destroyOnHidden：面板切走只隐藏不卸载，页签内筛选与未提交的弹窗输入得以保留，兑现注释承诺。 */}
+        <Tabs
+          items={[
+            { key: "users", label: "用户与角色", children: <UsersPanel /> },
+            { key: "courses", label: "课程", children: <CoursesPanel /> },
+            { key: "classes", label: "教学班", children: <ClassesPanel /> },
+            { key: "logs", label: "操作记录", children: <OperationLogsPanel /> },
+          ]}
+        />
+      </Card>
+    </>
   );
 }

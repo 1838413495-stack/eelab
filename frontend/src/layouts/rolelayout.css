@@ -1,0 +1,161 @@
+/* 应用外壳（顶栏 / 侧栏 / 内容区）：色值全部走 token，色板切换不需要另写一份。 */
+
+.eelab-shell-header.ant-layout-header {
+  position: sticky;
+  inset-block-start: 0;
+  /* 顶栏要压住卡片阴影和表格吸顶头，但抽屉/弹窗仍在它之上。 */
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-4);
+  height: var(--eelab-layout-header-height);
+  line-height: var(--eelab-layout-header-height);
+  padding-inline: var(--eelab-space-6);
+  background: var(--eelab-color-neutral-bg-container);
+  border-block-end: 1px solid var(--eelab-color-neutral-border-subtle);
+}
+
+.eelab-shell-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-3);
+  min-width: 0;
+}
+
+.eelab-shell-brand img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.eelab-shell-wordmark {
+  font-size: var(--eelab-typography-font-size-lg);
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-neutral-text-primary);
+}
+
+/* 端别（学生端/教师端/管理员端）是上下文，不是主角：用次级文本 + 分隔点。 */
+.eelab-shell-scope {
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-shell-user {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-3);
+  min-width: 0;
+}
+
+.eelab-shell-user-name {
+  max-width: 16em;
+  overflow: hidden;
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eelab-shell-role-tag {
+  margin: 0;
+  line-height: 20px;
+  border-radius: var(--eelab-radius-pill);
+  font-size: var(--eelab-typography-font-size-caption);
+}
+
+.eelab-shell-sider.ant-layout-sider {
+  /* 侧栏跟着顶栏一起常驻，自己滚动：长列表页滚到底，导航不会跟着消失。 */
+  position: sticky;
+  top: var(--eelab-layout-header-height);
+  height: calc(100vh - var(--eelab-layout-header-height));
+  overflow-y: auto;
+  background: var(--eelab-color-neutral-bg-container);
+  border-inline-end: 1px solid var(--eelab-color-neutral-border-subtle);
+}
+
+.eelab-shell-sider .ant-menu {
+  padding-block: var(--eelab-space-3);
+  background: transparent;
+  border-inline-end: none;
+}
+
+.eelab-shell-sider .ant-menu-item {
+  margin-inline: var(--eelab-space-3);
+  margin-block: 2px;
+  border-radius: var(--eelab-radius-md);
+}
+
+/* 选中态：浅主色底 + 左侧 3px 主色条，替代 antd 默认的整条反白。 */
+.eelab-shell-sider .ant-menu-item-selected {
+  position: relative;
+  background: var(--eelab-color-brand-primary-soft);
+  color: var(--eelab-color-brand-primary-soft-text);
+}
+
+.eelab-shell-sider .ant-menu-item-selected::before {
+  content: "";
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: -10px;
+  width: 3px;
+  border-radius: var(--eelab-radius-pill);
+  background: var(--eelab-color-brand-primary);
+}
+
+/* 未交付入口的 issue 编号只是说明，压到最小可读字号即可。 */
+.eelab-shell-menu-note {
+  margin-inline-start: var(--eelab-space-2);
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-shell-content.ant-layout-content {
+  padding: var(--eelab-layout-page-padding);
+  background: var(--eelab-color-neutral-bg-subtle);
+}
+
+/* 导航抽屉触发钮：宽屏由 CSS 收起，不需要 JS 断点，也不会出现两份入口。 */
+.eelab-shell-menu-btn {
+  display: none;
+}
+
+.eelab-shell-drawer .ant-drawer-body {
+  padding: var(--eelab-space-2);
+}
+
+.eelab-shell-drawer-menu.ant-menu {
+  border-inline-end: none;
+}
+
+.eelab-shell-drawer-menu .ant-menu-item {
+  border-radius: var(--eelab-radius-md);
+}
+
+.eelab-shell-drawer-menu .ant-menu-item-selected {
+  background: var(--eelab-color-brand-primary-soft);
+  color: var(--eelab-color-brand-primary-soft-text);
+}
+
+@media (max-width: 900px) {
+  .eelab-shell-scope,
+  .eelab-shell-user-name {
+    display: none;
+  }
+
+  .eelab-shell-header.ant-layout-header {
+    padding-inline: var(--eelab-space-4);
+  }
+
+  .eelab-shell-menu-btn {
+    display: inline-flex;
+  }
+
+  /* 232px 固定侧栏在窄屏会吃掉近三分之一视口，收成抽屉。 */
+  .eelab-shell-sider {
+    display: none;
+  }
+
+  .eelab-shell-content.ant-layout-content {
+    padding: var(--eelab-space-4);
+  }
+}

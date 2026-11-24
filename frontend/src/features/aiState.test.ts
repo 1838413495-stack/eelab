@@ -39,7 +39,7 @@ describe("疑点 code 封闭词表", () => {
 });
 
 describe("严重度与处置态", () => {
-  it("高危红、中琥珀、低灰", () => {
+  it("高危红、中取样绿、低灰", () => {
     expect(SEVERITY_TONE).toEqual({ HIGH: "error", MEDIUM: "warning", LOW: "neutral" });
     expect(SEVERITY_LABEL).toEqual({ HIGH: "高危", MEDIUM: "中", LOW: "低" });
     for (const severity of ["HIGH", "MEDIUM", "LOW"] as const) {

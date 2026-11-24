@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { Card, Empty, Progress, Space, Typography } from "antd";
 import { useQuery } from "@tanstack/react-query";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import { listMyGrades } from "@/api/modules/grades";
 import { formatDateTime } from "@/features/datetime";
@@ -20,46 +21,47 @@ export default function StudentGradePage() {
   });
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: "100%", maxWidth: 720, margin: "0 auto" }}>
+    <div style={{ width: "100%", maxWidth: 720, margin: "0 auto" }}>
+      <PageHeader
+        title="成绩反馈"
+        description="成绩来自教师确认后的发布快照；AI 建议分与置信度不向学生展示（#41 §4.1）。"
+        extra={
+          <Link to="/student">
+            <Typography.Link>返回实验任务</Typography.Link>
+          </Link>
+        }
+      />
       <RequestState query={grades}>
         {(page) => {
           const data = page.items.find((item) => item.experiment_id === target);
           if (!data) {
             return (
-              <Card title="成绩反馈">
-                <Empty description="该实验还没有已发布的成绩；成绩发布后这里会自动更新">
-                  <Link to="/student">返回实验任务</Link>
-                </Empty>
+              <Card className="eelab-panel">
+                <Empty description="该实验还没有已发布的成绩；成绩发布后这里会自动更新" />
               </Card>
             );
           }
           const dimensions = data.dimensions ?? [];
           const comments = data.comments ?? [];
           return (
-            <>
-              <Card
-                title="成绩反馈"
-                extra={
-                  <Link to="/student">
-                    <Typography.Link>返回实验任务</Typography.Link>
-                  </Link>
-                }
-              >
-                <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                  <Typography.Text type="secondary">
-                    {data.experiment_title}（实验 {data.experiment_id}）· 发布于{" "}
-                    {formatDateTime(data.published_at)}
+            <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+              <Card className="eelab-panel">
+                <Typography.Text type="secondary">
+                  {data.experiment_title}（实验 {data.experiment_id}）· 发布于{" "}
+                  {formatDateTime(data.published_at)}
+                </Typography.Text>
+                <div
+                  className="eelab-num"
+                  style={{ fontSize: 32, fontWeight: 600, color: "var(--eelab-color-brand-primary)" }}
+                >
+                  {data.total_score}{" "}
+                  <Typography.Text type="secondary" style={{ fontSize: 16 }}>
+                    / {data.rubric_total_score}
                   </Typography.Text>
-                  <div className="eelab-num" style={{ fontSize: 32, fontWeight: 600, color: "var(--eelab-color-brand-primary)" }}>
-                    {data.total_score}{" "}
-                    <Typography.Text type="secondary" style={{ fontSize: 16 }}>
-                      / {data.rubric_total_score}
-                    </Typography.Text>
-                  </div>
-                </Space>
+                </div>
               </Card>
 
-              <Card title="维度得分">
+              <Card className="eelab-panel" title="维度得分">
                 {dimensions.length === 0 ? (
                   <Typography.Text type="secondary">本次发布未附维度明细，总分以发布快照为准。</Typography.Text>
                 ) : (
@@ -73,6 +75,7 @@ export default function StudentGradePage() {
                         {/* 快照缺 max_score 时不猜满分：只给文字分，不画可能错误的进度条。 */}
                         {d.max_score !== null && Number(d.max_score) > 0 ? (
                           <Progress
+                            aria-label={`${d.name} 得分率`}
                             percent={Math.round((Number(d.score) / Number(d.max_score)) * 100)}
                             steps={10}
                             strokeColor="var(--eelab-color-brand-primary)"
@@ -87,7 +90,7 @@ export default function StudentGradePage() {
                 )}
               </Card>
 
-              <Card title="教师评语">
+              <Card className="eelab-panel" title="教师评语">
                 {comments.length === 0 ? (
                   <Typography.Text type="secondary">教师本次未写可见评语。</Typography.Text>
                 ) : (
@@ -98,14 +101,10 @@ export default function StudentGradePage() {
                   </Space>
                 )}
               </Card>
-
-              <Typography.Text type="secondary" style={{ fontSize: 12, textAlign: "center" }}>
-                AI 建议分与置信度不向学生展示（#41 §4.1）
-              </Typography.Text>
-            </>
+            </Space>
           );
         }}
       </RequestState>
-    </Space>
+    </div>
   );
 }

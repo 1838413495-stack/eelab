@@ -1,9 +1,18 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { dirname, resolve as resolvePath } from "node:path";
 
-const tokensPath = fileURLToPath(new URL("../tokens.json", import.meta.url));
-const outputPath = fileURLToPath(new URL("../tokens.css", import.meta.url));
 const checkOnly = process.argv.includes("--check");
+const flagValue = (flag) => {
+  const index = process.argv.indexOf(flag);
+  return index === -1 ? undefined : process.argv[index + 1];
+};
+// 参数相对 design/ 解析，绝对路径原样接受；不给参数时行为与原来一致。
+const designDir = dirname(dirname(fileURLToPath(import.meta.url)));
+const resolve = (path, fallback) => resolvePath(designDir, path ?? fallback);
+
+const tokensPath = resolve(flagValue("--tokens"), "tokens.json");
+const outputPath = resolve(flagValue("--out"), "tokens.css");
 
 const tokens = JSON.parse(readFileSync(tokensPath, "utf8"));
 const meta = tokens.meta ?? {};
@@ -52,7 +61,7 @@ const walk = (node, path = "") => {
 
 walk(tokens);
 
-const output = `/* 由 design/scripts/build-tokens-css.mjs 从 tokens.json 生成，请勿手改。 */
+const output = `/* 由 design/scripts/build-tokens-css.mjs 从 ${tokensPath.split(/[\\/]/).pop()} 生成，请勿手改。 */
 /* ${meta.name ?? "EELab Design Tokens"} v${meta.version ?? "1.0.0"} · ${meta.updated ?? ""} */
 
 :root {
@@ -61,16 +70,18 @@ ${lines.join("\n")}
 `;
 
 if (checkOnly) {
+  const outName = outputPath.split(/[\\/]/).pop();
+  const inName = tokensPath.split(/[\\/]/).pop();
   if (!existsSync(outputPath)) {
-    console.error("tokens.css 不存在，请运行 npm run tokens:build");
+    console.error(`${outName} 不存在，请运行 npm run tokens:build`);
     process.exit(1);
   }
   const current = readFileSync(outputPath, "utf8");
   if (current !== output) {
-    console.error("tokens.css 与 tokens.json 不一致，请运行 npm run tokens:build");
+    console.error(`${outName} 与 ${inName} 不一致，请运行 npm run tokens:build`);
     process.exit(1);
   }
-  console.log("tokens.css 与 tokens.json 一致");
+  console.log(`${outName} 与 ${inName} 一致`);
   process.exit(0);
 }
 

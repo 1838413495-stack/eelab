@@ -1,0 +1,61 @@
+/* 页头与分节面板：页面标题从 Card 的 title 里拿出来，卡片只负责承载内容。 */
+
+.eelab-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--eelab-space-4);
+  margin-block-end: var(--eelab-space-5);
+}
+
+.eelab-page-head-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.eelab-page-head-title {
+  margin: 0;
+  font-size: var(--eelab-typography-font-size-h3);
+  font-weight: var(--eelab-typography-weight-semibold);
+  line-height: var(--eelab-typography-line-height-tight);
+  color: var(--eelab-color-neutral-text-primary);
+}
+
+/* 标题与状态徽标同一基线：详情页的状态属于这页，不属于某张卡。 */
+.eelab-page-head-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eelab-space-3);
+}
+
+.eelab-page-head-status {
+  display: inline-flex;
+  align-items: center;
+}
+
+.eelab-page-head-desc {
+  margin-block: var(--eelab-space-2) 0;
+  margin-inline: 0;
+  font-size: var(--eelab-typography-font-size-sm);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-page-head-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eelab-space-3);
+}
+
+/* 浅底内容区上的白卡：去掉描边，用阴影分层，避免整页靠边框线撑层次。 */
+.eelab-panel.ant-card {
+  border: none;
+  box-shadow: var(--eelab-shadow-sm);
+}
+
+@media (max-width: 900px) {
+  .eelab-page-head-extra {
+    width: 100%;
+  }
+}

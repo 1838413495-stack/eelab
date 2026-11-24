@@ -1,0 +1,237 @@
+/* 登录页（#20/#44）：品牌区与表单卡片全部走设计 token，
+   视觉语言与首页 hero 同源，换色只动 tokens.json，这里不写字面色值。 */
+
+.eelab-login {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  font-family: var(--eelab-typography-font-family);
+  background: var(--eelab-color-neutral-bg-container);
+}
+
+.eelab-login-brand {
+  flex: 0 0 65%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--eelab-space-8);
+  padding: var(--eelab-space-12) var(--eelab-space-16);
+  overflow: hidden;
+  background:
+    radial-gradient(900px 420px at 82% -10%, var(--eelab-color-brand-primary-soft) 0%, transparent 66%),
+    linear-gradient(
+      180deg,
+      var(--eelab-color-brand-primary-soft) 0%,
+      var(--eelab-color-neutral-bg-subtle) 46%,
+      var(--eelab-color-neutral-bg-container) 100%
+    );
+}
+
+.eelab-login-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-3);
+}
+
+.eelab-login-logo img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.eelab-login-logo .eelab-login-logo-name {
+  font-size: var(--eelab-typography-font-size-lg);
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--eelab-color-neutral-text-primary);
+}
+
+.eelab-login-logo .eelab-login-logo-sub {
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-login-claim {
+  max-width: 30em;
+}
+
+.eelab-login-claim h1 {
+  margin: 0;
+  font-size: var(--eelab-typography-font-size-h2);
+  line-height: var(--eelab-typography-line-height-tight);
+  letter-spacing: -0.02em;
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-neutral-text-primary);
+}
+
+.eelab-login-claim h1 em {
+  font-style: normal;
+  color: var(--eelab-color-brand-primary);
+}
+
+.eelab-login-claim p {
+  margin: var(--eelab-space-4) 0 0;
+  font-size: var(--eelab-typography-font-size-md);
+  line-height: var(--eelab-typography-line-height-relaxed);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-login-mascot {
+  display: flex;
+  align-items: center;
+  gap: var(--eelab-space-5);
+  margin-top: var(--eelab-space-8);
+}
+
+.eelab-login-mascot-stage {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 132px;
+}
+
+.eelab-login-mascot-stage::after {
+  content: "";
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 1%;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--eelab-color-brand-primary) 18%, transparent),
+    transparent 72%
+  );
+  animation: eelab-login-shade 4.4s ease-in-out infinite;
+}
+
+.eelab-login-mascot-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(
+    0 6px 14px color-mix(in srgb, var(--eelab-color-brand-primary) 12%, transparent)
+  );
+  animation: eelab-login-bob 4.4s ease-in-out infinite;
+}
+
+.eelab-login-mascot-note {
+  margin: 0;
+  max-width: 20em;
+  font-size: var(--eelab-typography-font-size-base);
+  line-height: var(--eelab-typography-line-height-relaxed);
+  color: var(--eelab-color-neutral-text-secondary);
+}
+
+.eelab-login-mascot-note b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--eelab-typography-font-size-sm);
+  font-weight: var(--eelab-typography-weight-semibold);
+  letter-spacing: 0.04em;
+  color: var(--eelab-color-brand-primary-soft-text);
+}
+
+.eelab-login-foot {
+  font-size: var(--eelab-typography-font-size-caption);
+  color: var(--eelab-color-neutral-text-tertiary);
+}
+
+.eelab-login-panel {
+  flex: 0 0 35%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--eelab-space-10);
+  background: var(--eelab-color-neutral-bg-subtle);
+}
+
+.eelab-login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--eelab-space-12) var(--eelab-space-10);
+  border: 1px solid var(--eelab-color-neutral-border-subtle);
+  border-radius: var(--eelab-radius-xl);
+  background: var(--eelab-color-neutral-bg-container);
+  box-shadow: var(--eelab-shadow-md);
+}
+
+.eelab-login-card h2 {
+  margin: 0 0 var(--eelab-space-8);
+  font-size: var(--eelab-typography-font-size-h3);
+  letter-spacing: -0.02em;
+  font-weight: var(--eelab-typography-weight-semibold);
+  color: var(--eelab-color-neutral-text-primary);
+}
+
+.eelab-login-note {
+  margin-top: var(--eelab-space-8);
+  padding: var(--eelab-space-3) var(--eelab-space-4);
+  border: 1px solid var(--eelab-color-brand-primary-border);
+  border-radius: var(--eelab-radius-md);
+  background: var(--eelab-color-brand-primary-soft);
+  font-size: var(--eelab-typography-font-size-caption);
+  line-height: var(--eelab-typography-line-height-relaxed);
+  color: var(--eelab-color-brand-primary-soft-text);
+}
+
+@keyframes eelab-login-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes eelab-login-shade {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(0.78);
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 900px) {
+  .eelab-login {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .eelab-login-brand {
+    flex: none;
+    gap: var(--eelab-space-5);
+    padding: var(--eelab-space-8) var(--eelab-space-6);
+  }
+
+  /* 窄屏先保表单可用，品牌区收成顶部条 */
+  .eelab-login-mascot,
+  .eelab-login-foot {
+    display: none;
+  }
+
+  .eelab-login-claim h1 {
+    font-size: var(--eelab-typography-font-size-xl);
+  }
+
+  .eelab-login-panel {
+    flex: 1 1 auto;
+    padding: var(--eelab-space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eelab-login-mascot-stage img,
+  .eelab-login-mascot-stage::after {
+    animation: none;
+  }
+}

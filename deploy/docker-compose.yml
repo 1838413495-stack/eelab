@@ -7,7 +7,9 @@
 # - 数据用命名卷，重置用 `docker compose down -v`，避免误删宿主机目录。
 # - 口令一律来自 .env（`:?` 缺失即失败），本文件不含任何凭据字面量。
 
-name: eelab
+# 项目名钉死 eelab-p0：compose 的 down/-v 按项目名认容器与卷，开发机上可能另有仓库的栈
+# 占用默认名，共用名字会让本目录的 bare 命令作用到别人的栈上。卷名因此恒为 eelab-p0_*。
+name: eelab-p0
 
 x-app-environment: &app-environment
   DATABASE_URL: mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}?charset=utf8mb4

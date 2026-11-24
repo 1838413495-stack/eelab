@@ -56,12 +56,12 @@ export function BlockCode({ block, target }: { block: ReportBlock; target: Evide
       ? codeLineRange(block, target.from, target.to)
       : null;
   return (
-    <pre className="eelab-ev-code" style={{ background: "#f6f7f9", borderRadius: 6, padding: "8px 10px", overflowX: "auto", margin: "0 0 8px" }}>
+    <pre className="eelab-ev-code" style={{ background: "var(--eelab-color-neutral-bg-subtle)", borderRadius: 6, padding: "8px 10px", overflowX: "auto", margin: "0 0 8px" }}>
       {lines.map((line, index) => {
         const inHit = hit !== null && hit[0] <= index + 1 && index + 1 <= hit[1];
         return (
           <div key={index} className={inHit ? FLASH : undefined} style={{ display: "flex", gap: 12 }}>
-            <span style={{ color: "#9aa0a8", userSelect: "none", minWidth: 20, textAlign: "right" }}>{index + 1}</span>
+            <span style={{ color: "var(--eelab-color-neutral-text-tertiary)", userSelect: "none", minWidth: 20, textAlign: "right" }}>{index + 1}</span>
             <span style={{ whiteSpace: "pre" }}>{line || " "}</span>
           </div>
         );
@@ -85,7 +85,7 @@ export function BlockTable({ block, target }: { block: ReportBlock; target: Evid
         <thead>
           <tr>
             {block.head.map((h, c) => (
-              <th key={c} style={{ border: "1px solid #e3e6ea", padding: "4px 8px", background: "#fafbfc", textAlign: "left" }}>
+              <th key={c} style={{ border: "1px solid var(--eelab-color-neutral-border-subtle)", padding: "4px 8px", background: "var(--eelab-color-neutral-bg-subtle)", textAlign: "left" }}>
                 {h}
               </th>
             ))}
@@ -98,7 +98,7 @@ export function BlockTable({ block, target }: { block: ReportBlock; target: Evid
                 <td
                   key={c}
                   className={cell && cell.row === r && cell.column === c ? FLASH : undefined}
-                  style={{ border: "1px solid #e3e6ea", padding: "4px 8px" }}
+                  style={{ border: "1px solid var(--eelab-color-neutral-border-subtle)", padding: "4px 8px" }}
                 >
                   {value}
                 </td>
@@ -133,7 +133,7 @@ export function BlockImage({
         {src ? (
           <img src={src} alt={block.caption || block.kind} style={{ maxWidth: "100%", display: "block", borderRadius: 6 }} />
         ) : (
-          <div style={{ width: 240, height: 140, background: "#f2f3f5", borderRadius: 6, display: "grid", placeItems: "center" }}>
+          <div style={{ width: 240, height: 140, background: "var(--eelab-color-neutral-bg-hover)", borderRadius: 6, display: "grid", placeItems: "center" }}>
             <Typography.Text type="secondary">图片加载失败</Typography.Text>
           </div>
         )}

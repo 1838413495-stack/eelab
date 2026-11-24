@@ -8,6 +8,7 @@ import {
   REPORT_STATUS_LABEL,
   REPORT_STATUS_TONE,
 } from "@/api/modules/reports";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import { buildTasks, formatDue, taskAction, type StudentTask } from "@/features/studentTasks";
@@ -28,37 +29,62 @@ export default function StudentHome() {
     queryFn: ({ signal }) => listAllReports({}, { signal }),
   });
 
-  if (experiments.isPending || reports.isPending) {
-    return (
-      <Card title="实验报告">
-        <Skeleton active paragraph={{ rows: 4 }} />
-      </Card>
-    );
-  }
-  if (experiments.isError) {
-    return (
-      <Card title="实验报告">
-        <RequestState query={experiments}>{() => null}</RequestState>
-      </Card>
-    );
-  }
-  if (reports.isError) {
-    return (
-      <Card title="实验报告">
-        <RequestState query={reports}>{() => null}</RequestState>
-      </Card>
-    );
-  }
-
-  const tasks = buildTasks(experiments.data.items, reports.data.items);
-  // 后端过滤后的总数可能大于取到的条数（撞上翻页轮数上限），这时"共 N 项"必须是实际取到的数。
-  const incomplete = experiments.data.truncated || reports.data.truncated;
+  const isReady = !experiments.isPending && !reports.isPending && !experiments.isError && !reports.isError;
+  const tasks = isReady ? buildTasks(experiments.data.items, reports.data.items) : [];
   const pendingTodo = tasks.filter(
     (task) => task.report && taskAction(task).kind === "report" && task.report.status === "DRAFT",
   ).length;
   const pendingRevise = tasks.filter(
     (task) => task.report?.status === "RETURNED",
   ).length;
+
+  const head = (
+    <PageHeader
+      title="实验报告"
+      description="按实验跟踪报告进度与截止时间；成绩以教师确认后的发布为准。"
+      extra={
+        isReady ? (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            共 {tasks.length} 项 · {pendingTodo} 份待完成 · {pendingRevise} 份待修改
+          </Typography.Text>
+        ) : null
+      }
+    />
+  );
+
+  if (experiments.isPending || reports.isPending) {
+    return (
+      <>
+        {head}
+        <Card className="eelab-panel">
+          <Skeleton active paragraph={{ rows: 4 }} />
+        </Card>
+      </>
+    );
+  }
+  if (experiments.isError) {
+    return (
+      <>
+        {head}
+        <Card className="eelab-panel">
+          <RequestState query={experiments}>{() => null}</RequestState>
+        </Card>
+      </>
+    );
+  }
+  if (reports.isError) {
+    return (
+      <>
+        {head}
+        <Card className="eelab-panel">
+          <RequestState query={reports}>{() => null}</RequestState>
+        </Card>
+      </>
+    );
+  }
+
+  // 后端过滤后的总数可能大于取到的条数（撞上翻页轮数上限），这时"共 N 项"必须是实际取到的数。
+  const incomplete = experiments.data.truncated || reports.data.truncated;
 
   const openRequirements = (experimentId: number) =>
     navigate(`/student/experiments/${experimentId}/requirements`);
@@ -152,30 +178,26 @@ export default function StudentHome() {
   ];
 
   return (
-    <Card
-      title="实验报告"
-      extra={
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          共 {tasks.length} 项 · {pendingTodo} 份待完成 · {pendingRevise} 份待修改
-        </Typography.Text>
-      }
-    >
-      {incomplete ? (
-        <Alert
-          type="warning"
-          showIcon
-          title={`任务较多，本页只取到前 ${tasks.length} 项（共 ${experiments.data.total} 项），刷新或按课程筛选后再看。`}
-          style={{ marginBottom: 12 }}
+    <>
+      {head}
+      <Card className="eelab-panel">
+        {incomplete ? (
+          <Alert
+            type="warning"
+            showIcon
+            title={`任务较多，本页只取到前 ${tasks.length} 项（共 ${experiments.data.total} 项），刷新或按课程筛选后再看。`}
+            style={{ marginBottom: 12 }}
+          />
+        ) : null}
+        <Table<StudentTask>
+          size="small"
+          rowKey={(task) => task.experiment.experiment_id}
+          pagination={false}
+          dataSource={tasks}
+          columns={columns}
+          locale={{ emptyText: "暂无下发的实验任务" }}
         />
-      ) : null}
-      <Table<StudentTask>
-        size="small"
-        rowKey={(task) => task.experiment.experiment_id}
-        pagination={false}
-        dataSource={tasks}
-        columns={columns}
-        locale={{ emptyText: "暂无下发的实验任务" }}
-      />
-    </Card>
+      </Card>
+    </>
   );
 }

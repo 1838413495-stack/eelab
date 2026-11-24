@@ -47,6 +47,81 @@ def redact(text: str) -> str:
     return out
 
 
+# 明文落盘的只有结构与路径类字段（正文一律 sha256），所以脱敏面就是这几处。
+# 规则全部是结构判定，外加一份放在仓库之外的名字清单——清单不进仓库，
+# 否则脱敏规则本身就成了被脱敏对象的广告。
+HOME_PATH_RE = re.compile(
+    r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'\"\s]+(?:[\\/]+[^\\/'\"\s]+)*"
+    r"|[\\/]+home[\\/]+[^\\/'\"\s]+(?:[\\/]+[^\\/'\"\s]+)*",
+    re.IGNORECASE,
+)
+CLIMB_PATH_RE = re.compile(r"(?:\.\.[\\/])+[^\\/'\"\s]*(?:[\\/]+[^\\/'\"\s]+)*")
+QUOTED_RE = re.compile(r'("[^"]*"|\'[^\']*\')')
+ABSOLUTE_RE = re.compile(r"^(?:[A-Za-z]:[\\/]|[/\\\\][a-zA-Z][/\\\\])")
+
+REPO_ROOT: str | None = None
+SCRUB_NAMES: tuple[str, ...] = ()
+
+
+def normalize(path: str) -> str:
+    text = path.replace("\\", "/")
+    text = re.sub(r"^/([A-Za-z])/", r"\1:/", text)  # Git Bash 的 /d/proj 与 D:\proj 是同一个路径
+    text = re.sub(r"[\\/]+", "/", text)
+    return text.rstrip("/").lower()
+
+
+def is_external_path(value: str) -> bool:
+    if not REPO_ROOT or not ABSOLUTE_RE.match(value):
+        return False
+    return not normalize(value).startswith(normalize(REPO_ROOT))
+
+
+def scrub(value: str) -> str:
+    out = str(value)
+    for name in SCRUB_NAMES:
+        out = out.replace(name, "[REDACTED:external]")
+    out = CLIMB_PATH_RE.sub("[REDACTED:external]", out)
+    out = HOME_PATH_RE.sub("[REDACTED:home]", out)
+    parts = QUOTED_RE.split(out)
+    for index, part in enumerate(parts):
+        if not part or part[0] not in "\"'":
+            continue
+        inner = part[1:-1]
+        if is_external_path(inner):
+            parts[index] = f'{part[0]}[REDACTED:external]{part[0]}'
+    return "".join(parts)
+
+
+def scrub_value(value: Any) -> str:
+    """单值字段（路径、URL、标题）走整值判定：命中外部/上溯/家目录就整体替换。
+    只擦首段会留下 \\public\\favicon.svg 这类残骸，反而把目录结构讲得更清楚。"""
+    text = str(value)
+    if any(name in text for name in SCRUB_NAMES) or is_external_path(text) or text.startswith(".."):
+        return "[REDACTED:external]"
+    if HOME_PATH_RE.search(text):
+        return "[REDACTED:home]"
+    return scrub(text)
+
+
+def scrub_deep(value: Any) -> Any:
+    if isinstance(value, str):
+        return scrub(value)
+    if isinstance(value, list):
+        return [scrub_deep(item) for item in value]
+    if isinstance(value, dict):
+        return {key: scrub_deep(item) for key, item in value.items()}
+    return value
+
+
+def load_scrub_names() -> tuple[str, ...]:
+    env = os.environ.get("TRAIL_SCRUB_NAMES", "")
+    names = [item.strip() for item in env.split(",") if item.strip()]
+    listing = Path.home() / ".qoder-cn" / "trail-scrub.txt"
+    if listing.is_file():
+        names += [line.strip() for line in listing.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return tuple(dict.fromkeys(names))
+
+
 def sha(value: Any) -> str:
     return hashlib.sha256(str(value).encode("utf-8")).hexdigest()
 
@@ -205,12 +280,12 @@ def skeletonize(records: list[dict[str, Any]], with_preview: bool) -> list[dict[
             node["reasoningEffort"] = rec.get("reasoningEffort")
             node["contextWindow"] = rec.get("contextWindow")
         elif kind == "workspace-directories":
-            node["directories"] = rec.get("directories") or []
+            node["directories"] = [scrub_value(item) for item in (rec.get("directories") or [])]
         elif kind == "attachment":
             attachment = rec.get("attachment") or {}
             node["attachmentKind"] = attachment.get("type")
             if attachment.get("snapshot"):
-                node["snapshot"] = attachment["snapshot"]
+                node["snapshot"] = scrub_deep(attachment["snapshot"])
 
         content = (rec.get("message") or {}).get("content")
         if isinstance(content, list):
@@ -234,11 +309,13 @@ def skeletonize(records: list[dict[str, Any]], with_preview: bool) -> list[dict[
                     compact[f"{field}Chars"] = len(text)
                     compact[f"{field}Sha256"] = sha(text)
                 elif field == "command":
-                    compact["command"] = redact(str(value))
+                    compact["command"] = scrub(redact(str(value)))
+                elif field in ("query", "url", "title"):
+                    compact[field] = scrub_value(value)
                 else:
                     compact[field] = value
             if isinstance(raw.get("file"), dict) and raw["file"].get("filePath"):
-                compact["filePath"] = raw["file"]["filePath"]
+                compact["filePath"] = scrub_value(raw["file"]["filePath"])
             if compact:
                 node["result"] = compact
         out.append(node)
@@ -339,7 +416,7 @@ def render_summary(meta: dict[str, Any], skeleton: list[dict[str, Any]], tel: di
         "```json",
         json.dumps(
             {
-                "host": platform.node(),
+                "host": f"host-{sha(platform.node())[:12]}",
                 "platform": platform.platform(),
                 "directories": dirs.get("directories", []),
                 "sessionSnapshot": env.get("snapshot"),
@@ -429,7 +506,12 @@ def main() -> int:
         print(f"未找到会话：{opt.session or opt.project}", file=sys.stderr)
         return 2
 
-    skeleton = skeletonize(read_jsonl(Path(hit["file"])), opt.preview)
+    global REPO_ROOT, SCRUB_NAMES
+    records = read_jsonl(Path(hit["file"]))
+    cwds = [str(rec["cwd"]) for rec in records if rec.get("cwd")]
+    REPO_ROOT = max(set(cwds), key=cwds.count) if cwds else None
+    SCRUB_NAMES = load_scrub_names()
+    skeleton = skeletonize(records, opt.preview)
     tel = telemetry(root, hit["slug"], hit["sessionId"])
     branches = sorted({n["branch"] for n in skeleton if n.get("branch")})
     span = int(((to_ms(hit["endedAt"]) or 0) - (to_ms(hit["startedAt"]) or 0)) / 1000)

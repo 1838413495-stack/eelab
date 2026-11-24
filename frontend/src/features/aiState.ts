@@ -102,7 +102,7 @@ export function uncertaintyCodeIcon(code: string): ComponentType | null {
   return UNCERTAINTY_CODE_ICON_MAP[code as UncertaintyCode] ?? null;
 }
 
-/** L3 严重度：文案 + tone + 图标（高危红、中琥珀、低灰）。 */
+/** L3 严重度：文案 + tone + 图标（高危红、中取样绿、低灰）。 */
 export const SEVERITY_LABEL: Record<UncertaintySeverity, string> = {
   HIGH: "高危",
   MEDIUM: "中",

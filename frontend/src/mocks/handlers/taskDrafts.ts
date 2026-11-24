@@ -91,7 +91,7 @@ function field(
   };
 }
 
-/** 实验 9：AI 草案未审核态——两个未决字段驱动 DRAFT_UNCERTAIN 闸门与琥珀/红演示。 */
+/** 实验 9：AI 草案未审核态——两个未决字段驱动 DRAFT_UNCERTAIN 闸门与取样绿/红演示。 */
 function draftRecord9(): DraftRecord {
   const fields = [
     field("PURPOSE", "PRESENT", "验证二阶有源带通滤波器的幅频特性，测定中心频率与品质因数。", "0.93", null, [

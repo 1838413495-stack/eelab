@@ -32,6 +32,7 @@ import type {
   RubricDimensionInput,
   RubricDimensionRead,
 } from "@/api/modules/rubrics";
+import PageHeader from "@/components/PageHeader";
 import RequestState from "@/components/RequestState";
 import StatusTag from "@/components/StatusTag";
 import { formatDateTime } from "@/features/datetime";
@@ -307,208 +308,213 @@ function RubricWorkspace({ rubricId }: { rubricId: number }) {
   ];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-      <Button size="small" style={{ alignSelf: "flex-start" }} onClick={() => navigate("/teacher/rubrics")}>
-        ← 返回量规列表
-      </Button>
-
+    <>
       <RequestState query={rubric}>
         {(data) => (
-          <Card
-            title={
-              <Space size={8}>
-                <Typography.Text strong>{data.name}</Typography.Text>
-                <StatusTag tone={data.status === "ACTIVE" ? "success" : "neutral"}>
-                  {data.status === "ACTIVE" ? "启用" : "已归档"}
-                </StatusTag>
-              </Space>
+          <PageHeader
+            title={data.name}
+            status={
+              <StatusTag tone={data.status === "ACTIVE" ? "success" : "neutral"}>
+                {data.status === "ACTIVE" ? "启用" : "已归档"}
+              </StatusTag>
             }
-          >
-            <Typography.Text type="secondary">{data.description ?? "（无量规级说明）"}</Typography.Text>
-          </Card>
+            description={data.description ?? "（无量规级说明）"}
+            extra={
+              <Button size="small" onClick={() => navigate("/teacher/rubrics")}>
+                返回量规列表
+              </Button>
+            }
+          />
         )}
       </RequestState>
 
-      <Row gutter={16}>
-        <Col xs={24} md={7}>
-          <Card title="版本">
-            <RequestState query={versions}>
-              {(rows) => (
-                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-                  {rows.length === 0 ? <Empty description="暂无版本" /> : null}
-                  {rows.map((v) => {
-                    const active = v.version === effectiveVersion;
-                    return (
-                      <Button
-                        key={v.id}
-                        block
-                        type={active ? "primary" : "default"}
-                        style={{ textAlign: "left", height: "auto", padding: "8px 12px" }}
-                        onClick={() => {
-                          setSelectedVersion(v.version);
-                          setEditing(false);
-                        }}
-                      >
-                        <Space orientation="vertical" size={2}>
-                          <Typography.Text strong>第 {v.version} 版</Typography.Text>
-                          <StatusTag tone={RUBRIC_VERSION_STATUS_TONE[v.status]}>
-                            {RUBRIC_VERSION_STATUS_LABEL[v.status]}
-                          </StatusTag>
-                        </Space>
-                      </Button>
-                    );
-                  })}
-                </Space>
-              )}
-            </RequestState>
-          </Card>
-        </Col>
-
-        <Col xs={24} md={17}>
-          <RequestState query={detail}>
-            {(v) => (
-              <Card
-                title={`第 ${v.version} 版 · ${RUBRIC_VERSION_STATUS_LABEL[v.status]}`}
-                extra={
-                  editing ? null : (
-                    <Space size={8}>
-                      <Button size="small" onClick={() => startEdit(true)}>
-                        {`基于第 ${v.version} 版新建草稿`}
-                      </Button>
-                      {canConfirm(v.status) ? (
-                        <Button size="small" type="primary" loading={confirm.isPending} onClick={openConfirmModal}>
-                          确认生效
-                        </Button>
-                      ) : null}
-                    </Space>
-                  )
-                }
-              >
-                {v.status !== "DRAFT" && !editing ? (
-                  <Alert
-                    type="info"
-                    showIcon
-                    title="该版本已只读"
-                    description="契约不允许原地改版：要调整请「基于此版本新建草稿」，保存后生成更高编号草案，确认生效前不影响 AI 预评。"
-                    style={{ marginBottom: 12 }}
-                  />
-                ) : null}
-
-                {editing ? (
-                  <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                    <Space size={12} wrap>
-                      <Typography.Text>总分</Typography.Text>
-                      <InputNumber
-                        min={1}
-                        max={1000}
-                        value={Number(editTotal)}
-                        onChange={(value) => setEditTotal(String(value ?? 100))}
-                      />
-                      <WeightFeedbackBar dims={editDims} total={editTotal} />
-                    </Space>
-
-                    <DupKeyLine dims={editDims} />
-
-                    {issues.length ? (
-                      <Alert
-                        type="error"
-                        showIcon
-                        title="结构校验未通过"
-                        description={
-                          <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-                            {issues.map((issue) => (
-                              <li key={issue.code + JSON.stringify(issue)}>{dimensionIssueText(issue)}</li>
-                            ))}
-                          </ul>
-                        }
-                      />
-                    ) : null}
-
-                    <Table
-                      rowKey="uid"
-                      size="small"
-                      columns={editColumns}
-                      dataSource={editDims}
-                      pagination={false}
-                      expandable={{
-                        expandedRowRender: (d, i) => (
-                          <RubricCheckItemsEditor
-                            items={d.check_items ?? []}
-                            onChange={(items) => updateDim(i, { check_items: items })}
-                          />
-                        ),
-                      }}
-                    />
-                    <Space size={8}>
-                      <Button
-                        onClick={() =>
-                          setEditDims((prev) => [
-                            ...prev,
-                            {
-                              uid: ++nextDimUid,
-                              key: nextFreeKey(prev),
-                              name: "新维度",
-                              description: null,
-                              weight_percent: "0",
-                              max_score: null,
-                              enabled: true,
-                              sort_order: prev.length,
-                              check_items: [],
-                            },
-                          ])
-                        }
-                      >
-                        添加维度
-                      </Button>
-                      <Button type="primary" disabled={issues.length > 0} loading={saveDraft.isPending} onClick={() => saveDraft.mutate()}>
-                        另存为新草案
-                      </Button>
-                      <Button onClick={() => setEditing(false)}>放弃编辑</Button>
-                    </Space>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      保存 = 新建更高一号 DRAFT（无原地改版端点）；生效版本保持不变。
-                    </Typography.Text>
-                  </Space>
-                ) : (
-                  <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      总分 {v.total_score} ·{" "}
-                      {v.status === "DRAFT" ? "未确认草案" : v.confirmed_at ? `确认于 ${formatDateTime(v.confirmed_at)}` : ""}
-                    </Typography.Text>
-                    <Table
-                      rowKey="id"
-                      size="small"
-                      columns={readColumns}
-                      dataSource={[...(v.dimensions ?? [])].sort((a, b) => a.sort_order - b.sort_order)}
-                      pagination={false}
-                      expandable={{
-                        rowExpandable: (d) => (d.check_items ?? []).length > 0,
-                        expandedRowRender: (d) => (
-                          <Space orientation="vertical" size={4}>
-                            {(d.check_items ?? []).map((c) => (
-                              <Space key={c.id} size={8}>
-                                <Typography.Text style={{ fontSize: 12 }}>{c.name}</Typography.Text>
-                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                                  {SEVERITY_LABEL[c.severity] ?? c.severity}
-                                  {c.required ? " · 必查" : ""}
-                                </Typography.Text>
-                              </Space>
-                            ))}
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        <Row gutter={16}>
+          <Col xs={24} md={7}>
+            <Card className="eelab-panel" title="版本">
+              <RequestState query={versions}>
+                {(rows) => (
+                  <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                    {rows.length === 0 ? <Empty description="暂无版本" /> : null}
+                    {rows.map((v) => {
+                      const active = v.version === effectiveVersion;
+                      return (
+                        <Button
+                          key={v.id}
+                          block
+                          type={active ? "primary" : "default"}
+                          style={{ textAlign: "left", height: "auto", padding: "8px 12px" }}
+                          onClick={() => {
+                            setSelectedVersion(v.version);
+                            setEditing(false);
+                          }}
+                        >
+                          <Space orientation="vertical" size={2}>
+                            <Typography.Text strong style={{ color: "inherit" }}>
+                              第 {v.version} 版
+                            </Typography.Text>
+                            <StatusTag tone={RUBRIC_VERSION_STATUS_TONE[v.status]}>
+                              {RUBRIC_VERSION_STATUS_LABEL[v.status]}
+                            </StatusTag>
                           </Space>
-                        ),
-                      }}
-                    />
-                    {(v.dimensions ?? []).some((d) => d.enabled) ? null : (
-                      <Typography.Text style={{ color: tokens.color.status.warning.fg }}>该版本没有启用维度，无法确认生效。</Typography.Text>
-                    )}
+                        </Button>
+                      );
+                    })}
                   </Space>
                 )}
-              </Card>
-            )}
-          </RequestState>
-        </Col>
-      </Row>
-    </Space>
+              </RequestState>
+            </Card>
+          </Col>
+
+          <Col xs={24} md={17}>
+            <RequestState query={detail}>
+              {(v) => (
+                <Card className="eelab-panel"
+                  title={`第 ${v.version} 版 · ${RUBRIC_VERSION_STATUS_LABEL[v.status]}`}
+                  extra={
+                    editing ? null : (
+                      <Space size={8}>
+                        <Button size="small" onClick={() => startEdit(true)}>
+                          {`基于第 ${v.version} 版新建草稿`}
+                        </Button>
+                        {canConfirm(v.status) ? (
+                          <Button size="small" type="primary" loading={confirm.isPending} onClick={openConfirmModal}>
+                            确认生效
+                          </Button>
+                        ) : null}
+                      </Space>
+                    )
+                  }
+                >
+                  {v.status !== "DRAFT" && !editing ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                      title="该版本已只读"
+                      description="契约不允许原地改版：要调整请「基于此版本新建草稿」，保存后生成更高编号草案，确认生效前不影响 AI 预评。"
+                      style={{ marginBottom: 12 }}
+                    />
+                  ) : null}
+
+                  {editing ? (
+                    <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                      <Space size={12} wrap>
+                        <Typography.Text>总分</Typography.Text>
+                        <InputNumber
+                          min={1}
+                          max={1000}
+                          value={Number(editTotal)}
+                          onChange={(value) => setEditTotal(String(value ?? 100))}
+                        />
+                        <WeightFeedbackBar dims={editDims} total={editTotal} />
+                      </Space>
+
+                      <DupKeyLine dims={editDims} />
+
+                      {issues.length ? (
+                        <Alert
+                          type="error"
+                          showIcon
+                          title="结构校验未通过"
+                          description={
+                            <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                              {issues.map((issue) => (
+                                <li key={issue.code + JSON.stringify(issue)}>{dimensionIssueText(issue)}</li>
+                              ))}
+                            </ul>
+                          }
+                        />
+                      ) : null}
+
+                      <Table
+                        rowKey="uid"
+                        size="small"
+                        columns={editColumns}
+                        dataSource={editDims}
+                        pagination={false}
+                        expandable={{
+                          columnTitle: <span className="eelab-sr-only">展开检查项</span>,
+                          expandedRowRender: (d, i) => (
+                            <RubricCheckItemsEditor
+                              items={d.check_items ?? []}
+                              onChange={(items) => updateDim(i, { check_items: items })}
+                            />
+                          ),
+                        }}
+                      />
+                      <Space size={8}>
+                        <Button
+                          onClick={() =>
+                            setEditDims((prev) => [
+                              ...prev,
+                              {
+                                uid: ++nextDimUid,
+                                key: nextFreeKey(prev),
+                                name: "新维度",
+                                description: null,
+                                weight_percent: "0",
+                                max_score: null,
+                                enabled: true,
+                                sort_order: prev.length,
+                                check_items: [],
+                              },
+                            ])
+                          }
+                        >
+                          添加维度
+                        </Button>
+                        <Button type="primary" disabled={issues.length > 0} loading={saveDraft.isPending} onClick={() => saveDraft.mutate()}>
+                          另存为新草案
+                        </Button>
+                        <Button onClick={() => setEditing(false)}>放弃编辑</Button>
+                      </Space>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        保存 = 新建更高一号 DRAFT（无原地改版端点）；生效版本保持不变。
+                      </Typography.Text>
+                    </Space>
+                  ) : (
+                    <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        总分 {v.total_score} ·{" "}
+                        {v.status === "DRAFT" ? "未确认草案" : v.confirmed_at ? `确认于 ${formatDateTime(v.confirmed_at)}` : ""}
+                      </Typography.Text>
+                      <Table
+                        rowKey="id"
+                        size="small"
+                        columns={readColumns}
+                        dataSource={[...(v.dimensions ?? [])].sort((a, b) => a.sort_order - b.sort_order)}
+                        pagination={false}
+                        expandable={{
+                          // 展开列的 th 默认为空，axe empty-table-header 会判违规；给只读屏的列名。
+                          columnTitle: <span className="eelab-sr-only">展开检查项</span>,
+                          rowExpandable: (d) => (d.check_items ?? []).length > 0,
+                          expandedRowRender: (d) => (
+                            <Space orientation="vertical" size={4}>
+                              {(d.check_items ?? []).map((c) => (
+                                <Space key={c.id} size={8}>
+                                  <Typography.Text style={{ fontSize: 12 }}>{c.name}</Typography.Text>
+                                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                    {SEVERITY_LABEL[c.severity] ?? c.severity}
+                                    {c.required ? " · 必查" : ""}
+                                  </Typography.Text>
+                                </Space>
+                              ))}
+                            </Space>
+                          ),
+                        }}
+                      />
+                      {(v.dimensions ?? []).some((d) => d.enabled) ? null : (
+                        <Typography.Text style={{ color: tokens.color.status.warning.fg }}>该版本没有启用维度，无法确认生效。</Typography.Text>
+                      )}
+                    </Space>
+                  )}
+                </Card>
+              )}
+            </RequestState>
+          </Col>
+        </Row>
+      </Space>
+    </>
   );
 }
 

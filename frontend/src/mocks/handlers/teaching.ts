@@ -59,7 +59,7 @@ const classes: TeachingClassOut[] = [
     course_id: 7,
     name: "电子2401班",
     status: "ACTIVE",
-    teachers: [teacherRow(2001, "LEAD")],
+    teachers: [teacherRow(2002, "LEAD")],
     created_at: STAMP,
     updated_at: STAMP,
   },
@@ -68,12 +68,30 @@ const classes: TeachingClassOut[] = [
     course_id: 7,
     name: "电子2402班",
     status: "ACTIVE",
-    teachers: [teacherRow(2001, "LEAD")],
+    teachers: [teacherRow(2002, "LEAD")],
     created_at: STAMP,
     updated_at: STAMP,
   },
   {
     id: 3,
+    course_id: 7,
+    name: "电子2403班",
+    status: "ACTIVE",
+    teachers: [teacherRow(2001, "LEAD")],
+    created_at: STAMP,
+    updated_at: STAMP,
+  },
+  {
+    id: 4,
+    course_id: 7,
+    name: "电子2404班",
+    status: "ACTIVE",
+    teachers: [teacherRow(2001, "LEAD")],
+    created_at: STAMP,
+    updated_at: STAMP,
+  },
+  {
+    id: 5,
     course_id: 8,
     name: "数逻2401班",
     status: "ACTIVE",
@@ -84,10 +102,22 @@ const classes: TeachingClassOut[] = [
 ];
 
 /** class_id → 在册学生 ID；名单视图由它和 mock 账号表拼出，不复制一份姓名。 */
-const classStudents: Record<number, number[]> = { 1: [1001, 1002, 1003], 2: [], 3: [] };
+const classStudents: Record<number, number[]> = {
+  1: [1002, 1003],
+  2: [],
+  3: [1001],
+  4: [],
+  5: [],
+};
 
 let nextCourseId = 9;
-let nextClassId = 4;
+let nextClassId = 6;
+
+function reader(request: Request): { error: Response } | { identity: Identity } {
+  const identity = identityFromToken(request.headers.get("Authorization"));
+  if (!identity) return { error: fail(401, "AUTH_UNAUTHORIZED", "缺少或无效的访问令牌") };
+  return { identity };
+}
 
 function adminOnly(request: Request): { error: Response } | { identity: Identity } {
   const identity = identityFromToken(request.headers.get("Authorization"));
@@ -128,16 +158,25 @@ function pageOf<T>(rows: T[], url: URL) {
 
 export const teachingHandlers = [
   http.get(`${API_BASE_URL}/teaching/courses`, ({ request }) => {
+    const auth = reader(request);
+    if ("error" in auth) return auth.error;
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
     const academicYear = url.searchParams.get("academic_year");
     const semester = url.searchParams.get("semester");
-    const rows = courses.filter(
-      (row) =>
-        (!status || row.status === status) &&
-        (!academicYear || row.academic_year === academicYear) &&
-        (!semester || String(row.semester) === semester),
-    );
+    // 可见范围与后端 teaching/service.py 一致：非管理员只拿自己任课/在册的课程，倒序分页。
+    const scoped =
+      auth.identity.role === "ADMIN"
+        ? courses
+        : courses.filter((row) => auth.identity.course_ids.includes(row.id));
+    const rows = scoped
+      .filter(
+        (row) =>
+          (!status || row.status === status) &&
+          (!academicYear || row.academic_year === academicYear) &&
+          (!semester || String(row.semester) === semester),
+      )
+      .sort((a, b) => b.id - a.id);
     return ok(pageOf(rows, url));
   }),
 
@@ -192,9 +231,15 @@ export const teachingHandlers = [
     return ok(row, 201);
   }),
 
-  http.get(`${API_BASE_URL}/teaching/courses/:courseId`, ({ params }) => {
+  http.get(`${API_BASE_URL}/teaching/courses/:courseId`, ({ params, request }) => {
+    const auth = reader(request);
+    if ("error" in auth) return auth.error;
     const row = courses.find((item) => item.id === Number(params.courseId));
-    return row ? ok(row) : fail(404, "TEACHING_COURSE_NOT_FOUND", "课程不存在");
+    if (!row) return fail(404, "TEACHING_COURSE_NOT_FOUND", "课程不存在");
+    if (auth.identity.role !== "ADMIN" && !auth.identity.course_ids.includes(row.id)) {
+      return fail(403, "AUTH_FORBIDDEN", "没有该操作的权限", { course_id: row.id });
+    }
+    return ok(row);
   }),
 
   http.patch(`${API_BASE_URL}/teaching/courses/:courseId`, async ({ request, params }) => {
@@ -250,13 +295,24 @@ export const teachingHandlers = [
   }),
 
   http.get(`${API_BASE_URL}/teaching/classes`, ({ request }) => {
+    const auth = reader(request);
+    if ("error" in auth) return auth.error;
     const url = new URL(request.url);
     const courseId = url.searchParams.get("course_id");
     const status = url.searchParams.get("status");
-    const rows = classes.filter(
-      (row) =>
-        (!courseId || String(row.course_id) === courseId) && (!status || row.status === status),
-    );
+    const isAdmin = auth.identity.role === "ADMIN";
+    if (courseId && !isAdmin && !auth.identity.course_ids.includes(Number(courseId))) {
+      return fail(403, "AUTH_FORBIDDEN", "没有该操作的权限", { course_id: Number(courseId) });
+    }
+    const scoped = isAdmin
+      ? classes
+      : classes.filter((row) => auth.identity.class_ids.includes(row.id));
+    const rows = scoped
+      .filter(
+        (row) =>
+          (!courseId || String(row.course_id) === courseId) && (!status || row.status === status),
+      )
+      .sort((a, b) => b.id - a.id);
     return ok(pageOf(rows, url));
   }),
 
@@ -310,9 +366,15 @@ export const teachingHandlers = [
     return ok(row, 201);
   }),
 
-  http.get(`${API_BASE_URL}/teaching/classes/:classId`, ({ params }) => {
+  http.get(`${API_BASE_URL}/teaching/classes/:classId`, ({ params, request }) => {
+    const auth = reader(request);
+    if ("error" in auth) return auth.error;
     const row = classes.find((item) => item.id === Number(params.classId));
-    return row ? ok(row) : fail(404, "TEACHING_CLASS_NOT_FOUND", "教学班不存在");
+    if (!row) return fail(404, "TEACHING_CLASS_NOT_FOUND", "教学班不存在");
+    if (auth.identity.role !== "ADMIN" && !auth.identity.class_ids.includes(row.id)) {
+      return fail(403, "AUTH_FORBIDDEN", "没有该操作的权限", { class_id: row.id });
+    }
+    return ok(row);
   }),
 
   http.patch(`${API_BASE_URL}/teaching/classes/:classId`, async ({ request, params }) => {
@@ -436,10 +498,17 @@ export const teachingHandlers = [
   }),
 
   http.get(`${API_BASE_URL}/teaching/classes/:classId/students`, ({ params, request }) => {
+    const auth = reader(request);
+    if ("error" in auth) return auth.error;
     const classId = Number(params.classId);
     if (!classes.some((row) => row.id === classId)) {
       return fail(404, "TEACHING_CLASS_NOT_FOUND", "教学班不存在");
     }
+    // 名单只给管理员与看得该班的教师，学生端不该读到同班名单（后端 _assert_roster_operator）。
+    const allowed =
+      auth.identity.role === "ADMIN" ||
+      (auth.identity.role === "TEACHER" && auth.identity.class_ids.includes(classId));
+    if (!allowed) return fail(403, "AUTH_FORBIDDEN", "没有该操作的权限", { class_id: classId });
     const url = new URL(request.url);
     return ok(pageOf(studentRows(classStudents[classId] ?? []), url));
   }),

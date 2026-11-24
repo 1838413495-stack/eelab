@@ -184,7 +184,7 @@ export const eelabTheme: ThemeConfig = {
       activeBorderColor: brand.primary,
       activeShadow: tokens.shadow.focus,
       errorActiveShadow: tokens.shadow.errorFocus,
-      warningActiveShadow: "0 0 0 3px rgba(180, 83, 9, 0.16)",
+      warningActiveShadow: "0 0 0 3px rgba(75, 120, 15, 0.16)",
       paddingBlock: 6,
       paddingInline: 12,
       inputFontSize: tokens.typography.fontSize.base,
