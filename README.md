@@ -9,8 +9,8 @@
 后端业务模块已全部挂载（`/api/v1/meta` 现值为准）：auth、users、teaching、experiments、reports、
 ai_review、review、grades、files、audit——43 张表、可重放迁移，OpenAPI 契约快照由 CI 钉住。
 前端三端已交付：学生（任务/要求/撰写/提交）、教师（任务与模板、量规、批阅、成绩发布、提交管理、进度）、
-管理员（账号与教学组织、操作记录、异步任务进度）；设计系统与 Ant Design 主题（issue #33）接入方式见
-`docs/design-system.md`。部署与运维基线见 `deploy/README.md`（issue #18）。
+管理员（账号与教学组织、操作记录、异步任务进度）；产品首页 `/` 已随应用交付（未登录可看，登录后同一入口变「进入工作台」），
+规范见 `docs/design-system.md` 第 8.2 节；设计系统与 Ant Design 主题（issue #33）接入方式见同一文档。部署与运维基线见 `deploy/README.md`（issue #18）。
 
 真实服务闭环验收（2026-11-23，compose 栈 + 关闭 mock）：
 
@@ -18,12 +18,13 @@ ai_review、review、grades、files、audit——43 张表、可重放迁移，O
   浏览器侧零 4xx/5xx；异常与重试路径覆盖上传失败（415 策略拒绝）、解析失败（PARSE_FAILED → 处置）、
   评阅失败（FAILED + error_code 显式呈现，resume 重放）。
 - 前端开发依赖 npm audit 零告警；登录首屏 JS 传输 643 kB → 294.54 kB（路由懒加载 + msw 移出产物 +
-  三端外壳懒加载）。2026-11-24 实测首屏传输（html + 入口 + vendor-react + css）299.91 kB，
-  入口块 541.57 kB 已低于 `chunkSizeWarningLimit` 600 kB（阈值未抬，构建零超大块警告）；
+  三端外壳懒加载）。2026-11-25 实测首屏传输（html + 入口 + vendor-react + css，不含品牌图）：
+  `/login` 299.58 kB，产品首页 `/` 313.71 kB（多下载首页块 JS 8.85 kB + CSS 5.27 kB）；
+  入口块 541.64 kB raw / 182.26 kB gzip 仍低于 `chunkSizeWarningLimit` 600 kB（阈值未抬，构建零超大块警告）；
   测量口径与分包细节见 `frontend/README.md` 第 7 节。
-- 17 个页面 axe 无障碍违规清零（目标集见 `frontend/e2e/a11y.spec.ts`）；`frontend/e2e/` 存有
-  7 张 Playwright 视觉基线（win32，按真实后端 seed 重出）。2026-11-24 复验 e2e 24/24 通过、
-  单元测试 307 项通过；基线依赖本机栈与 seed，CI 不跑 Playwright（见 `docs/design-system.md` 第 13 节）。
+- 19 个页面 axe 无障碍违规清零（目标集见 `frontend/e2e/a11y.spec.ts`，含产品首页 `/` 与成绩分析入口）；
+  `frontend/e2e/` 存有 8 张 Playwright 视觉基线（win32，按真实后端 seed 重出）。2026-11-25 复验 e2e 27/27 通过、
+  单元测试 317 项通过；基线依赖本机栈与 seed，CI 不跑 Playwright（见 `docs/design-system.md` 第 13 节）。
 
 尚未收口：**#72** 真实 AI 供应商联调与成本核算（开发态以 seed 的 AI 结果走通教师侧）。
 

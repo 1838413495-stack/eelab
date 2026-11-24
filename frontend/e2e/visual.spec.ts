@@ -12,6 +12,14 @@ import { loginAs, waitSettled } from "./helpers";
  * 会改掉份数与名单，带着写脏的库重出等于把偶然状态钉成基线。要么重灌种子，要么接受新基线并说明原因。
  */
 test.describe("视觉基线", () => {
+  test("产品首页", async ({ page }) => {
+    // 首页有 5.2s 界面轮播与入场动效，像素会随时间漂：reduce 下轮播不启动，画面钉在第一张。
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await waitSettled(page);
+    await expect(page).toHaveScreenshot("landing-home.png");
+  });
+
   test("登录", async ({ page }) => {
     await page.goto("/login");
     await waitSettled(page);

@@ -1,5 +1,5 @@
 /* 由 design/scripts/build-tokens-css.mjs 从 tokens.json 生成，请勿手改。 */
-/* EELab Design Tokens v1.3.0 · 2026-11-24 */
+/* EELab Design Tokens v1.4.0 · 2026-11-25 */
 
 :root {
   --eelab-color-brand-primary: #087C88;
@@ -57,6 +57,7 @@
   --eelab-color-neutral-border-subtle: #DCEAE7;
   --eelab-color-neutral-border-strong: #58717A;
   --eelab-color-neutral-border-disabled: #C9DAD7;
+  --eelab-color-neutral-border-card: #D9EBE6;
   --eelab-color-role-student-fg: #075C69;
   --eelab-color-role-student-bg: #E3F5F4;
   --eelab-color-role-student-border: #B9E3DE;
@@ -81,6 +82,9 @@
   --eelab-color-status-error-fg: #B13A30;
   --eelab-color-status-error-bg: #FDF2F1;
   --eelab-color-status-error-border: #F0D5D2;
+  --eelab-color-surface-mint: #F2FAF8;
+  --eelab-color-surface-mist: #EDF8F5;
+  --eelab-color-surface-doc: #EAF4F2;
   --eelab-typography-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --eelab-typography-font-family-code: "Cascadia Code", "JetBrains Mono", Consolas, "SFMono-Regular", "Liberation Mono", monospace;
   --eelab-typography-font-size-caption: 12px;
