@@ -940,3 +940,45 @@ receipt: null
 本批次未触发部署，无 `phase: deploy` 条目与回执；PR 编号由后续条目按 §4 补链。
 
 `site/web` 保持为早期探索稿不动它，首页的正式实现只在 `frontend/`（design-system 新增 §8.2 记录这条边界）。两件仍开：#72 真实 AI 供应商联调，#25 成绩反馈的进一步打磨按队列推进。
+
+## T0016 · 真实模型供应商端到端联调与实测
+
+```yaml
+id: T0016
+ts: 2026-11-25T15:40:00Z
+line: A
+issue: 72
+refs: [11, 12, 13, 14, 15]
+phase: dev
+intent: 把评阅链路第一次对着真实模型供应商跑通并留数：补真 provider 契约测试（不发真实请求）、写可复现联调脚本与 runbook、对 5 份真实报告完成 上传→导入→批阅→复核→确认→发布 全链路，实测 单份10.4/22.3/32.1s、约6.9k+2.9k token/份、0 重试 0 限流、需人工 8/15 维度，回写 api-contract-draft §8.1 与 evidence-schema §5.1
+session: 425228ab-13f4-4fe7-9277-1ca81aea6015
+export:
+  records: 543
+  chain: b70db91da93ef62cee58d21aa3f853c28c12c1a8cd5f9211bf64b7854db24f89
+  prompts: 3
+  toolCalls: 164
+outputs:
+  - backend/tests/test_ai_provider_live_paths.py
+  - deploy/scripts/live_ai_review.py
+  - docs/ai-live-integration.md
+  - docs/api-contract-draft.md
+  - docs/evidence-schema.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/425228ab-13f4-4fe7-9277-1ca81aea6015.skeleton.jsonl
+    result: 链指纹与条目 export.chain 一致
+  - cmd: cd backend && uv run pytest -q -k ai_provider_live_paths
+    result: 7 passed（本地在 api 容器内按文件路径执行，pytest 临时装于容器；此命令为克隆后的等价入口）
+  - cmd: sh deploy/scripts/seed.sh && python3 deploy/scripts/live_ai_review.py --dir <真实报告目录> --count 5
+    result: 5/5 批阅成功并发布为批次；ai_model_call_logs 逐条 attempt=1
+judgment:
+  - 中转端点无默认 gpt-4o-mini：AI 用两个 flash 型号做真实补全冒烟后选 deepseek-v4.1-flash；qwen 系小 max_tokens 下正文为空（推理吃满），确认打分请求不设 max_tokens 才安全。流量改指第三方端点由人明确点名后才执行
+  - 真实报告与 seed 账号的挂接取诚实口径：报告正文与原件是真的，学号落在 seed 账号上，issue 记录里如实注明，不冒充真实学籍
+  - 导入撞 seed 的 PUBLISHED 状态锁：AI 驳回了自己第一版"换号重试"的含糊做法，查库确认 AWAITING_REVIEW 属可覆盖路径后改用 class2 账号
+  - 旧复核会话绑 SUPERSEDED 结果导致 409：产品面没有"重开会话/重绑"入口，AI 在可丢弃的开发栈用一次性 SQL 重绑到最新真实结果并如实记为边界缺口，不借此改 schema
+  - 成本单价保持 0：中转计费与官方不同，AI 拒绝按公开牌价编数，留待账单回填后 estimated_cost 才有意义
+pr: null
+commits: []
+receipt: null
+```
+
+密钥只写进 `deploy/.env`（gitignore），提交物里零出现；导出件经红线自审（sk-/网关域名/学号姓名零命中）。真实产出与冻结 schema 无冲突，两份文档只做补注。演示站点要在评委面前真跑一次评阅，前置条件已由本条打通。
