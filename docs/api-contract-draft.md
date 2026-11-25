@@ -177,6 +177,22 @@
 - 任务标识是 `data.id`（标准资源沿用 `ID` 约定），不是草案里的 `data.job_id`。
 - 请求体不带 `experiment_id`：实验任务由报告反推并要求全体一致，入参是 `report_ids`（1..500）+ 可选 `rubric_version_id`。
 
+### 8.1 真供应商运行基线（#72 实测，单供应商样本 n=5）
+
+链路 `POST /ai-reviews/jobs → SSE 进度 → 结果落库 → 教师复核 → 确认 → 发布`
+对真实模型供应商跑通 5 份真实报告，5/5 成功、0 重试、0 限流（详见 issue #72 的联调记录）。
+数字来自 deepseek 系模型经 OpenAI 兼容中转的一次样本，**只作配置起点，不是通用结论**：
+
+- 单次 `MODEL_CALL` 延迟：min 10.4s / 中位 22.3s / max 32.1s；一份报告一次调用。
+- token 用量：合计输入 34,615 / 输出 14,363，即约 6.9k 输入 + 2.9k 输出每份；
+  输入量与报告文件大小不成正比（解析后只送证据文本）。
+- `CELERY_ITEM_STALE_AFTER_S=900` 相对真实延迟有充足余量，可维持。
+- `CELERY_REVIEW_RATE_LIMIT`：本轮未触发 429；按供应商 RPM 上限的 60–80% 设定，
+  换供应商/模型必须重新实测，不能沿用本值。
+- 成本：`AI_*_COST_PER_MILLION_TOKENS` 演示环境保持 0（中转计费与官方不同），
+  生产按账单回填后 `estimated_cost` 列才有意义；它只是统计口径，不是扣费凭证。
+- 复现命令与口径见 `docs/ai-live-integration.md` 与 `deploy/scripts/live_ai_review.py`。
+
 ## 9. 教师复核与成绩确认（#16）
 
 | 方法与路径 | 用途 | 状态 |

@@ -165,6 +165,18 @@
   `page_size` 上限 100，一份报告的证据通常在此范围内，工作台一次拉满即可。
 - #16 的 `GET /reviews/reports/{report_id}` 聚合视图直接内嵌上面三份数据，字段不改名。
 
+## 5.1 真供应商联调对 schema 的核验（#72）
+
+对着真实模型供应商跑通 5 份真实报告后，冻结结构逐条得到验证，**未发生冲突**（因此无需走变更规则）：
+
+- `verdict=NEEDS_HUMAN_REVIEW` 的维度，`score` 确实为 `null`；只要有一个维度如此，
+  `suggested_total_score` 就是 `null`——4/5 份报告命中，与硬约束一致。
+- `AI_SCORE_MIN_CONFIDENCE=0.6` 下，真实低置信维度自动降为 `NEEDS_HUMAN_REVIEW`
+  并补 `LOW_CONFIDENCE` 不确定项，实测需人工比例 **8/15 维度（53.3%）**——
+  这是单供应商（deepseek 系）单批（n=5）样本，只作量级参考，不代表通用比例。
+- 出参形状与 `EvidenceAnalysisResultRead` 一致，`evidence_ids`/`uncertainty_ids`
+  仍由服务端按 `dimension_id` 反查组装，供应商返回体不含这两个键。
+
 ## 6. 给各线的落点
 
 | 任务 | 按本文档做什么 |
