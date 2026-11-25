@@ -110,7 +110,11 @@ def test_gateway_falls_back_openai_to_anthropic_over_real_http(
         captured.append(request)
         if "stub-openai" in request.full_url:
             raise urllib.error.HTTPError(
-                request.full_url, 429, "slow down", {}, None  # type: ignore[arg-type]
+                request.full_url,
+                429,
+                "slow down",
+                {},
+                None,  # type: ignore[arg-type]
             )
         return StubResponse(anthropic_body("from-claude"))
 
@@ -153,7 +157,11 @@ def test_gateway_client_error_switches_provider_without_retry(
     def urlopen(request: urllib.request.Request, timeout: float) -> StubResponse:
         if "stub-openai" in request.full_url:
             raise urllib.error.HTTPError(
-                request.full_url, 401, "bad key", {}, None  # type: ignore[arg-type]
+                request.full_url,
+                401,
+                "bad key",
+                {},
+                None,  # type: ignore[arg-type]
             )
         return StubResponse(anthropic_body())
 
@@ -176,7 +184,11 @@ def test_gateway_client_error_switches_provider_without_retry(
 def test_gateway_exhausts_both_real_providers(monkeypatch: pytest.MonkeyPatch) -> None:
     def urlopen(request: urllib.request.Request, timeout: float) -> StubResponse:
         raise urllib.error.HTTPError(
-            request.full_url, 503, "down", {}, None  # type: ignore[arg-type]
+            request.full_url,
+            503,
+            "down",
+            {},
+            None,  # type: ignore[arg-type]
         )
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
@@ -200,7 +212,11 @@ def test_anthropic_provider_marks_server_error_retryable(
 ) -> None:
     def urlopen(request: urllib.request.Request, timeout: float) -> StubResponse:
         raise urllib.error.HTTPError(
-            request.full_url, 500, "boom", {}, None  # type: ignore[arg-type]
+            request.full_url,
+            500,
+            "boom",
+            {},
+            None,  # type: ignore[arg-type]
         )
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
