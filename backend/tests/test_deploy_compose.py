@@ -132,6 +132,19 @@ def test_compose_env_keys_do_not_drift_from_settings() -> None:
     assert not unknown, f"编排注入了 Settings 不读取的键：{sorted(unknown)}"
 
 
+def test_env_example_covers_every_ai_settings_field() -> None:
+    """#72：AI_ 键必须整组出现在 .env.example，别等联调时才发现少配了键。
+
+    与上面的漂移守卫互补：那条防"注入了 Settings 不认识的键"，这条防"Settings 认识的键没人配"。
+    正查只做 AI_ 前缀——DATABASE_URL / S3_ENDPOINT 等由 compose 按服务名注入，
+    本就不该写进 .env.example。
+    """
+    declared = _env_file_keys(DEPLOY / ".env.example")
+    expected = {name.upper() for name in Settings.model_fields if name.startswith("ai_")}
+    missing = expected - declared
+    assert not missing, f"deploy/.env.example 缺少 AI_ 键：{sorted(missing)}"
+
+
 def test_service_urls_use_compose_hosts_not_localhost() -> None:
     environment = _load(DEPLOY / "docker-compose.yml")["x-app-environment"]
     assert "@mysql:3306/" in environment["DATABASE_URL"]
