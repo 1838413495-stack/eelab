@@ -46,6 +46,7 @@ class ModelGateway:
         *,
         operation: str,
         actor_user_id: int | None = None,
+        validator: Callable[[str], Any] | None = None,
     ) -> ModelResponse:
         providers = self._provider_names()
         request_hash = _request_hash(request)
@@ -90,6 +91,33 @@ class ModelGateway:
                         continue
                     break
                 else:
+                    if validator is not None:
+                        try:
+                            validator(response.content)
+                        except Exception as exc:
+                            last_error = ModelProviderError(
+                                f"AI_STRUCTURED_OUTPUT_INVALID: {exc}",
+                                retryable=True,
+                                error_code="AI_STRUCTURED_OUTPUT_INVALID",
+                            )
+                            retrying = attempt <= self.settings.ai_max_retries
+                            self._record_failure(
+                                provider=provider_name,
+                                model=response.model,
+                                operation=operation,
+                                request_hash=request_hash,
+                                attempt=attempt,
+                                error=last_error,
+                                actor_user_id=actor_user_id,
+                                status=ModelCallStatus.RETRY
+                                if retrying
+                                else ModelCallStatus.FAILED,
+                                latency_ms=_elapsed_ms(started),
+                            )
+                            if retrying:
+                                self._sleep(self.settings.ai_retry_backoff_s * (2 ** (attempt - 1)))
+                                continue
+                            break
                     self._record_success(
                         response=response,
                         operation=operation,

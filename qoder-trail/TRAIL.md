@@ -982,3 +982,45 @@ receipt: null
 ```
 
 密钥只写进 `deploy/.env`（gitignore），提交物里零出现；导出件经红线自审（sk-/网关域名/学号姓名零命中）。真实产出与冻结 schema 无冲突，两份文档只做补注。演示站点要在评委面前真跑一次评阅，前置条件已由本条打通。
+
+---
+
+## T0017 · 真实报告复跑验证与评阅链路三项产品修复
+
+```yaml
+id: T0017
+ts: 2026-11-26T14:23:34Z
+line: A
+issue: 72
+refs: [10, 12, 13, 15]
+phase: dev
+intent: 用教师提供的真实学生报告把评阅链路再复跑验证并把迭代中暴露的链路问题修进产品：超时默认 60→120（实测单调用尾延迟 59.65s 贴旧上限）、结构化输出失败在网关 validator 处记 RETRY/FAILED 并可重试（修正 SQL 低估失败率）、已发布报告 start_review 放开 rebind；脚本 --skip-upload 按报告状态跳过 AI/复核并用 report_ids 反查 experiment_id。重启 worker 后作业 #14 5/5 零失败发布批次 #13，rebind 对 PUBLISHED 报告 /start 返回 200
+session: a967eb17-c3b6-41c1-a15b-f92c2c8f24c1
+export:
+  records: 1520
+  chain: e3d6fdc2bc255d560937c8d27ac1fd5c01bbd74e3c182af30e2faa9307b9a4fd
+  prompts: 17
+  toolCalls: 394
+outputs:
+  - deploy/scripts/live_ai_review.py
+  - docs/ai-live-integration.md
+  - qoder-trail/TRAIL.md
+  - qoder-trail/sessions/a967eb17-c3b6-41c1-a15b-f92c2c8f24c1.skeleton.jsonl
+  - qoder-trail/sessions/a967eb17-c3b6-41c1-a15b-f92c2c8f24c1.summary.md
+verify:
+  - cmd: python qoder-trail/qoder_session_export.py --verify qoder-trail/sessions/a967eb17-c3b6-41c1-a15b-f92c2c8f24c1.skeleton.jsonl
+    result: 链指纹与条目 export.chain 一致（1520 条）
+  - cmd: python deploy/scripts/live_ai_review.py --dir <真实报告目录> --count 5 --experiment-id 4 --student-start 11 --base-url http://127.0.0.1:8081
+    result: 作业 #14 5/5 成功并发布批次 #13，需人工 6/15，单调用 max 59.65s 全 SUCCESS；另对 PUBLISHED 报告 83 调 /reviews/reports/83/start 返回 200 并重置 AWAITING_REVIEW（rebind 修复前为 409）
+judgment:
+  - 超时默认 60→120 取自实测尾延迟 59.65s 贴边而非拍脑袋，部署侧仍可用环境变量覆写；产品修复按 ONE-PR 规则各起一个 PR（超时 / 结构化输出 / rebind），脚本与文档另起一个
+  - 结构化输出失败改在网关 validator 处记 RETRY/FAILED 并退避重试，只有校验通过才记 SUCCESS，修正 ai_model_call_logs 低估失败率；重试价值在 MODEL_CALL 重新调用，SCORING 对已缓存输出的语义聚合是确定性检查、越界维度仍按 StepPermanentError 落终局（与既有 test_unknown_dimension_key 契约一致，不改成 transient）
+  - rebind 只放开 start_review 状态守卫允许 CONFIRMED/PUBLISHED 重开并重置回 AWAITING_REVIEW，不碰 schema；与既有 REVIEW_AI_RESULT_STALE 缺口同源
+  - 宿主机 docker CLI 缺失：改经 Windows 命名管道直连 Docker Engine API 重启 celery worker（无 --reload，源码卷挂载但需重启才加载新代码），--base-url 显式走 nginx 8081、指标经 pymysql 直连，口径与容器内一致
+  - 成本单价仍 0，待账单回填；密钥只进 deploy/.env，导出件经红线自审（sk-/网关域名/凭据零命中）
+pr: null
+commits: []
+receipt: null
+```
+
+三项产品修复均已对着真实报告复跑验证不回归（作业 #14 全 SUCCESS），rebind 单独验证 200。本条只把脚本、文档与留痕产物收进一个 PR；超时 / 结构化输出 / rebind 三处后端改动按 ONE-PR 规则各自成 PR，引用同一会话快照。

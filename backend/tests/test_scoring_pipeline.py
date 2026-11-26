@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from decimal import Decimal
 from typing import Any
@@ -57,10 +57,13 @@ class FakeGateway:
         *,
         operation: str,
         actor_user_id: int | None = None,
+        validator: Callable[[str], Any] | None = None,
     ) -> ModelResponse:
         self.requests.append(request)
         if self.error is not None:
             raise self.error
+        if validator is not None:
+            validator(self.content)
         return ModelResponse(
             provider="fake", model="fake-score", content=self.content, usage=Usage(1, 1)
         )
