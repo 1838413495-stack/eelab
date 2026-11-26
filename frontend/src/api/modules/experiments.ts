@@ -62,6 +62,7 @@ function toExperimentSummary(out: ExperimentOut & { experiment_id?: number }): E
   return {
     experiment_id: out.id ?? out.experiment_id as number,
     course_id: out.course_id,
+    class_ids: out.class_ids,
     title: out.title,
     status: out.status as ExperimentSummary["status"],
     due_at: out.due_at,

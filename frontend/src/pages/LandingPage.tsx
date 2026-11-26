@@ -450,8 +450,8 @@ export default function LandingPage() {
               <Link className="btn btn-primary btn-lg" to={entry}>
                 {entryLabel}
               </Link>
-              <a className="btn btn-ghost btn-lg" href="#features">
-                看四个界面
+              <a className="btn btn-ghost btn-lg" href="#top">
+                回到顶部
               </a>
             </div>
           </div>

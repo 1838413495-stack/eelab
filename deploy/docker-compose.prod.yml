@@ -118,6 +118,10 @@ services:
     logging: *rolling-logs
 
   nginx:
+    image: eelab-web:local
+    build: ../frontend
+    volumes: !override
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     # 由外部负载均衡或反向代理接入，因此发布到所有网卡；!override 整体替换开发层的 127.0.0.1 绑定，避免端口叠加。
     ports: !override
       - "${NGINX_PORT}:80"

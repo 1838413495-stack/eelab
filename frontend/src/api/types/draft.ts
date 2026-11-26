@@ -13,6 +13,7 @@ export interface CourseSummary {
 }
 
 export interface ExperimentSummary {
+  class_ids?: number[];
   experiment_id: number;
   course_id: number;
   title: string;

@@ -99,10 +99,10 @@ export default function TeacherSubmissionsPage() {
 
   const experimentItems = experiments.data?.items ?? [];
   // 选中项随课程联动：换了课程后旧实验不在列表里就落到第一个，不用 effect 回写 state。
-  const experimentId =
-    pickedExperimentId != null && experimentItems.some((item) => item.experiment_id === pickedExperimentId)
-      ? pickedExperimentId
-      : experimentItems[0]?.experiment_id;
+  const selectedExperiment =
+    experimentItems.find((item) => item.experiment_id === pickedExperimentId) ?? experimentItems[0];
+  const experimentId = selectedExperiment?.experiment_id;
+  const noAssignedClass = selectedExperiment?.class_ids?.length === 0;
 
   /** 姓名回填：报告接口只给 student_id，名单从教学班拼一张映射表。 */
   const roster = useQuery({
@@ -125,7 +125,7 @@ export default function TeacherSubmissionsPage() {
   const gaps = useQuery({
     queryKey: ["reports", "roster-gaps", experimentId],
     queryFn: ({ signal }) => listAllRosterGaps(experimentId as number, { signal }),
-    enabled: experimentId != null,
+    enabled: experimentId != null && !noAssignedClass,
   });
 
   const anomalies = useQuery({
@@ -449,7 +449,7 @@ export default function TeacherSubmissionsPage() {
         ) : (
           <Space orientation="vertical" size={16} style={{ width: "100%" }}>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              当前视图 {activeCount} 条 · 未提交 {gaps.data?.total ?? "…"} · 未处理异常{" "}
+              当前视图 {activeCount} 条 · 未提交 {noAssignedClass ? "—" : gaps.data?.total ?? "…"} · 未处理异常{" "}
               {anomalies.data?.total ?? "…"} · 待复核 {reviewRows.length} · 全部报告{" "}
               {reports.data?.total ?? "…"}
             </Typography.Text>
@@ -463,7 +463,10 @@ export default function TeacherSubmissionsPage() {
               }}
             />
 
-            {tab === "gaps" ? (
+            {tab === "gaps" && noAssignedClass && (
+              <Empty description="该实验尚未分配班级。将实验下发到班级后，即可查看未提交名单。" />
+            )}
+            {tab === "gaps" && !noAssignedClass ? (
               <RequestState query={gaps}>
                 {() => (
                   <Table
