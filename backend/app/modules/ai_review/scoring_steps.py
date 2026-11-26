@@ -16,8 +16,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -120,13 +122,12 @@ def call_scoring_model(ctx: steps.StepContext) -> None:
         evidence_payload=evidence_payload,
         min_confidence=min_confidence,
     )
-    content = _invoke_model(request, actor_user_id=actor_user_id)
-    try:
-        output = scoring.parse_scoring_output(content)
-    except scoring.ScoringContractError as exc:
-        raise steps.StepPermanentError(
-            AiReviewErrorCode.AI_STRUCTURED_OUTPUT_INVALID.value, str(exc)
-        ) from exc
+    content = _invoke_model(
+        request,
+        actor_user_id=actor_user_id,
+        validator=scoring.parse_scoring_output,
+    )
+    output = scoring.parse_scoring_output(content)
     _SCENES[(ctx.job_id, ctx.item_id)] = ScoringScene(
         rubric_version_id=version,
         total_score=dimensions.total_score,
@@ -214,7 +215,12 @@ def _min_confidence(config: dict[str, object] | None) -> Decimal:
     return fallback
 
 
-def _invoke_model(request: ModelRequest, *, actor_user_id: int) -> str:
+def _invoke_model(
+    request: ModelRequest,
+    *,
+    actor_user_id: int,
+    validator: Callable[[str], Any] | None = None,
+) -> str:
     """一次模型调用 + 审计落库。失败也要把审计行提交，重试历史才有账可查。"""
     error: ModelProviderError | None = None
     content = ""
@@ -225,6 +231,7 @@ def _invoke_model(request: ModelRequest, *, actor_user_id: int) -> str:
                 request,
                 operation=_SCORING_OPERATION,
                 actor_user_id=actor_user_id,
+                validator=validator,
             )
         except ModelProviderError as exc:
             db.commit()
@@ -258,8 +265,8 @@ def persist_scoring_result(ctx: steps.StepContext) -> None:
                 evidence_count=len(scene.evidences),
             )
         except scoring.ScoringContractError as exc:
-            raise steps.StepPermanentError(
-                AiReviewErrorCode.AI_STRUCTURED_OUTPUT_INVALID.value, str(exc)
+            raise steps.StepTransientError(
+                str(exc), reason=AiReviewErrorCode.AI_STRUCTURED_OUTPUT_INVALID.value
             ) from exc
     _persist(ctx, scene, aggregation)
 
