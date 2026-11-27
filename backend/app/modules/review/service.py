@@ -82,14 +82,25 @@ class ReviewService:
     def start_review(
         self, *, actor: CurrentUser, report_id: int, mode: ReviewMode
     ) -> TeacherReview:
-        """开始（或恢复）本人对这份报告的复核会话；报告必须处于待复核且有 AI 结果。"""
+        """开始（或恢复）本人对这份报告的复核会话；须有 AI 结果。
+
+        待复核可直接开始；已确认/已发布允许重开（rebind），重置回待复核再绑最新结果。
+        """
         report = self._visible_report(actor, report_id)
-        if report.status is not ReportStatus.AWAITING_REVIEW:
+        if report.status not in (
+            ReportStatus.AWAITING_REVIEW,
+            ReportStatus.CONFIRMED,
+            ReportStatus.PUBLISHED,
+        ):
             raise review_error(
                 ReviewErrorCode.REPORT_NOT_REVIEWABLE,
                 "报告不在待复核状态",
                 {"report_id": report.id, "status": report.status.value},
             )
+        if report.status in (ReportStatus.CONFIRMED, ReportStatus.PUBLISHED):
+            report.status = ReportStatus.AWAITING_REVIEW
+            report.updated_by = actor.user_id
+            report.updated_at = utc_now()
         existing = self.db.scalar(
             select(TeacherReview)
             .where(

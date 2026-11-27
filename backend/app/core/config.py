@@ -106,7 +106,7 @@ class Settings(BaseSettings):
     ai_default_provider: str = "openai"
     ai_default_model: str = "gpt-4o-mini"
     ai_fallback_providers: Annotated[list[str], NoDecode] = []
-    ai_timeout_s: float = 60.0
+    ai_timeout_s: float = 120.0
     ai_max_retries: int = 2
     ai_retry_backoff_s: float = 1.0
     ai_openai_base_url: str = "https://api.openai.com/v1"
